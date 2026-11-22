@@ -1,17 +1,23 @@
 package com.lotusstay.javafx.ui;
 
 import com.lotusstay.javafx.model.PaymentMethodItem;
+import com.lotusstay.javafx.net.ApiClient;
 import com.lotusstay.javafx.net.ApiService;
+import javafx.beans.property.SimpleObjectProperty;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
-import javafx.collections.transformation.FilteredList;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
+import javafx.scene.Node;
 import javafx.scene.control.*;
+import javafx.scene.image.Image;
+import javafx.scene.image.ImageView;
 import javafx.scene.layout.*;
 import javafx.scene.paint.Color;
+import javafx.stage.FileChooser;
 
+import java.io.File;
 import java.util.List;
 
 public class PaymentMethodsView {
@@ -44,7 +50,7 @@ public class PaymentMethodsView {
 
         // Toolbar
         TextField search = new TextField();
-        search.setPromptText("🔍 Tìm theo ID, tên phương thức, ngân hàng, STK...");
+        search.setPromptText("🔍 Tìm theo ID, tên phương thức, ngân hàng, STK, ghi chú...");
         search.setPrefWidth(330);
         search.setMinWidth(260);
         search.setPrefHeight(38);
@@ -112,7 +118,6 @@ public class PaymentMethodsView {
                 tableData.setAll(page.getContent() != null ? page.getContent() : List.of());
                 table.scrollTo(0);
 
-                int totalPages = Math.max(1, page.totalPages);
                 long totalElements = page.totalElements;
                 currentPage[0] = page.pageNo;
 
@@ -128,7 +133,6 @@ public class PaymentMethodsView {
             reload.run();
         };
 
-        // Bắt buộc ấn nút Tìm kiếm hoặc Enter mới truy vấn xuống backend
         searchBtn.setOnAction(e -> doSearch.run());
         search.setOnAction(e -> doSearch.run());
 
@@ -147,9 +151,10 @@ public class PaymentMethodsView {
             doSearch.run();
         });
 
+        // 1. Cột ID
         TableColumn<PaymentMethodItem, String> idCol = new TableColumn<>();
-        idCol.setMinWidth(75);
-        idCol.setPrefWidth(85);
+        idCol.setMinWidth(55);
+        idCol.setPrefWidth(60);
         Label idHeader = new Label("ID ▲");
         idHeader.setStyle("-fx-font-weight: 800; -fx-cursor: hand; -fx-text-fill: #FFFFFF; -fx-font-size: 13px;");
         idCol.setGraphic(idHeader);
@@ -169,36 +174,78 @@ public class PaymentMethodsView {
             if (reloadPageRef[0] != null) reloadPageRef[0].run();
         });
 
-        TableColumn<PaymentMethodItem, String> nameCol = new TableColumn<>("Tên phương thức");
-        nameCol.setMinWidth(220);
-        nameCol.setPrefWidth(240);
-        nameCol.setCellValueFactory(d -> new SimpleStringProperty(d.getValue().name));
-        nameCol.setStyle("-fx-font-weight: 800; -fx-font-size: 13.5px;");
+        // 2. Cột Ảnh QR
+        TableColumn<PaymentMethodItem, Node> qrCol = new TableColumn<>("Ảnh QR");
+        qrCol.setMinWidth(70);
+        qrCol.setPrefWidth(75);
+        qrCol.setCellValueFactory(d -> {
+            PaymentMethodItem pm = d.getValue();
+            if (isCashMethod(pm.name)) {
+                return new SimpleObjectProperty<>(createEmptyQrNode());
+            }
+            return new SimpleObjectProperty<>(
+                    createQrThumbnailNode(pm.qrImage, 36, () -> showQrPreviewModal(pm))
+            );
+        });
+        qrCol.setStyle("-fx-alignment: CENTER;");
 
-        TableColumn<PaymentMethodItem, String> bankCol = new TableColumn<>("Ngân hàng liên kết");
-        bankCol.setMinWidth(170);
-        bankCol.setPrefWidth(185);
+        // 3. Cột Tên phương thức
+        TableColumn<PaymentMethodItem, String> nameCol = new TableColumn<>("Tên phương thức");
+        nameCol.setMinWidth(150);
+        nameCol.setPrefWidth(170);
+        nameCol.setCellValueFactory(d -> new SimpleStringProperty(d.getValue().name));
+        nameCol.setStyle("-fx-font-weight: 800; -fx-font-size: 13px;");
+
+        // 4. Cột Ngân hàng liên kết
+        TableColumn<PaymentMethodItem, String> bankCol = new TableColumn<>("Ngân hàng");
+        bankCol.setMinWidth(110);
+        bankCol.setPrefWidth(125);
         bankCol.setCellValueFactory(d -> new SimpleStringProperty(
                 d.getValue().bankName != null && !d.getValue().bankName.isBlank() ? d.getValue().bankName : "—"));
-        bankCol.setStyle("-fx-font-weight: 700; -fx-text-fill: #38BDF8; -fx-font-size: 13.5px;");
+        bankCol.setStyle("-fx-font-weight: 700; -fx-text-fill: #38BDF8; -fx-font-size: 12.5px;");
 
+        // 5. Cột Số tài khoản
         TableColumn<PaymentMethodItem, String> accNumCol = new TableColumn<>("Số tài khoản");
-        accNumCol.setMinWidth(170);
-        accNumCol.setPrefWidth(185);
+        accNumCol.setMinWidth(110);
+        accNumCol.setPrefWidth(125);
         accNumCol.setCellValueFactory(d -> new SimpleStringProperty(
                 d.getValue().accountNumber != null && !d.getValue().accountNumber.isBlank() ? d.getValue().accountNumber : "—"));
-        accNumCol.setStyle("-fx-font-weight: 800; -fx-text-fill: #F59E0B; -fx-font-size: 13.5px;");
+        accNumCol.setStyle("-fx-font-weight: 800; -fx-text-fill: #F59E0B; -fx-font-size: 12.5px;");
 
+        // 6. Cột Chủ tài khoản
         TableColumn<PaymentMethodItem, String> holderCol = new TableColumn<>("Chủ tài khoản");
-        holderCol.setMinWidth(200);
-        holderCol.setPrefWidth(220);
+        holderCol.setMinWidth(130);
+        holderCol.setPrefWidth(145);
         holderCol.setCellValueFactory(d -> new SimpleStringProperty(
                 d.getValue().accountHolderName != null && !d.getValue().accountHolderName.isBlank() ? d.getValue().accountHolderName : "—"));
-        holderCol.setStyle("-fx-font-weight: 600; -fx-text-fill: #CBD5E1; -fx-font-size: 13px;");
+        holderCol.setStyle("-fx-font-weight: 600; -fx-text-fill: #CBD5E1; -fx-font-size: 12px;");
 
+        // 7. Cột Ghi chú
+        TableColumn<PaymentMethodItem, String> noteCol = new TableColumn<>("Ghi chú");
+        noteCol.setMinWidth(120);
+        noteCol.setPrefWidth(140);
+        noteCol.setCellValueFactory(d -> new SimpleStringProperty(
+                d.getValue().note != null && !d.getValue().note.isBlank() ? d.getValue().note : "—"));
+        noteCol.setStyle("-fx-font-size: 12px; -fx-text-fill: #94A3B8;");
+
+        // 8. Cột Ngày tạo
+        TableColumn<PaymentMethodItem, String> createdCol = new TableColumn<>("Ngày tạo");
+        createdCol.setMinWidth(145);
+        createdCol.setPrefWidth(155);
+        createdCol.setCellValueFactory(d -> new SimpleStringProperty(d.getValue().formattedCreatedAt()));
+        createdCol.setStyle("-fx-font-size: 12.5px; -fx-text-fill: #CBD5E1; -fx-alignment: CENTER_LEFT;");
+
+        // 9. Cột Ngày sửa
+        TableColumn<PaymentMethodItem, String> modifiedCol = new TableColumn<>("Ngày sửa");
+        modifiedCol.setMinWidth(145);
+        modifiedCol.setPrefWidth(155);
+        modifiedCol.setCellValueFactory(d -> new SimpleStringProperty(d.getValue().formattedModifiedAt()));
+        modifiedCol.setStyle("-fx-font-size: 12.5px; -fx-text-fill: #CBD5E1; -fx-alignment: CENTER_LEFT;");
+
+        // 10. Cột Trạng thái
         TableColumn<PaymentMethodItem, String> statusCol = new TableColumn<>("Trạng thái");
-        statusCol.setMinWidth(135);
-        statusCol.setPrefWidth(145);
+        statusCol.setMinWidth(140);
+        statusCol.setPrefWidth(150);
         statusCol.setCellValueFactory(d -> new SimpleStringProperty(d.getValue().statusDisplay()));
         statusCol.setCellFactory(col -> new TableCell<>() {
             @Override
@@ -211,6 +258,7 @@ public class PaymentMethodsView {
                     PaymentMethodItem pm = getTableView().getItems().get(getIndex());
                     Label badge = new Label(item);
                     badge.getStyleClass().addAll("badge", pm.badgeClass());
+                    badge.setMinWidth(Region.USE_PREF_SIZE);
                     badge.setStyle("-fx-font-size: 12px; -fx-font-weight: 800; -fx-padding: 4 12;");
                     setGraphic(badge);
                     setContentDisplay(ContentDisplay.GRAPHIC_ONLY);
@@ -219,9 +267,10 @@ public class PaymentMethodsView {
             }
         });
 
+        // 11. Cột Thao tác
         TableColumn<PaymentMethodItem, Void> actionCol = new TableColumn<>("Thao tác");
-        actionCol.setMinWidth(180);
-        actionCol.setPrefWidth(190);
+        actionCol.setMinWidth(170);
+        actionCol.setPrefWidth(180);
         actionCol.setCellFactory(col -> new TableCell<>() {
             private final Button editBtn = new Button("Sửa");
             private final Button delBtn = new Button("Xóa");
@@ -267,7 +316,7 @@ public class PaymentMethodsView {
             }
         });
 
-        table.getColumns().addAll(idCol, nameCol, bankCol, accNumCol, holderCol, statusCol, actionCol);
+        table.getColumns().addAll(idCol, qrCol, nameCol, bankCol, accNumCol, holderCol, noteCol, createdCol, modifiedCol, statusCol, actionCol);
 
         // Reload logic
         reload.run();
@@ -298,25 +347,92 @@ public class PaymentMethodsView {
         TextField holder = new TextField(isEdit && existing.accountHolderName != null ? existing.accountHolderName : "");
         holder.setPromptText("Tên chủ tài khoản (VD: KHACH SAN LOTUSSTAY)");
 
-        TextField qr = new TextField(isEdit && existing.qrImage != null ? existing.qrImage : "");
-        qr.setPromptText("Đường dẫn ảnh mã QR (tùy chọn)");
+        TextField note = new TextField(isEdit && existing.note != null ? existing.note : "");
+        note.setPromptText("Ghi chú (VD: Tài khoản nhận tiền phòng và dịch vụ)");
+
+        // ── Upload / Chọn ảnh mã QR ──
+        File[] chosenQrFile = new File[1];
+        boolean[] qrRemoved = new boolean[1];
+        StackPane qrPreviewBox = new StackPane();
+        qrPreviewBox.getChildren().add(createQrThumbnailNode(isEdit ? existing.qrImage : null, 68, null));
+
+        Button chooseQrBtn = new Button(isEdit && existing.qrImage != null && !existing.qrImage.isBlank() ? "Đổi ảnh QR" : "Chọn ảnh QR");
+        chooseQrBtn.getStyleClass().add("btn-outline");
+        chooseQrBtn.setStyle("-fx-font-size: 12px; -fx-padding: 5 12;");
+
+        Button clearQrBtn = new Button("Bỏ chọn");
+        clearQrBtn.getStyleClass().add("btn-danger");
+        clearQrBtn.setStyle("-fx-font-size: 12px; -fx-padding: 5 10;");
+        clearQrBtn.setVisible(isEdit && existing.qrImage != null && !existing.qrImage.isBlank());
+
+        chooseQrBtn.setOnAction(e -> {
+            FileChooser fc = new FileChooser();
+            fc.setTitle("Chọn file ảnh mã QR thanh toán");
+            fc.getExtensionFilters().add(new FileChooser.ExtensionFilter(
+                    "File ảnh (*.png, *.jpg, *.jpeg, *.webp)",
+                    "*.png", "*.jpg", "*.jpeg", "*.webp", "*.PNG", "*.JPG", "*.JPEG"
+            ));
+            File f = fc.showOpenDialog(dialog.getDialogPane().getScene().getWindow());
+            if (f != null) {
+                chosenQrFile[0] = f;
+                qrRemoved[0] = false;
+                ImageView iv = new ImageView(new Image(f.toURI().toString(), 68, 68, true, true));
+                iv.setFitWidth(68);
+                iv.setFitHeight(68);
+                javafx.scene.shape.Rectangle clip = new javafx.scene.shape.Rectangle(68, 68);
+                clip.setArcWidth(8);
+                clip.setArcHeight(8);
+                iv.setClip(clip);
+                qrPreviewBox.getChildren().setAll(iv);
+                clearQrBtn.setText("Bỏ chọn");
+                clearQrBtn.setVisible(true);
+            }
+        });
+
+        clearQrBtn.setOnAction(e -> {
+            chosenQrFile[0] = null;
+            qrRemoved[0] = true;
+            qrPreviewBox.getChildren().setAll(createQrThumbnailNode(null, 68, null));
+            clearQrBtn.setVisible(false);
+        });
+
+        HBox qrRow = new HBox(12, qrPreviewBox, new VBox(8, chooseQrBtn, clearQrBtn));
+        qrRow.setAlignment(Pos.CENTER_LEFT);
 
         CheckBox activeCb = new CheckBox("Kích hoạt sử dụng phương thức này");
         activeCb.setSelected(!isEdit || (existing.active != null && existing.active));
         activeCb.setStyle("-fx-text-fill: #FFFFFF; -fx-font-weight: 600;");
 
-        VBox form = new VBox(10,
+        HBox bankRow = new HBox(12,
+                wrapFlex(labeledBox("Ngân hàng liên kết", bankName)),
+                wrapFlex(labeledBox("Số tài khoản", accNum))
+        );
+        VBox holderBox = labeledBox("Tên chủ tài khoản thụ hưởng", holder);
+        VBox qrBox = labeledBox("Mã QR thanh toán (Tải lên ảnh)", qrRow);
+
+        // Tiền mặt: không cần mã QR và không cần thông tin ngân hàng
+        Runnable updateCashVisibility = () -> {
+            boolean isCash = isCashMethod(name.getText());
+            bankRow.setVisible(!isCash);
+            bankRow.setManaged(!isCash);
+            holderBox.setVisible(!isCash);
+            holderBox.setManaged(!isCash);
+            qrBox.setVisible(!isCash);
+            qrBox.setManaged(!isCash);
+        };
+        name.textProperty().addListener((obs, oldVal, newVal) -> updateCashVisibility.run());
+        updateCashVisibility.run();
+
+        VBox form = new VBox(12,
                 labeledBox("Tên phương thức thanh toán (*)", name),
-                new HBox(12,
-                        wrapFlex(labeledBox("Ngân hàng liên kết", bankName)),
-                        wrapFlex(labeledBox("Số tài khoản", accNum))
-                ),
-                labeledBox("Tên chủ tài khoản thụ hưởng", holder),
-                labeledBox("Ảnh mã QR / Ghi chú thanh toán", qr),
+                bankRow,
+                holderBox,
+                labeledBox("Ghi chú phương thức", note),
+                qrBox,
                 activeCb
         );
         form.setPadding(new Insets(16));
-        form.setPrefWidth(460);
+        form.setPrefWidth(490);
 
         dialog.getDialogPane().setContent(form);
         dialog.getDialogPane().getButtonTypes().addAll(ButtonType.CANCEL, ButtonType.OK);
@@ -328,22 +444,183 @@ public class PaymentMethodsView {
                     Util.error("Tên phương thức thanh toán không được để trống.");
                     return null;
                 }
-                String bankVal = bankName.getText().trim();
-                String accVal = accNum.getText().trim();
-                String holderVal = holder.getText().trim().toUpperCase();
-                String qrVal = qr.getText().trim();
+                boolean isCash = isCashMethod(nameVal);
+                String bankVal = isCash ? "" : bankName.getText().trim();
+                String accVal = isCash ? "" : accNum.getText().trim();
+                String holderVal = isCash ? "" : holder.getText().trim().toUpperCase();
+                String noteVal = note.getText().trim();
                 boolean act = activeCb.isSelected();
 
-                if (isEdit) {
-                    Util.runAsync(() -> ApiService.updatePaymentMethod(existing.id, nameVal, bankVal, accVal, holderVal, qrVal, act),
-                            pm -> reload.run());
-                } else {
-                    Util.runAsync(() -> ApiService.createPaymentMethod(nameVal, bankVal, accVal, holderVal, qrVal, act),
-                            pm -> reload.run());
-                }
+                Util.runAsync(() -> {
+                    String finalQr = (isEdit && !isCash) ? existing.qrImage : null;
+                    if (!isCash) {
+                        if (chosenQrFile[0] != null) {
+                            String uploadedUrl = ApiService.uploadPaymentMethodQr(chosenQrFile[0]);
+                            if (uploadedUrl != null) {
+                                finalQr = uploadedUrl;
+                            }
+                        } else if (qrRemoved[0]) {
+                            finalQr = "";
+                        }
+                    } else {
+                        finalQr = "";
+                    }
+
+                    if (isEdit) {
+                        return ApiService.updatePaymentMethod(existing.id, nameVal, bankVal, accVal, holderVal, finalQr, noteVal, act);
+                    } else {
+                        return ApiService.createPaymentMethod(nameVal, bankVal, accVal, holderVal, finalQr, noteVal, act);
+                    }
+                }, pm -> reload.run());
             }
             return null;
         });
+        dialog.showAndWait();
+    }
+
+    public static boolean isCashMethod(String name) {
+        if (name == null) return false;
+        String n = name.trim().toLowerCase();
+        return n.contains("tiền mặt") || n.contains("tien mat") || n.contains("cash");
+    }
+
+    private static Node createEmptyQrNode() {
+        Label lbl = new Label("—");
+        lbl.setStyle("-fx-text-fill: #64748B; -fx-font-size: 13px; -fx-font-weight: 700;");
+        StackPane sp = new StackPane(lbl);
+        sp.setAlignment(Pos.CENTER);
+        return sp;
+    }
+
+    private static Node createQrThumbnailNode(String pathOrUrl, double size, Runnable onClick) {
+        if (pathOrUrl == null || pathOrUrl.isBlank()) {
+            StackPane placeholder = new StackPane();
+            placeholder.setMinSize(size, size);
+            placeholder.setPrefSize(size, size);
+            placeholder.setMaxSize(size, size);
+            placeholder.setStyle("-fx-background-color: #1E293B; -fx-border-color: #334155; -fx-border-width: 1; -fx-border-radius: 8; -fx-background-radius: 8;");
+            Label lbl = new Label("—");
+            lbl.setStyle("-fx-text-fill: #64748B; -fx-font-size: 13px; -fx-font-weight: 700;");
+            placeholder.getChildren().add(lbl);
+            return placeholder;
+        }
+
+        try {
+            String fullUrl = pathOrUrl.trim();
+            if (fullUrl.startsWith("http://") || fullUrl.startsWith("https://")) {
+                // Đã là URL đầy đủ
+            } else if (fullUrl.startsWith("/")) {
+                fullUrl = ApiClient.BASE_URL + fullUrl;
+            } else {
+                File local = new File(fullUrl);
+                if (local.exists()) {
+                    fullUrl = local.toURI().toString();
+                } else {
+                    fullUrl = ApiClient.BASE_URL + "/" + fullUrl;
+                }
+            }
+
+            Image img = new Image(fullUrl, size * 2, size * 2, true, true, true);
+            ImageView iv = new ImageView(img);
+            iv.setFitWidth(size);
+            iv.setFitHeight(size);
+            iv.setPreserveRatio(false);
+
+            javafx.scene.shape.Rectangle clip = new javafx.scene.shape.Rectangle(size, size);
+            clip.setArcWidth(8);
+            clip.setArcHeight(8);
+            iv.setClip(clip);
+
+            StackPane container = new StackPane(iv);
+            container.setMinSize(size, size);
+            container.setPrefSize(size, size);
+            container.setMaxSize(size, size);
+            container.setStyle("-fx-background-color: #FFFFFF; -fx-border-color: #475569; -fx-border-width: 1; -fx-border-radius: 8; -fx-background-radius: 8; -fx-cursor: hand;");
+
+            Tooltip.install(container, new Tooltip("Nhấp để xem ảnh mã QR kích thước lớn"));
+            if (onClick != null) {
+                container.setOnMouseClicked(e -> onClick.run());
+            }
+
+            img.errorProperty().addListener((obs, oldVal, isError) -> {
+                if (Boolean.TRUE.equals(isError)) {
+                    javafx.application.Platform.runLater(() -> {
+                        container.setStyle("-fx-background-color: #1E293B; -fx-border-color: #334155; -fx-border-width: 1; -fx-border-radius: 8; -fx-background-radius: 8;");
+                        Label errLbl = new Label("QR");
+                        errLbl.setStyle("-fx-text-fill: #94A3B8; -fx-font-size: 11px; -fx-font-weight: 700;");
+                        container.getChildren().setAll(errLbl);
+                    });
+                }
+            });
+
+            return container;
+        } catch (Exception e) {
+            StackPane placeholder = new StackPane(new Label("—"));
+            placeholder.setMinSize(size, size);
+            placeholder.setPrefSize(size, size);
+            return placeholder;
+        }
+    }
+
+    private static void showQrPreviewModal(PaymentMethodItem pm) {
+        if (pm.qrImage == null || pm.qrImage.isBlank()) return;
+
+        Dialog<Void> dialog = new Dialog<>();
+        dialog.setTitle("Mã QR Thanh Toán — " + pm.name);
+        dialog.getDialogPane().getStylesheets().add(
+                PaymentMethodsView.class.getResource("/com/lotusstay/javafx/theme.css").toExternalForm());
+
+        String fullUrl = pm.qrImage.trim();
+        if (fullUrl.startsWith("http://") || fullUrl.startsWith("https://")) {
+            // full URL
+        } else if (fullUrl.startsWith("/")) {
+            fullUrl = ApiClient.BASE_URL + fullUrl;
+        } else {
+            File local = new File(fullUrl);
+            if (local.exists()) {
+                fullUrl = local.toURI().toString();
+            } else {
+                fullUrl = ApiClient.BASE_URL + "/" + fullUrl;
+            }
+        }
+
+        Image img = new Image(fullUrl, 320, 320, true, true, true);
+        ImageView iv = new ImageView(img);
+        iv.setFitWidth(240);
+        iv.setFitHeight(240);
+        iv.setPreserveRatio(true);
+
+        StackPane qrBox = new StackPane(iv);
+        qrBox.setStyle("-fx-background-color: #FFFFFF; -fx-padding: 16; -fx-background-radius: 12; -fx-border-color: #E2E8F0; -fx-border-radius: 12; -fx-border-width: 2;");
+        qrBox.setAlignment(Pos.CENTER);
+
+        VBox content = new VBox(12);
+        content.setAlignment(Pos.CENTER);
+        content.setPadding(new Insets(20));
+
+        Label title = new Label(pm.name);
+        title.setStyle("-fx-font-size: 18px; -fx-font-weight: 800; -fx-text-fill: #F59E0B;");
+
+        String bankText = (pm.bankName != null ? pm.bankName : "") +
+                (pm.accountNumber != null && !pm.accountNumber.isBlank() ? " • STK: " + pm.accountNumber : "");
+        Label bankInfo = new Label(bankText);
+        bankInfo.setStyle("-fx-font-size: 14px; -fx-font-weight: 700; -fx-text-fill: #38BDF8;");
+
+        Label holderInfo = new Label(pm.accountHolderName != null && !pm.accountHolderName.isBlank() ? "Chủ TK: " + pm.accountHolderName : "");
+        holderInfo.setStyle("-fx-font-size: 13px; -fx-font-weight: 600; -fx-text-fill: #E2E8F0;");
+
+        content.getChildren().addAll(title, qrBox, bankInfo, holderInfo);
+
+        if (pm.note != null && !pm.note.isBlank()) {
+            Label noteLbl = new Label("Ghi chú: " + pm.note);
+            noteLbl.setStyle("-fx-font-size: 12.5px; -fx-text-fill: #94A3B8; -fx-font-style: italic;");
+            noteLbl.setWrapText(true);
+            noteLbl.setMaxWidth(300);
+            content.getChildren().add(noteLbl);
+        }
+
+        dialog.getDialogPane().setContent(content);
+        dialog.getDialogPane().getButtonTypes().add(ButtonType.CLOSE);
         dialog.showAndWait();
     }
 

@@ -428,6 +428,7 @@ CREATE TABLE `phuong_thuc_thanh_toan` (
   `so_tai_khoan` varchar(30) DEFAULT NULL,
   `ten_chu_tai_khoan` varchar(100) DEFAULT NULL,
   `dang_hoat_dong` tinyint(1) NOT NULL DEFAULT '1',
+  `ghi_chu` varchar(255) DEFAULT NULL,
   `ngay_tao` datetime DEFAULT CURRENT_TIMESTAMP,
   `ngay_sua` datetime DEFAULT NULL,
   PRIMARY KEY (`ma_phuong_thuc`)
@@ -440,7 +441,7 @@ CREATE TABLE `phuong_thuc_thanh_toan` (
 
 LOCK TABLES `phuong_thuc_thanh_toan` WRITE;
 /*!40000 ALTER TABLE `phuong_thuc_thanh_toan` DISABLE KEYS */;
-INSERT INTO `phuong_thuc_thanh_toan` VALUES (1,'Tiền mặt',NULL,NULL,NULL,NULL,1,'2026-10-26 02:25:48',NULL),(2,'Ví MoMo',NULL,NULL,NULL,NULL,1,'2026-10-26 02:25:48',NULL),(3,'Chuyển khoản ngân hàng','images/qr-ngan-hang.png','Vietcombank','0123456789','KHACH SAN ABC',1,'2026-10-26 02:25:48',NULL);
+INSERT INTO `phuong_thuc_thanh_toan` VALUES (1,'Tiền mặt',NULL,NULL,NULL,NULL,1,NULL,'2026-10-26 02:25:48',NULL),(2,'Ví MoMo',NULL,NULL,NULL,NULL,1,NULL,'2026-10-26 02:25:48',NULL),(3,'Chuyển khoản ngân hàng','images/qr-ngan-hang.png','Vietcombank','0123456789','KHACH SAN ABC',1,'Tài khoản ngân hàng chính thức nhận thanh toán phòng và dịch vụ','2026-10-26 02:25:48',NULL);
 /*!40000 ALTER TABLE `phuong_thuc_thanh_toan` ENABLE KEYS */;
 UNLOCK TABLES;
 

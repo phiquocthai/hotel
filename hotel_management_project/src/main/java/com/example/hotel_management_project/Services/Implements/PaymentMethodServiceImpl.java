@@ -12,8 +12,16 @@ import com.example.hotel_management_project.Services.PaymentMethodService;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
+import org.springframework.web.multipart.MultipartFile;
 
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.nio.file.StandardCopyOption;
 import java.util.List;
+import java.util.Set;
+import java.util.UUID;
 import java.util.stream.Collectors;
 
 @Service
@@ -76,11 +84,16 @@ public class PaymentMethodServiceImpl implements PaymentMethodService {
 
     @Override
     public PageResponse<PaymentMethodResponse> searchPaymentMethods(String keyword, Boolean active, Pageable pageable) {
-        Page<PaymentMethod> page = paymentMethodRepo.searchPaymentMethods(
-                keyword != null && !keyword.isBlank() ? keyword.trim() : null,
-                active,
-                pageable
-        );
+        Page<PaymentMethod> page;
+        boolean hasKeyword = keyword != null && !keyword.isBlank();
+        if (!hasKeyword && active == null) {
+            page = paymentMethodRepo.findAll(pageable);
+        } else if (!hasKeyword) {
+            page = paymentMethodRepo.findByActive(active, pageable);
+        } else {
+            page = paymentMethodRepo.searchPaymentMethods(keyword.trim(), active, pageable);
+        }
+
         List<PaymentMethodResponse> content = page.getContent().stream()
                 .map(paymentMethodConverter::toPaymentMethodResponse)
                 .collect(Collectors.toList());
@@ -114,5 +127,44 @@ public class PaymentMethodServiceImpl implements PaymentMethodService {
         } else {
             paymentMethodRepo.delete(paymentMethod);
         }
+    }
+
+    @Override
+    public String uploadQrImage(MultipartFile file) {
+        if (file == null || file.isEmpty()) {
+            throw new IllegalArgumentException("File ảnh QR không được để trống");
+        }
+        String originalFilename = file.getOriginalFilename();
+        if (originalFilename == null || !originalFilename.contains(".")) {
+            throw new IllegalArgumentException("Tên file không hợp lệ");
+        }
+        String ext = originalFilename.substring(originalFilename.lastIndexOf(".")).toLowerCase();
+        Set<String> allowedExts = Set.of(".png", ".jpg", ".jpeg", ".gif", ".webp", ".bmp");
+        if (!allowedExts.contains(ext)) {
+            throw new IllegalArgumentException("Chỉ chấp nhận file ảnh định dạng PNG, JPG, JPEG, GIF, WEBP");
+        }
+
+        try {
+            Path uploadDir = Paths.get("uploads", "payment_methods");
+            if (!Files.exists(uploadDir)) {
+                Files.createDirectories(uploadDir);
+            }
+            String filename = System.currentTimeMillis() + "_" + UUID.randomUUID().toString().substring(0, 8) + ext;
+            Path destination = uploadDir.resolve(filename);
+            Files.copy(file.getInputStream(), destination, StandardCopyOption.REPLACE_EXISTING);
+            return "/api/payment-methods/images/" + filename;
+        } catch (IOException e) {
+            throw new RuntimeException("Không thể lưu file ảnh QR: " + e.getMessage(), e);
+        }
+    }
+
+    @Override
+    public PaymentMethodResponse uploadQrImage(Long paymentMethodId, MultipartFile file) {
+        PaymentMethod paymentMethod = paymentMethodRepo.findById(paymentMethodId)
+                .orElseThrow(() -> new CustomException(ErrorCode.PAYMENT_METHOD_NOT_FOUND));
+        String imageUrl = uploadQrImage(file);
+        paymentMethod.setQrImage(imageUrl);
+        paymentMethod = paymentMethodRepo.save(paymentMethod);
+        return paymentMethodConverter.toPaymentMethodResponse(paymentMethod);
     }
 }

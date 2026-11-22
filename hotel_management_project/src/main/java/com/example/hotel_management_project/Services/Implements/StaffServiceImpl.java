@@ -67,10 +67,10 @@ public class StaffServiceImpl implements StaffService {
 
         if (!existingStaff.getUsername().equals(request.getUsername()) && staffRepo.existsByUsername(request.getUsername())) {
             throw new CustomException(ErrorCode.STAFF_EXISTED);
-        }
+        }//check xem tên tk nhân viên update cs trùng vs nhân viên khác hay ko
         if (!existingStaff.getEmail().equals(request.getEmail()) && staffRepo.existsByEmail(request.getEmail())) {
             throw new CustomException(ErrorCode.STAFF_EXISTED);
-        }
+        }//check xem tên email nhân viên update cs trùng vs nhân viên khác hay ko
 
         staffConverter.updateEntity(request, existingStaff);
 

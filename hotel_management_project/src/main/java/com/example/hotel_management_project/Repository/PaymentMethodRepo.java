@@ -15,6 +15,8 @@ public interface PaymentMethodRepo extends JpaRepository<PaymentMethod, Long> {
 
     boolean existsByName(String name);
 
+    Page<PaymentMethod> findByActive(Boolean active, Pageable pageable);
+
     @Query("SELECT p FROM PaymentMethod p WHERE p.active = true")
     Page<PaymentMethod> findByActiveTrue(Pageable pageable);
 
@@ -26,14 +28,16 @@ public interface PaymentMethodRepo extends JpaRepository<PaymentMethod, Long> {
             " LOWER(p.name) LIKE LOWER(CONCAT('%', :keyword, '%')) OR " +
             " LOWER(p.bankName) LIKE LOWER(CONCAT('%', :keyword, '%')) OR " +
             " LOWER(p.accountNumber) LIKE LOWER(CONCAT('%', :keyword, '%')) OR " +
-            " LOWER(p.accountHolderName) LIKE LOWER(CONCAT('%', :keyword, '%'))) AND " +
+            " LOWER(p.accountHolderName) LIKE LOWER(CONCAT('%', :keyword, '%')) OR " +
+            " LOWER(p.note) LIKE LOWER(CONCAT('%', :keyword, '%'))) AND " +
             "(:active IS NULL OR p.active = :active)",
             countQuery = "SELECT COUNT(p) FROM PaymentMethod p WHERE " +
             "(:keyword IS NULL OR :keyword = '' OR " +
             " LOWER(p.name) LIKE LOWER(CONCAT('%', :keyword, '%')) OR " +
             " LOWER(p.bankName) LIKE LOWER(CONCAT('%', :keyword, '%')) OR " +
             " LOWER(p.accountNumber) LIKE LOWER(CONCAT('%', :keyword, '%')) OR " +
-            " LOWER(p.accountHolderName) LIKE LOWER(CONCAT('%', :keyword, '%'))) AND " +
+            " LOWER(p.accountHolderName) LIKE LOWER(CONCAT('%', :keyword, '%')) OR " +
+            " LOWER(p.note) LIKE LOWER(CONCAT('%', :keyword, '%'))) AND " +
             "(:active IS NULL OR p.active = :active)")
     Page<PaymentMethod> searchPaymentMethods(
             @Param("keyword") String keyword,

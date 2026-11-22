@@ -30,4 +30,7 @@ public class PaymentMethodRequest {
     private String accountHolderName;
 
     private Boolean active;
+
+    @Size(max = 255, message = "Ghi chú không được vượt quá 255 ký tự")
+    private String note;
 }

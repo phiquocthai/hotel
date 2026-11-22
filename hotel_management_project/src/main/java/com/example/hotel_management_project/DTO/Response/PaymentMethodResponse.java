@@ -19,6 +19,7 @@ public class PaymentMethodResponse {
     private String accountNumber;
     private String accountHolderName;
     private Boolean active;
+    private String note;
     private LocalDateTime createdAt;
     private LocalDateTime modifiedAt;
 }

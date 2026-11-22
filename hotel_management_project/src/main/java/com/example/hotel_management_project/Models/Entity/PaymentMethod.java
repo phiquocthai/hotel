@@ -40,6 +40,9 @@ public class PaymentMethod extends BaseEntity {
     @Builder.Default
     private Boolean active = true;
 
+    @Column(name = "ghi_chu", length = 255)
+    private String note;
+
     @OneToMany(mappedBy = "paymentMethod", fetch = FetchType.LAZY)
     @Builder.Default
     private List<Payment> payments = new ArrayList<>();

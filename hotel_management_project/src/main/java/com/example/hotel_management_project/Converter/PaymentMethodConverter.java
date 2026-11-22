@@ -16,6 +16,7 @@ public class PaymentMethodConverter {
                 .accountNumber(request.getAccountNumber())
                 .accountHolderName(request.getAccountHolderName())
                 .active(request.getActive() != null ? request.getActive() : true)
+                .note(request.getNote())
                 .build();
     }
 
@@ -28,6 +29,7 @@ public class PaymentMethodConverter {
                 .accountNumber(entity.getAccountNumber())
                 .accountHolderName(entity.getAccountHolderName())
                 .active(entity.getActive())
+                .note(entity.getNote())
                 .createdAt(entity.getCreatedAt())
                 .modifiedAt(entity.getModifiedAt())
                 .build();
@@ -41,6 +43,7 @@ public class PaymentMethodConverter {
         entity.setBankName(request.getBankName());
         entity.setAccountNumber(request.getAccountNumber());
         entity.setAccountHolderName(request.getAccountHolderName());
+        entity.setNote(request.getNote());
         if (request.getActive() != null) {
             entity.setActive(request.getActive());
         }

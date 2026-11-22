@@ -109,6 +109,14 @@ public class MainShell extends BorderPane {
         addNavTo(hrNav, "shiftassignments", "shiftassignments", "Phân ca", true, true, false);
         addNavTo(hrNav, "attendance", "attendance", "Chấm công", true, true, false);
 
+        // ── 4. Section: TRỢ LÝ AI (AI ASSISTANT) ─────────────────────────
+        Label aiLabel = new Label("TRỢ LÝ AI");
+        aiLabel.getStyleClass().add("sidebar-section-label");
+
+        VBox aiNav = new VBox(2);
+        aiNav.setPadding(new Insets(0, 10, 0, 10));
+        addNavTo(aiNav, "ai_chat", "sparkles", "Trợ lý AI LotusStay", true, true, true);
+
         VBox scrollContent = new VBox();
         scrollContent.getChildren().addAll(opLabel, opNav);
         if (!catNav.getChildren().isEmpty()) {
@@ -116,6 +124,9 @@ public class MainShell extends BorderPane {
         }
         if (!hrNav.getChildren().isEmpty()) {
             scrollContent.getChildren().addAll(hrLabel, hrNav);
+        }
+        if (!aiNav.getChildren().isEmpty()) {
+            scrollContent.getChildren().addAll(aiLabel, aiNav);
         }
         scrollContent.setStyle("-fx-background-color: #0A0D14; -fx-padding: 0 0 20 0;");
 
@@ -313,7 +324,8 @@ public class MainShell extends BorderPane {
             Map.entry("services", "Quản lý dịch vụ"),
             Map.entry("promotions", "Chương trình khuyến mãi"),
             Map.entry("paymentmethods", "Danh mục phương thức thanh toán"),
-            Map.entry("invoices", "Quản lý hóa đơn & tài chính"));
+            Map.entry("invoices", "Quản lý hóa đơn & tài chính"),
+            Map.entry("ai_chat", "Trợ lý ảo LotusStay AI"));
 
     private boolean isKeyPermitted(String key) {
         if (Session.getRole() == null || Session.isAdmin()) {
@@ -324,9 +336,9 @@ public class MainShell extends BorderPane {
             return !"roomtypes".equals(key) && !"promotions".equals(key) && !"paymentmethods".equals(key);
         }
         if ("RECEPTION".equals(Session.getRole())) {
-            // Lễ tân chỉ được truy cập các use case Vận hành theo sơ đồ Use Case
+            // Lễ tân chỉ được truy cập các use case Vận hành theo sơ đồ Use Case + Trợ lý AI
             return switch (key) {
-                case "dashboard", "rooms", "bookings", "bookingservices", "customers", "invoices" -> true;
+                case "dashboard", "rooms", "bookings", "bookingservices", "customers", "invoices", "ai_chat" -> true;
                 default -> false;
             };
         }
@@ -372,6 +384,7 @@ public class MainShell extends BorderPane {
             case "invoices" -> InvoicesView.build();
             case "promotions" -> PromotionsView.build();
             case "paymentmethods" -> PaymentMethodsView.build();
+            case "ai_chat" -> AiChatView.build();
             default -> DashboardView.build(this);
         };
         content.getChildren().setAll(view);

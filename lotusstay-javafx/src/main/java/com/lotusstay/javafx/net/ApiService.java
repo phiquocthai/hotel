@@ -1028,19 +1028,7 @@ public class ApiService {
 
         List<PaymentMethodItem> list = new ArrayList<>();
         for (JsonNode n : page.getContent()) {
-            PaymentMethodItem pm = new PaymentMethodItem();
-            pm.id = n.has("id") && !n.get("id").isNull() ? n.get("id").asLong() : null;
-            pm.name = n.has("name") && !n.get("name").isNull() ? n.get("name").asText() : "";
-            pm.qrImage = n.has("qrImage") && !n.get("qrImage").isNull() ? n.get("qrImage").asText() : null;
-            pm.bankName = n.has("bankName") && !n.get("bankName").isNull() ? n.get("bankName").asText() : null;
-            pm.accountNumber = n.has("accountNumber") && !n.get("accountNumber").isNull()
-                    ? n.get("accountNumber").asText()
-                    : null;
-            pm.accountHolderName = n.has("accountHolderName") && !n.get("accountHolderName").isNull()
-                    ? n.get("accountHolderName").asText()
-                    : null;
-            pm.active = !n.has("active") || n.get("active").asBoolean();
-            list.add(pm);
+            list.add(mapPaymentMethod(n));
         }
         return list;
     }
@@ -1080,33 +1068,46 @@ public class ApiService {
         List<PaymentMethodItem> list = new ArrayList<>();
         if (page.getContent() != null) {
             for (JsonNode n : page.getContent()) {
-                PaymentMethodItem pm = new PaymentMethodItem();
-                pm.id = n.has("id") && !n.get("id").isNull() ? n.get("id").asLong() : null;
-                pm.name = n.has("name") && !n.get("name").isNull() ? n.get("name").asText() : "";
-                pm.qrImage = n.has("qrImage") && !n.get("qrImage").isNull() ? n.get("qrImage").asText() : null;
-                pm.bankName = n.has("bankName") && !n.get("bankName").isNull() ? n.get("bankName").asText() : null;
-                pm.accountNumber = n.has("accountNumber") && !n.get("accountNumber").isNull()
-                        ? n.get("accountNumber").asText()
-                        : null;
-                pm.accountHolderName = n.has("accountHolderName") && !n.get("accountHolderName").isNull()
-                        ? n.get("accountHolderName").asText()
-                        : null;
-                pm.active = !n.has("active") || n.get("active").asBoolean();
-                list.add(pm);
+                list.add(mapPaymentMethod(n));
             }
         }
         res.content = list;
         return res;
     }
 
+    private static PaymentMethodItem mapPaymentMethod(JsonNode n) {
+        PaymentMethodItem pm = new PaymentMethodItem();
+        pm.id = n.has("id") && !n.get("id").isNull() ? n.get("id").asLong() : null;
+        pm.name = n.has("name") && !n.get("name").isNull() ? n.get("name").asText() : "";
+        pm.qrImage = n.has("qrImage") && !n.get("qrImage").isNull() ? n.get("qrImage").asText() : null;
+        pm.bankName = n.has("bankName") && !n.get("bankName").isNull() ? n.get("bankName").asText() : null;
+        pm.accountNumber = n.has("accountNumber") && !n.get("accountNumber").isNull()
+                ? n.get("accountNumber").asText()
+                : null;
+        pm.accountHolderName = n.has("accountHolderName") && !n.get("accountHolderName").isNull()
+                ? n.get("accountHolderName").asText()
+                : null;
+        pm.active = !n.has("active") || n.get("active").asBoolean();
+        pm.note = n.has("note") && !n.get("note").isNull() ? n.get("note").asText() : null;
+        pm.createdAt = n.has("createdAt") && !n.get("createdAt").isNull() ? n.get("createdAt").asText() : null;
+        pm.modifiedAt = n.has("modifiedAt") && !n.get("modifiedAt").isNull() ? n.get("modifiedAt").asText() : null;
+        return pm;
+    }
+
     public static PaymentMethodItem createPaymentMethod(String name, String bankName, String accountNumber,
             String accountHolderName, String qrImage, Boolean active) {
+        return createPaymentMethod(name, bankName, accountNumber, accountHolderName, qrImage, null, active);
+    }
+
+    public static PaymentMethodItem createPaymentMethod(String name, String bankName, String accountNumber,
+            String accountHolderName, String qrImage, String note, Boolean active) {
         Map<String, Object> req = new HashMap<>();
         req.put("name", name);
         req.put("bankName", bankName != null ? bankName : "");
         req.put("accountNumber", accountNumber != null ? accountNumber : "");
         req.put("accountHolderName", accountHolderName != null ? accountHolderName : "");
         req.put("qrImage", qrImage != null ? qrImage : "");
+        req.put("note", note != null ? note : "");
         req.put("active", active != null ? active : true);
 
         ApiResponse<JsonNode> resp = ApiClient.post("/api/payment-methods", req,
@@ -1119,6 +1120,7 @@ public class ApiService {
         pm.accountNumber = accountNumber;
         pm.accountHolderName = accountHolderName;
         pm.qrImage = qrImage;
+        pm.note = note;
         pm.active = active;
         if (resp != null && resp.result != null) {
             JsonNode rNode = resp.result.has("paymentMethod") ? resp.result.get("paymentMethod") : resp.result;
@@ -1131,12 +1133,18 @@ public class ApiService {
 
     public static PaymentMethodItem updatePaymentMethod(Long id, String name, String bankName, String accountNumber,
             String accountHolderName, String qrImage, Boolean active) {
+        return updatePaymentMethod(id, name, bankName, accountNumber, accountHolderName, qrImage, null, active);
+    }
+
+    public static PaymentMethodItem updatePaymentMethod(Long id, String name, String bankName, String accountNumber,
+            String accountHolderName, String qrImage, String note, Boolean active) {
         Map<String, Object> req = new HashMap<>();
         req.put("name", name);
         req.put("bankName", bankName != null ? bankName : "");
         req.put("accountNumber", accountNumber != null ? accountNumber : "");
         req.put("accountHolderName", accountHolderName != null ? accountHolderName : "");
         req.put("qrImage", qrImage != null ? qrImage : "");
+        req.put("note", note != null ? note : "");
         req.put("active", active != null ? active : true);
 
         ApiClient.put("/api/payment-methods/" + id, req, new TypeReference<ApiResponse<JsonNode>>() {
@@ -1149,8 +1157,43 @@ public class ApiService {
         pm.accountNumber = accountNumber;
         pm.accountHolderName = accountHolderName;
         pm.qrImage = qrImage;
+        pm.note = note;
         pm.active = active;
         return pm;
+    }
+
+    public static String uploadPaymentMethodQr(File file) {
+        if (file == null || !file.exists())
+            return null;
+        try {
+            ApiResponse<Map<String, String>> resp = ApiClient.uploadFile(
+                    "/api/payment-methods/upload-qr", file, "file",
+                    new TypeReference<ApiResponse<Map<String, String>>>() {
+                    });
+            if (resp != null && resp.result != null && resp.result.containsKey("imageUrl")) {
+                return resp.result.get("imageUrl");
+            }
+        } catch (Exception e) {
+            System.err.println("Upload payment method QR failed: " + e.getMessage());
+        }
+        return null;
+    }
+
+    public static PaymentMethodItem uploadPaymentMethodQr(Long id, File file) {
+        if (id == null || file == null || !file.exists())
+            return null;
+        try {
+            ApiResponse<JsonNode> resp = ApiClient.uploadFile(
+                    "/api/payment-methods/" + id + "/qr", file, "file",
+                    new TypeReference<ApiResponse<JsonNode>>() {
+                    });
+            if (resp != null && resp.result != null) {
+                return mapPaymentMethod(resp.result);
+            }
+        } catch (Exception e) {
+            System.err.println("Upload payment method QR failed: " + e.getMessage());
+        }
+        return null;
     }
 
     public static void deletePaymentMethod(Long id) {
@@ -2765,5 +2808,34 @@ public class ApiService {
                 : d.unitPrice.multiply(BigDecimal.valueOf(d.quantity));
         d.usedAt = n.has("usedAt") ? formatDateTimeNode(n.get("usedAt")) : "";
         return d;
+    }
+
+    // =========================================================================
+    //  AI ASSISTANT CHAT
+    // =========================================================================
+
+    public static ApiResponse<JsonNode> sendAiChat(String message, String conversationId) {
+        try {
+            Map<String, String> body = new HashMap<>();
+            body.put("message", message);
+            if (conversationId != null && !conversationId.isBlank()) {
+                body.put("conversationId", conversationId);
+            }
+            return ApiClient.post("/api/ai/chat", body, new TypeReference<ApiResponse<JsonNode>>() {});
+        } catch (Exception ex) {
+            System.err.println("sendAiChat failed: " + ex.getMessage());
+            ApiResponse<JsonNode> err = new ApiResponse<>();
+            err.message = "Lỗi kết nối tới dịch vụ AI: " + ex.getMessage();
+            return err;
+        }
+    }
+
+    public static void clearAiChat(String conversationId) {
+        if (conversationId == null || conversationId.isBlank()) return;
+        try {
+            ApiClient.delete("/api/ai/chat/" + conversationId);
+        } catch (Exception ex) {
+            System.err.println("clearAiChat failed: " + ex.getMessage());
+        }
     }
 }

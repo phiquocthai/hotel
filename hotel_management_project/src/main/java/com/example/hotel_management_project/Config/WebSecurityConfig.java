@@ -62,7 +62,7 @@ public class WebSecurityConfig {
         http.authorizeHttpRequests(auth -> auth
                 // 1. Endpoint công khai (Public)
                 .requestMatchers("/api/auth/**", "/auth/**", "/error").permitAll()
-                .requestMatchers("/api/staff/images/**", "/uploads/**").permitAll()
+                .requestMatchers("/api/staff/images/**", "/api/payment-methods/images/**", "/uploads/**").permitAll()
 
                 // 2. Phân quyền ADMIN (Quản lý loại phòng, Quản lý khuyến mãi, Quản lý phương thức thanh toán)
                 .requestMatchers(HttpMethod.POST, "/api/room-type/**").hasRole("ADMIN")
@@ -109,6 +109,7 @@ public class WebSecurityConfig {
                 .requestMatchers("/api/bookings/**").hasAnyRole("ADMIN", "MANAGER", "RECEPTION")
                 .requestMatchers("/api/booking-service-details/**").hasAnyRole("ADMIN", "MANAGER", "RECEPTION")
                 .requestMatchers("/api/invoices/**").hasAnyRole("ADMIN", "MANAGER", "RECEPTION")
+                .requestMatchers("/api/ai/**", "/api/chat/**").hasAnyRole("ADMIN", "MANAGER", "RECEPTION")
 
                 // Tất cả các yêu cầu còn lại: Bắt buộc đã xác thực
                 .anyRequest().authenticated()
