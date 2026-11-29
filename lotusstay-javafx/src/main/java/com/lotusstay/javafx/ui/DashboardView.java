@@ -187,7 +187,7 @@ public class DashboardView {
         long usable = stats.totalRooms - stats.maintenanceRooms;
         Label sub2 = createKpiSub(stats.occupiedRooms + " đang ở / " + usable + " phòng khả dụng");
         sub2.setStyle("-fx-text-fill: #8C9CB2; -fx-font-size: 10.5px; -fx-font-family: 'Inter', sans-serif;");
-        Node multiSegment = createMultiSegmentBar(stats.occupiedRooms, stats.availableRooms, stats.cleaningRooms, stats.maintenanceRooms);
+        Node multiSegment = createMultiSegmentBar(stats.occupiedRooms, stats.reservedRooms, stats.availableRooms, stats.cleaningRooms, stats.maintenanceRooms);
         card2.getChildren().addAll(top2, val2, sub2, multiSegment);
 
         // Card 3: Còn phải thu
@@ -292,19 +292,24 @@ public class DashboardView {
         return canvas;
     }
 
-    private static Node createMultiSegmentBar(long occupied, long available, long cleaning, long maintenance) {
+    private static Node createMultiSegmentBar(long occupied, long reserved, long available, long cleaning, long maintenance) {
         HBox bar = new HBox(3);
         bar.setAlignment(Pos.CENTER_LEFT);
         bar.setPrefHeight(6);
         bar.setMaxHeight(6);
 
-        long total = occupied + available + cleaning + maintenance;
+        long total = occupied + reserved + available + cleaning + maintenance;
         if (total == 0) total = 14;
 
         Region s1 = new Region();
-        s1.setStyle("-fx-background-color: #EAB308; -fx-background-radius: 3;");
+        s1.setStyle("-fx-background-color: #8B5CF6; -fx-background-radius: 3;");
         HBox.setHgrow(s1, Priority.ALWAYS);
         s1.prefWidthProperty().bind(bar.widthProperty().multiply((double) occupied / total));
+
+        Region sRes = new Region();
+        sRes.setStyle("-fx-background-color: #38BDF8; -fx-background-radius: 3;");
+        HBox.setHgrow(sRes, Priority.ALWAYS);
+        sRes.prefWidthProperty().bind(bar.widthProperty().multiply((double) reserved / total));
 
         Region s2 = new Region();
         s2.setStyle("-fx-background-color: #10B981; -fx-background-radius: 3;");
@@ -312,16 +317,16 @@ public class DashboardView {
         s2.prefWidthProperty().bind(bar.widthProperty().multiply((double) available / total));
 
         Region s3 = new Region();
-        s3.setStyle("-fx-background-color: #38BDF8; -fx-background-radius: 3;");
+        s3.setStyle("-fx-background-color: #F59E0B; -fx-background-radius: 3;");
         HBox.setHgrow(s3, Priority.ALWAYS);
         s3.prefWidthProperty().bind(bar.widthProperty().multiply((double) cleaning / total));
 
         Region s4 = new Region();
-        s4.setStyle("-fx-background-color: #F43F5E; -fx-background-radius: 3;");
+        s4.setStyle("-fx-background-color: #EF4444; -fx-background-radius: 3;");
         HBox.setHgrow(s4, Priority.ALWAYS);
         s4.prefWidthProperty().bind(bar.widthProperty().multiply((double) maintenance / total));
 
-        bar.getChildren().addAll(s1, s2, s3, s4);
+        bar.getChildren().addAll(s1, sRes, s2, s3, s4);
         return bar;
     }
 
@@ -433,13 +438,14 @@ public class DashboardView {
 
         VBox roomHeader = new VBox(3, roomTitle, roomSub);
 
-        Node donut = createDonutChart(stats.occupancyRate, (int) stats.occupiedRooms, (int) stats.availableRooms, (int) stats.cleaningRooms, (int) stats.maintenanceRooms);
+        Node donut = createDonutChart(stats.occupancyRate, (int) stats.occupiedRooms, (int) stats.reservedRooms, (int) stats.availableRooms, (int) stats.cleaningRooms, (int) stats.maintenanceRooms);
 
         VBox legendBox = new VBox(6,
-                createLegendItem("#EAB308", "Đang ở", stats.occupiedRooms),
+                createLegendItem("#8B5CF6", "Đang ở", stats.occupiedRooms),
+                createLegendItem("#38BDF8", "Đặt trước", stats.reservedRooms),
                 createLegendItem("#10B981", "Trống", stats.availableRooms),
-                createLegendItem("#38BDF8", "Đang dọn", stats.cleaningRooms),
-                createLegendItem("#F43F5E", "Bảo trì", stats.maintenanceRooms)
+                createLegendItem("#F59E0B", "Đang dọn", stats.cleaningRooms),
+                createLegendItem("#EF4444", "Bảo trì", stats.maintenanceRooms)
         );
         legendBox.setPadding(new Insets(6, 12, 0, 12));
 
@@ -546,7 +552,7 @@ public class DashboardView {
         return "0";
     }
 
-    private static Node createDonutChart(int occupancyRate, int occupied, int available, int cleaning, int maintenance) {
+    private static Node createDonutChart(int occupancyRate, int occupied, int reserved, int available, int cleaning, int maintenance) {
         Canvas canvas = new Canvas(140, 140);
         GraphicsContext gc = canvas.getGraphicsContext2D();
 
@@ -554,34 +560,40 @@ public class DashboardView {
         double r = 54;
         double thickness = 13;
 
-        double total = occupied + available + cleaning + maintenance;
+        double total = occupied + reserved + available + cleaning + maintenance;
         if (total == 0) total = 14;
 
         double aOccupied = (occupied / total) * 360.0;
+        double aReserved = (reserved / total) * 360.0;
         double aAvailable = (available / total) * 360.0;
         double aCleaning = (cleaning / total) * 360.0;
-        double aMaintenance = 360.0 - (aOccupied + aAvailable + aCleaning);
+        double aMaintenance = Math.max(0.0, 360.0 - (aOccupied + aReserved + aAvailable + aCleaning));
 
         gc.setLineWidth(thickness);
         double currentAngle = 90;
 
-        // Yellow (Đang ở)
-        gc.setStroke(Color.web("#EAB308"));
+        // Purple (Đang ở)
+        gc.setStroke(Color.web("#8B5CF6"));
         gc.strokeArc(cx - r + thickness/2, cy - r + thickness/2, (r - thickness/2) * 2, (r - thickness/2) * 2, currentAngle, -aOccupied, ArcType.OPEN);
         currentAngle -= aOccupied;
+
+        // Sky Blue (Đặt trước)
+        gc.setStroke(Color.web("#38BDF8"));
+        gc.strokeArc(cx - r + thickness/2, cy - r + thickness/2, (r - thickness/2) * 2, (r - thickness/2) * 2, currentAngle, -aReserved, ArcType.OPEN);
+        currentAngle -= aReserved;
 
         // Green (Trống)
         gc.setStroke(Color.web("#10B981"));
         gc.strokeArc(cx - r + thickness/2, cy - r + thickness/2, (r - thickness/2) * 2, (r - thickness/2) * 2, currentAngle, -aAvailable, ArcType.OPEN);
         currentAngle -= aAvailable;
 
-        // Blue (Đang dọn)
-        gc.setStroke(Color.web("#38BDF8"));
+        // Amber (Đang dọn)
+        gc.setStroke(Color.web("#F59E0B"));
         gc.strokeArc(cx - r + thickness/2, cy - r + thickness/2, (r - thickness/2) * 2, (r - thickness/2) * 2, currentAngle, -aCleaning, ArcType.OPEN);
         currentAngle -= aCleaning;
 
         // Red (Bảo trì)
-        gc.setStroke(Color.web("#F43F5E"));
+        gc.setStroke(Color.web("#EF4444"));
         gc.strokeArc(cx - r + thickness/2, cy - r + thickness/2, (r - thickness/2) * 2, (r - thickness/2) * 2, currentAngle, -aMaintenance, ArcType.OPEN);
 
         Label percentLbl = new Label(occupancyRate + "%");

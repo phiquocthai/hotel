@@ -14,6 +14,7 @@ import com.example.hotel_management_project.Models.Enums.ErrorCode;
 import com.example.hotel_management_project.Models.Enums.RoomStatus;
 import com.example.hotel_management_project.Repository.BookingRepo;
 import com.example.hotel_management_project.Repository.CustomerRepo;
+import com.example.hotel_management_project.Repository.InvoiceRepo;
 import com.example.hotel_management_project.Repository.RoomRepo;
 import com.example.hotel_management_project.Services.BookingService;
 import com.example.hotel_management_project.Services.HotelAutomationService;
@@ -35,6 +36,7 @@ public class BookingServiceImpl implements BookingService {
     private final BookingRepo bookingRepo;
     private final CustomerRepo customerRepo;
     private final RoomRepo roomRepo;
+    private final InvoiceRepo invoiceRepo;
     private final BookingConverter bookingConverter;
     private final HotelAutomationService hotelAutomationService;
 
@@ -47,9 +49,13 @@ public class BookingServiceImpl implements BookingService {
         Room room = roomRepo.findById(request.getRoomId())
                 .orElseThrow(() -> new CustomException(ErrorCode.ROOM_NOT_FOUND));
 
-        // Phòng đang bảo trì thì không được phép đặt hoặc nhận phòng
-        if (room.getStatus() == RoomStatus.DANG_BAO_TRI) {
-            throw new CustomException(ErrorCode.ROOM_UNDER_MAINTENANCE);
+        if (request.getCheckInDate() != null && request.getCheckInDate().isBefore(LocalDate.now())) {
+            throw new CustomException(ErrorCode.INVALID_BOOKING_DATE);
+        }
+
+        if (request.getCheckInDate() != null && request.getExpectedCheckOutDate() != null
+                && request.getExpectedCheckOutDate().isBefore(request.getCheckInDate())) {
+            throw new CustomException(ErrorCode.INVALID_BOOKING_DATE);
         }
 
         // Kiểm tra số lượng người ở không vượt quá số người tối đa của loại phòng
@@ -60,24 +66,21 @@ public class BookingServiceImpl implements BookingService {
             }
         }
 
-        // Nếu nhận phòng ngay (DANG_O), kiểm tra điều kiện phòng
-        if (request.getStatus() == BookingStatus.DANG_O) {
-            if (room.getStatus() == RoomStatus.DANG_BAO_TRI) {
-                throw new CustomException(ErrorCode.ROOM_UNDER_MAINTENANCE);
-            }
-            List<Booking> activeList = bookingRepo.findByRoomIdAndStatusIn(
-                    room.getId(), List.of(BookingStatus.DANG_O));
-            if (!activeList.isEmpty()) {
-                throw new CustomException(ErrorCode.ROOM_ALREADY_OCCUPIED);
-            }
-            room.setStatus(RoomStatus.DANG_O);
-            if (request.getActualCheckInTime() == null) {
-                request.setActualCheckInTime(LocalDateTime.now());
-            }
-            roomRepo.save(room);
-        }
+        // Chuẩn nghiệp vụ PMS: Đặt phòng mới luôn ở trạng thái ĐẶT TRƯỚC (DAT_TRUOC),
+        // KHÔNG có Ngày nhận thực tế (chỉ ghi nhận khi nhân viên thực hiện thao tác Nhận phòng / Check-in).
+        validateRoomAvailableForBooking(room, null);
+
+        request.setStatus(BookingStatus.DAT_TRUOC);
+        request.setActualCheckInTime(null);
+        request.setActualCheckOutTime(null);
+
+        room.setStatus(RoomStatus.DAT_TRUOC);
+        roomRepo.save(room);
 
         Booking booking = bookingConverter.toBookingEntity(request, customer, room);
+        booking.setStatus(BookingStatus.DAT_TRUOC);
+        booking.setActualCheckInTime(null);
+        booking.setActualCheckOutTime(null);
         Booking saved = bookingRepo.save(booking);
         return bookingConverter.toBookingResponse(saved);
     }
@@ -94,21 +97,28 @@ public class BookingServiceImpl implements BookingService {
                     .orElseThrow(() -> new CustomException(ErrorCode.CUSTOMER_NOT_FOUND));
         }
 
-        Room room = null;
+        Room oldRoom = booking.getRoom();
+        Room newRoom = null;
         if (request.getRoomId() != null) {
-            room = roomRepo.findById(request.getRoomId())
+            newRoom = roomRepo.findById(request.getRoomId())
                     .orElseThrow(() -> new CustomException(ErrorCode.ROOM_NOT_FOUND));
-            // Nếu đổi sang phòng đang bảo trì
-            if (room.getStatus() == RoomStatus.DANG_BAO_TRI) {
+            if (newRoom.getStatus() == RoomStatus.DANG_BAO_TRI) {
                 throw new CustomException(ErrorCode.ROOM_UNDER_MAINTENANCE);
             }
         }
 
+        LocalDate effectiveIn = request.getCheckInDate() != null ? request.getCheckInDate() : booking.getCheckInDate();
+        LocalDate effectiveOut = request.getExpectedCheckOutDate() != null ? request.getExpectedCheckOutDate() : booking.getExpectedCheckOutDate();
+        if (effectiveIn != null && effectiveOut != null && effectiveOut.isBefore(effectiveIn)) {
+            throw new CustomException(ErrorCode.INVALID_BOOKING_DATE);
+        }
+
         BookingStatus oldStatus = booking.getStatus();
         BookingStatus newStatus = request.getStatus();
+        BookingStatus effectiveStatus = newStatus != null ? newStatus : oldStatus;
 
         // Kiểm tra số lượng người ở không vượt quá số người tối đa của loại phòng
-        Room checkRoom = room != null ? room : booking.getRoom();
+        Room checkRoom = newRoom != null ? newRoom : oldRoom;
         Integer numGuests = request.getNumberOfGuests() != null ? request.getNumberOfGuests() : booking.getNumberOfGuests();
         if (checkRoom != null && checkRoom.getRoomType() != null && checkRoom.getRoomType().getMaxOccupancy() != null) {
             if (numGuests != null && numGuests > checkRoom.getRoomType().getMaxOccupancy()) {
@@ -116,51 +126,71 @@ public class BookingServiceImpl implements BookingService {
             }
         }
 
-        // Nếu cập nhật sang trạng thái Đang ở (check-in)
-        if (newStatus == BookingStatus.DANG_O && oldStatus != BookingStatus.DANG_O) {
-            Room target = room != null ? room : booking.getRoom();
-            if (target != null) {
-                if (target.getStatus() == RoomStatus.DANG_BAO_TRI) {
+        boolean isRoomChanged = newRoom != null && (oldRoom == null || !newRoom.getId().equals(oldRoom.getId()));
+        boolean isReactivating = (oldStatus == BookingStatus.DA_HUY || oldStatus == BookingStatus.DA_TRA)
+                && (effectiveStatus == BookingStatus.DAT_TRUOC || effectiveStatus == BookingStatus.DANG_O);
+
+        if (checkRoom != null && (effectiveStatus == BookingStatus.DAT_TRUOC || effectiveStatus == BookingStatus.DANG_O)) {
+            if (isRoomChanged || isReactivating) {
+                validateRoomAvailableForBooking(checkRoom, booking.getId());
+            } else if (effectiveStatus == BookingStatus.DANG_O && oldStatus != BookingStatus.DANG_O) {
+                if (checkRoom.getStatus() == RoomStatus.DANG_BAO_TRI) {
                     throw new CustomException(ErrorCode.ROOM_UNDER_MAINTENANCE);
                 }
-                List<Booking> activeList = bookingRepo.findByRoomIdAndStatusIn(
-                        target.getId(), List.of(BookingStatus.DANG_O));
-                boolean occupiedByOther = activeList.stream()
-                        .anyMatch(b -> !b.getId().equals(booking.getId()));
-                if (occupiedByOther) {
-                    throw new CustomException(ErrorCode.ROOM_ALREADY_OCCUPIED);
+                if (checkRoom.getStatus() == RoomStatus.DANG_DON) {
+                    throw new CustomException(ErrorCode.ROOM_NOT_READY);
                 }
+                ensureNoOtherActiveBooking(checkRoom.getId(), booking.getId());
             }
         }
 
-        bookingConverter.updateEntity(request, booking, customer, room);
+        bookingConverter.updateEntity(request, booking, customer, newRoom);
+        Booking saved = bookingRepo.save(booking);
+
+        // Giải phóng phòng cũ nếu đổi sang phòng mới
+        if (isRoomChanged && oldRoom != null) {
+            releaseRoomIfNoActiveBooking(oldRoom, saved.getId());
+        }
 
         // Đồng bộ trạng thái phòng theo trạng thái đặt phòng
-        Room targetRoom = booking.getRoom();
+        Room targetRoom = saved.getRoom();
         if (targetRoom != null) {
-            if (booking.getStatus() == BookingStatus.DANG_O) {
+            if (saved.getStatus() == BookingStatus.DANG_O) {
                 targetRoom.setStatus(RoomStatus.DANG_O);
-                if (booking.getActualCheckInTime() == null) {
-                    booking.setActualCheckInTime(LocalDateTime.now());
+                if (saved.getActualCheckInTime() == null) {
+                    saved.setActualCheckInTime(LocalDateTime.now());
+                    saved = bookingRepo.save(saved);
                 }
                 roomRepo.save(targetRoom);
-            } else if (booking.getStatus() == BookingStatus.DA_TRA) {
-                targetRoom.setStatus(RoomStatus.DANG_DON);
-                if (booking.getActualCheckOutTime() == null) {
-                    booking.setActualCheckOutTime(LocalDateTime.now());
+            } else if (saved.getStatus() == BookingStatus.DAT_TRUOC) {
+                if (saved.getActualCheckInTime() != null || saved.getActualCheckOutTime() != null) {
+                    saved.setActualCheckInTime(null);
+                    saved.setActualCheckOutTime(null);
+                    saved = bookingRepo.save(saved);
                 }
-                roomRepo.save(targetRoom);
-            } else if (booking.getStatus() == BookingStatus.DA_HUY) {
-                List<Booking> activeList = bookingRepo.findByRoomIdAndStatusIn(
-                        targetRoom.getId(), List.of(BookingStatus.DANG_O));
-                if (activeList.isEmpty() && targetRoom.getStatus() != RoomStatus.DANG_BAO_TRI) {
-                    targetRoom.setStatus(RoomStatus.TRONG);
+                if (targetRoom.getStatus() != RoomStatus.DANG_BAO_TRI) {
+                    targetRoom.setStatus(RoomStatus.DAT_TRUOC);
                     roomRepo.save(targetRoom);
                 }
+            } else if (saved.getStatus() == BookingStatus.DA_TRA) {
+                if (saved.getActualCheckOutTime() == null) {
+                    saved.setActualCheckOutTime(LocalDateTime.now());
+                    saved = bookingRepo.save(saved);
+                }
+                final Long currentSavedId = saved.getId();
+                List<Booking> otherActive = bookingRepo.findByRoomIdAndStatusIn(
+                        targetRoom.getId(), List.of(BookingStatus.DANG_O)).stream()
+                        .filter(b -> !b.getId().equals(currentSavedId))
+                        .toList();
+                if (otherActive.isEmpty() && targetRoom.getStatus() != RoomStatus.DANG_BAO_TRI) {
+                    targetRoom.setStatus(RoomStatus.DANG_DON);
+                    roomRepo.save(targetRoom);
+                }
+            } else if (saved.getStatus() == BookingStatus.DA_HUY) {
+                releaseRoomIfNoActiveBooking(targetRoom, saved.getId());
             }
         }
 
-        Booking saved = bookingRepo.save(booking);
         return bookingConverter.toBookingResponse(saved);
     }
 
@@ -241,18 +271,19 @@ public class BookingServiceImpl implements BookingService {
         Booking booking = bookingRepo.findById(request.getBookingId())
                 .orElseThrow(() -> new CustomException(ErrorCode.BOOKING_NOT_FOUND));
 
+        if (booking.getStatus() == BookingStatus.DA_HUY || booking.getStatus() == BookingStatus.DA_TRA) {
+            throw new CustomException(ErrorCode.BOOKING_CANNOT_CANCEL_OR_CHECKIN);
+        }
+
         Room room = booking.getRoom();
         if (room != null) {
             if (room.getStatus() == RoomStatus.DANG_BAO_TRI) {
                 throw new CustomException(ErrorCode.ROOM_UNDER_MAINTENANCE);
             }
-            List<Booking> activeList = bookingRepo.findByRoomIdAndStatusIn(
-                    room.getId(), List.of(BookingStatus.DANG_O));
-            boolean occupiedByOther = activeList.stream()
-                    .anyMatch(b -> !b.getId().equals(booking.getId()));
-            if (occupiedByOther) {
-                throw new CustomException(ErrorCode.ROOM_ALREADY_OCCUPIED);
+            if (room.getStatus() == RoomStatus.DANG_DON) {
+                throw new CustomException(ErrorCode.ROOM_NOT_READY);
             }
+            ensureNoOtherActiveBooking(room.getId(), booking.getId());
 
             room.setStatus(RoomStatus.DANG_O);
             roomRepo.save(room);
@@ -260,16 +291,18 @@ public class BookingServiceImpl implements BookingService {
 
         booking.setStatus(BookingStatus.DANG_O);
 
-        if (request.getActualCheckInTime() != null) {
-            booking.setActualCheckInTime(request.getActualCheckInTime());
-        } else if (booking.getActualCheckInTime() == null) {
-            booking.setActualCheckInTime(LocalDateTime.now());
-        }
+        LocalDateTime effectiveActualIn = request.getActualCheckInTime() != null
+                ? request.getActualCheckInTime()
+                : LocalDateTime.now();
+        booking.setActualCheckInTime(effectiveActualIn);
 
         LocalDate newOutDate = request.getActualCheckOutDate() != null
                 ? request.getActualCheckOutDate()
                 : request.getExpectedCheckOutDate();
         if (newOutDate != null) {
+            if (newOutDate.isBefore(effectiveActualIn.toLocalDate())) {
+                throw new CustomException(ErrorCode.INVALID_BOOKING_DATE);
+            }
             booking.setExpectedCheckOutDate(newOutDate);
         }
 
@@ -299,7 +332,7 @@ public class BookingServiceImpl implements BookingService {
         booking.setStatus(BookingStatus.DA_TRA);
         booking.setActualCheckOutTime(LocalDateTime.now());
 
-        if (booking.getRoom() != null) {
+        if (booking.getRoom() != null && booking.getRoom().getStatus() != RoomStatus.DANG_BAO_TRI) {
             booking.getRoom().setStatus(RoomStatus.DANG_DON);
             roomRepo.save(booking.getRoom());
         }
@@ -314,18 +347,18 @@ public class BookingServiceImpl implements BookingService {
         Booking booking = bookingRepo.findById(id)
                 .orElseThrow(() -> new CustomException(ErrorCode.BOOKING_NOT_FOUND));
 
-        booking.setStatus(BookingStatus.DA_HUY);
-
-        if (booking.getRoom() != null) {
-            List<Booking> activeList = bookingRepo.findByRoomIdAndStatusIn(
-                    booking.getRoom().getId(), List.of(BookingStatus.DANG_O));
-            if (activeList.isEmpty() && booking.getRoom().getStatus() != RoomStatus.DANG_BAO_TRI) {
-                booking.getRoom().setStatus(RoomStatus.TRONG);
-                roomRepo.save(booking.getRoom());
-            }
+        if (booking.getStatus() == BookingStatus.DA_TRA) {
+            throw new CustomException(ErrorCode.BOOKING_CANNOT_CANCEL_OR_CHECKIN);
         }
 
+        booking.setStatus(BookingStatus.DA_HUY);
         Booking saved = bookingRepo.save(booking);
+
+        // Chuyển trạng thái đặt phòng sang Đã hủy -> Tự động chuyển phòng sang Trống (nếu không còn đơn giữ phòng khác)
+        if (saved.getRoom() != null) {
+            releaseRoomIfNoActiveBooking(saved.getRoom(), saved.getId());
+        }
+
         return bookingConverter.toBookingResponse(saved);
     }
 
@@ -334,6 +367,73 @@ public class BookingServiceImpl implements BookingService {
     public void deleteBooking(Long id) {
         Booking booking = bookingRepo.findById(id)
                 .orElseThrow(() -> new CustomException(ErrorCode.BOOKING_NOT_FOUND));
+        if (invoiceRepo.existsByBookingId(id)) {
+            throw new CustomException(ErrorCode.BOOKING_HAS_INVOICES);
+        }
+        Room room = booking.getRoom();
         bookingRepo.delete(booking);
+        if (room != null) {
+            releaseRoomIfNoActiveBooking(room, id);
+        }
+    }
+
+    /**
+     * Kiểm tra phòng phải ở trạng thái TRỐNG và không có đơn đặt trước / đang ở nào khác.
+     */
+    private void validateRoomAvailableForBooking(Room room, Long excludeBookingId) {
+        if (room.getStatus() == RoomStatus.DANG_BAO_TRI) {
+            throw new CustomException(ErrorCode.ROOM_UNDER_MAINTENANCE);
+        }
+        if (room.getStatus() == RoomStatus.DANG_O) {
+            throw new CustomException(ErrorCode.ROOM_ALREADY_OCCUPIED);
+        }
+        if (room.getStatus() == RoomStatus.DAT_TRUOC) {
+            throw new CustomException(ErrorCode.ROOM_ALREADY_RESERVED);
+        }
+        if (room.getStatus() == RoomStatus.DANG_DON) {
+            throw new CustomException(ErrorCode.ROOM_NOT_READY);
+        }
+        ensureNoOtherActiveBooking(room.getId(), excludeBookingId);
+    }
+
+    private void ensureNoOtherActiveBooking(Long roomId, Long excludeBookingId) {
+        List<Booking> activeList = bookingRepo.findByRoomIdAndStatusIn(
+                roomId, List.of(BookingStatus.DANG_O, BookingStatus.DAT_TRUOC));
+        for (Booking b : activeList) {
+            if (excludeBookingId != null && excludeBookingId.equals(b.getId())) {
+                continue;
+            }
+            if (b.getStatus() == BookingStatus.DANG_O) {
+                throw new CustomException(ErrorCode.ROOM_ALREADY_OCCUPIED);
+            }
+            if (b.getStatus() == BookingStatus.DAT_TRUOC) {
+                throw new CustomException(ErrorCode.ROOM_ALREADY_RESERVED);
+            }
+        }
+    }
+
+    /**
+     * Giải phóng phòng về TRONG khi hủy hoặc đổi phòng nếu không còn lượt đặt/ở nào khác.
+     */
+    private void releaseRoomIfNoActiveBooking(Room room, Long excludeBookingId) {
+        if (room == null || room.getStatus() == RoomStatus.DANG_BAO_TRI) {
+            return;
+        }
+        List<Booking> remaining = bookingRepo.findByRoomIdAndStatusIn(
+                        room.getId(), List.of(BookingStatus.DANG_O, BookingStatus.DAT_TRUOC)).stream()
+                .filter(b -> excludeBookingId == null || !excludeBookingId.equals(b.getId()))
+                .toList();
+
+        boolean hasStaying = remaining.stream().anyMatch(b -> b.getStatus() == BookingStatus.DANG_O);
+        boolean hasReserved = remaining.stream().anyMatch(b -> b.getStatus() == BookingStatus.DAT_TRUOC);
+
+        if (hasStaying) {
+            room.setStatus(RoomStatus.DANG_O);
+        } else if (hasReserved) {
+            room.setStatus(RoomStatus.DAT_TRUOC);
+        } else {
+            room.setStatus(RoomStatus.TRONG);
+        }
+        roomRepo.save(room);
     }
 }

@@ -8,6 +8,7 @@ public class Invoice {
     public Long id;
     public String code;          // HD001, HD002...
     public Booking booking;      // ManyToOne
+    public String bookingStatus; // DAT_TRUOC, DANG_O, DA_TRA, DA_HUY
     public Customer customer;    // ManyToOne
     public Room room;            // ManyToOne
     public Long staffId;

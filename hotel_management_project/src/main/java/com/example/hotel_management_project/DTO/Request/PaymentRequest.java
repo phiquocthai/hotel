@@ -33,4 +33,6 @@ public class PaymentRequest {
     private String note;
 
     private Long staffId;
+
+    private Boolean autoCheckOut;
 }

@@ -57,9 +57,9 @@ public class StaffView {
 
         // ── TOP TOOLBAR ───────────────────────────────────────────────────────
         TextField searchField = new TextField();
-        searchField.setPromptText("🔍  Tìm theo ID, họ tên, email, SĐT...");
-        searchField.setPrefWidth(280);
-        searchField.setMinWidth(220);
+        searchField.setPromptText("🔍  Tìm theo STT, họ tên, email, SĐT...");
+        searchField.setPrefWidth(340);
+        searchField.setMinWidth(270);
         searchField.setPrefHeight(38);
 
         ComboBox<String> roleFilter = new ComboBox<>();
@@ -101,8 +101,8 @@ public class StaffView {
         addBtn.setPrefWidth(175);
 
         ComboBox<String> sortOrder = new ComboBox<>();
-        sortOrder.getItems().addAll("ID tăng dần", "ID giảm dần");
-        sortOrder.setValue("ID tăng dần");
+        sortOrder.getItems().addAll("STT tăng dần", "STT giảm dần");
+        sortOrder.setValue("STT tăng dần");
 
         HBox toolbar = new HBox(12, searchField, roleFilter, statusFilter, searchBtn, refreshBtn, spacer, addBtn);
         toolbar.setAlignment(Pos.CENTER_LEFT);
@@ -115,9 +115,9 @@ public class StaffView {
         table.setPlaceholder(new Label("Không tìm thấy nhân viên nào phù hợp."));
 
         TableColumn<Staff, String> idCol = new TableColumn<>();
-        idCol.setMinWidth(60);
-        idCol.setPrefWidth(70);
-        Label idHeader = new Label("ID ▲");
+        idCol.setMinWidth(82);
+        idCol.setPrefWidth(88);
+        Label idHeader = new Label("STT ▲");
         idHeader.setStyle("-fx-font-weight: 800; -fx-cursor: hand; -fx-text-fill: #FFFFFF; -fx-font-size: 13px;");
         idCol.setGraphic(idHeader);
         idCol.setSortable(false);
@@ -125,14 +125,14 @@ public class StaffView {
         idCol.setStyle("-fx-font-weight: 800; -fx-alignment: CENTER_LEFT; -fx-font-size: 13.5px; -fx-text-fill: #FFFFFF;");
 
         idHeader.setOnMouseClicked(e -> {
-            if ("ID tăng dần".equals(sortOrder.getValue())) {
-                sortOrder.setValue("ID giảm dần");
+            if ("STT tăng dần".equals(sortOrder.getValue())) {
+                sortOrder.setValue("STT giảm dần");
             } else {
-                sortOrder.setValue("ID tăng dần");
+                sortOrder.setValue("STT tăng dần");
             }
         });
         sortOrder.valueProperty().addListener((obs, oldV, newV) -> {
-            idHeader.setText("ID " + ("ID giảm dần".equals(newV) ? "▼" : "▲"));
+            idHeader.setText("STT " + ("STT giảm dần".equals(newV) ? "▼" : "▲"));
             if (reloadPageRef[0] != null) reloadPageRef[0].run();
         });
 
@@ -191,8 +191,8 @@ public class StaffView {
         emailCol.setStyle("-fx-font-size: 13.5px;");
 
         TableColumn<Staff, String> statusCol = new TableColumn<>("Trạng thái");
-        statusCol.setMinWidth(120);
-        statusCol.setPrefWidth(130);
+        statusCol.setMinWidth(135);
+        statusCol.setPrefWidth(145);
         statusCol.setCellValueFactory(d -> new SimpleStringProperty(d.getValue().status));
         statusCol.setCellFactory(col -> new TableCell<>() {
             @Override
@@ -286,7 +286,7 @@ public class StaffView {
             final Boolean activeParam = "Đang hoạt động".equals(sVal) ? Boolean.TRUE
                     : "Đã khóa".equals(sVal) ? Boolean.FALSE : null;
 
-            String sDir = "ID giảm dần".equals(sortOrder.getValue()) ? "desc" : "asc";
+            String sDir = "STT giảm dần".equals(sortOrder.getValue()) ? "desc" : "asc";
             Util.runAsync(() -> ApiService.staffPage(currentPage[0], currentPageSize[0], q, rVal, activeParam, sDir), page -> {
                 filteredData.setAll(page.getContent() != null ? page.getContent() : List.of());
                 table.scrollTo(0);
@@ -318,7 +318,7 @@ public class StaffView {
             searchField.clear();
             roleFilter.setValue("Tất cả vai trò");
             statusFilter.setValue("Tất cả trạng thái");
-            sortOrder.setValue("ID tăng dần");
+            sortOrder.setValue("STT tăng dần");
             doSearch.run();
         });
 
@@ -501,7 +501,7 @@ public class StaffView {
         grid.add(new Label("Ảnh đại diện:"), 0, 6);
         grid.add(imgRow, 1, 6);
 
-        dialog.getDialogPane().setContent(grid);
+        Util.setScrollableContent(dialog, grid, 540);
         dialog.getDialogPane().getButtonTypes().addAll(ButtonType.CANCEL, ButtonType.OK);
 
         dialog.setResultConverter(bt -> {
@@ -611,7 +611,7 @@ public class StaffView {
         grid.add(new Label("Ảnh đại diện:"), 0, 5);
         grid.add(imgRow, 1, 5);
 
-        dialog.getDialogPane().setContent(grid);
+        Util.setScrollableContent(dialog, grid, 540);
         dialog.getDialogPane().getButtonTypes().addAll(ButtonType.CANCEL, ButtonType.OK);
 
         dialog.setResultConverter(bt -> {

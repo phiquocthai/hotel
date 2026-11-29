@@ -37,13 +37,17 @@ public enum ErrorCode {
     ROOM_EXISTED(1051, "Phòng đã tồn tại", HttpStatus.BAD_REQUEST),
     ROOM_NOT_FOUND(1052, "Phòng không tồn tại", HttpStatus.BAD_REQUEST),
     ROOM_UNDER_MAINTENANCE(1053, "Phòng đang trong trạng thái bảo trì, không thể đặt hoặc nhận phòng", HttpStatus.BAD_REQUEST),
-    ROOM_NOT_READY(1054, "Phòng chưa sẵn sàng để nhận phòng (chỉ phòng trống mới có thể nhận)", HttpStatus.BAD_REQUEST),
-    ROOM_ALREADY_OCCUPIED(1055, "Phòng hiện đang có khách lưu trú, không thể nhận phòng", HttpStatus.BAD_REQUEST),
+    ROOM_NOT_READY(1054, "Phòng chưa sẵn sàng để đặt hoặc nhận phòng (chỉ phòng Trống mới có thể thao tác)", HttpStatus.BAD_REQUEST),
+    ROOM_ALREADY_OCCUPIED(1055, "Phòng hiện đang có khách lưu trú, không thể đặt hoặc nhận phòng", HttpStatus.BAD_REQUEST),
+    ROOM_ALREADY_RESERVED(1056, "Phòng hiện đang được đặt trước, không thể đặt thêm cho khách khác", HttpStatus.BAD_REQUEST),
 
     // Booking
     BOOKING_EXISTED(1061, "Đơn đặt phòng đã tồn tại", HttpStatus.BAD_REQUEST),
     BOOKING_NOT_FOUND(1062, "Đơn đặt phòng không tồn tại", HttpStatus.BAD_REQUEST),
     EXCEED_MAX_GUESTS(1063, "Số lượng khách vượt quá số người tối đa cho phép của phòng", HttpStatus.BAD_REQUEST),
+    INVALID_BOOKING_DATE(1064, "Ngày trả phòng dự kiến phải bằng hoặc sau ngày nhận phòng", HttpStatus.BAD_REQUEST),
+    BOOKING_CANNOT_CANCEL_OR_CHECKIN(1065, "Trạng thái đơn đặt phòng hiện tại không thể thực hiện thao tác này", HttpStatus.BAD_REQUEST),
+    BOOKING_HAS_INVOICES(1066, "Đơn đặt phòng đã phát sinh hóa đơn, không thể xóa (chỉ có thể hủy)", HttpStatus.BAD_REQUEST),
 
     // Service
     SERVICE_EXISTED(1071, "Dịch vụ đã tồn tại", HttpStatus.BAD_REQUEST),
@@ -78,9 +82,12 @@ public enum ErrorCode {
     INVOICE_ALREADY_PAID(1132, "Hóa đơn đã được thanh toán đầy đủ", HttpStatus.BAD_REQUEST),
     INVOICE_BOOKING_ALREADY_EXISTS(1133, "Đơn đặt phòng này đã được lập hóa đơn", HttpStatus.BAD_REQUEST),
     INVOICE_ALREADY_CANCELLED(1134, "Hóa đơn đã bị hủy, không thể thực hiện thao tác", HttpStatus.BAD_REQUEST),
+    INVOICE_BOOKING_CANCELLED(1135, "Không thể lập hóa đơn cho đơn đặt phòng đã hủy", HttpStatus.BAD_REQUEST),
+    INVOICE_BOOKING_NOT_CHECKED_IN(1136, "Đơn đặt phòng đang ở trạng thái Đặt trước (chưa nhận phòng), vui lòng Nhận phòng trước khi lập hóa đơn", HttpStatus.BAD_REQUEST),
 
     // Payment
-    PAYMENT_NOT_FOUND(1141, "Giao dịch thanh toán không tồn tại", HttpStatus.BAD_REQUEST);
+    PAYMENT_NOT_FOUND(1141, "Giao dịch thanh toán không tồn tại", HttpStatus.BAD_REQUEST),
+    PAYMENT_INVALID_AMOUNT(1142, "Số tiền thanh toán phải lớn hơn 0", HttpStatus.BAD_REQUEST);
 
     private int code;
     private String message;

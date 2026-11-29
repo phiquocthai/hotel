@@ -92,8 +92,8 @@ public class RoomServiceImpl implements RoomService {
      */
     @Override
     public PageResponse<RoomResponse> getAllRooms(Pageable pageable) {
-        hotelAutomationService.autoCheckoutAndCleanRooms();
         hotelAutomationService.autoCancelNoShowBookings();
+        hotelAutomationService.autoCheckoutAndCleanRooms();
 
         Page<Room> page = roomRepo.findByActiveTrue(pageable);
         List<RoomResponse> content = page.getContent().stream()
@@ -112,8 +112,8 @@ public class RoomServiceImpl implements RoomService {
 
     @Override
     public PageResponse<RoomResponse> searchRooms(String keyword, Long roomTypeId, RoomStatus status, Pageable pageable) {
-        hotelAutomationService.autoCheckoutAndCleanRooms();
         hotelAutomationService.autoCancelNoShowBookings();
+        hotelAutomationService.autoCheckoutAndCleanRooms();
 
         String kw = (keyword != null && !keyword.trim().isEmpty()) ? keyword.trim() : null;
         Page<Room> page = roomRepo.searchRooms(kw, roomTypeId, status, pageable);

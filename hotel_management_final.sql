@@ -391,7 +391,7 @@ CREATE TABLE `phong` (
   `ma_loai_phong` bigint NOT NULL,
   `so_phong` varchar(5) NOT NULL,
   `tang` int DEFAULT NULL,
-  `trang_thai` enum('TRONG','DANG_DON','DANG_O','DANG_BAO_TRI') NOT NULL DEFAULT 'TRONG',
+  `trang_thai` enum('TRONG','DAT_TRUOC','DANG_DON','DANG_O','DANG_BAO_TRI') NOT NULL DEFAULT 'TRONG',
   `ghi_chu` text,
   `dang_hoat_dong` tinyint(1) NOT NULL DEFAULT '1',
   `ngay_tao` datetime DEFAULT CURRENT_TIMESTAMP,

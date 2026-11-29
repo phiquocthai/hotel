@@ -103,6 +103,7 @@ public class InvoiceConverter {
         if (b != null) {
             response.setBookingId(b.getId());
             response.setBookingCode(String.format("DP%03d", b.getId()));
+            response.setBookingStatus(b.getStatus());
             response.setCheckInDate(b.getCheckInDate());
             response.setExpectedCheckOutDate(b.getExpectedCheckOutDate());
             response.setActualCheckInTime(b.getActualCheckInTime());

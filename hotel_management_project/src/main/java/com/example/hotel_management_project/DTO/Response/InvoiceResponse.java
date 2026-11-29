@@ -1,5 +1,6 @@
 package com.example.hotel_management_project.DTO.Response;
 
+import com.example.hotel_management_project.Models.Enums.BookingStatus;
 import com.example.hotel_management_project.Models.Enums.DiscountType;
 import com.example.hotel_management_project.Models.Enums.PaymentStatus;
 import lombok.AllArgsConstructor;
@@ -25,6 +26,7 @@ public class InvoiceResponse {
     // Thông tin đặt phòng & khách hàng
     private Long bookingId;
     private String bookingCode;
+    private BookingStatus bookingStatus;
     private Long staffId;
     private String staffName;
     private Long customerId;

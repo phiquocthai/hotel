@@ -46,7 +46,7 @@ public class CustomersView {
 
         // 2. Toolbar
         TextField search = new TextField();
-        search.setPromptText("Tìm theo ID, họ tên, số CCCD, SĐT, email...");
+        search.setPromptText("Tìm theo STT, họ tên, số CCCD, SĐT, email...");
         search.setPrefWidth(360);
         search.setMinWidth(280);
         search.setPrefHeight(38);
@@ -64,8 +64,8 @@ public class CustomersView {
         HBox.setHgrow(spacer, Priority.ALWAYS);
 
         ComboBox<String> sortOrder = new ComboBox<>();
-        sortOrder.getItems().addAll("ID tăng dần", "ID giảm dần");
-        sortOrder.setValue("ID tăng dần");
+        sortOrder.getItems().addAll("STT tăng dần", "STT giảm dần");
+        sortOrder.setValue("STT tăng dần");
 
         HBox toolbar = new HBox(10, search, searchBtn, refreshBtn, spacer, addBtn);
         toolbar.setAlignment(Pos.CENTER_LEFT);
@@ -79,9 +79,9 @@ public class CustomersView {
         table.setPlaceholder(new Label("Chưa có khách hàng nào trong hệ thống."));
 
         TableColumn<Customer, String> idCol = new TableColumn<>();
-        idCol.setMinWidth(70);
-        idCol.setPrefWidth(80);
-        Label idHeader = new Label("ID ▲");
+        idCol.setMinWidth(78);
+        idCol.setPrefWidth(88);
+        Label idHeader = new Label("STT ▲");
         idHeader.setStyle("-fx-font-weight: 800; -fx-cursor: hand; -fx-text-fill: #F59E0B; -fx-font-size: 13px;");
         idCol.setGraphic(idHeader);
         idCol.setSortable(false);
@@ -91,35 +91,35 @@ public class CustomersView {
                 "-fx-font-weight: 800; -fx-text-fill: #F59E0B; -fx-font-size: 13px; -fx-alignment: CENTER_LEFT;");
 
         idHeader.setOnMouseClicked(e -> {
-            if ("ID tăng dần".equals(sortOrder.getValue())) {
-                sortOrder.setValue("ID giảm dần");
+            if ("STT tăng dần".equals(sortOrder.getValue())) {
+                sortOrder.setValue("STT giảm dần");
             } else {
-                sortOrder.setValue("ID tăng dần");
+                sortOrder.setValue("STT tăng dần");
             }
         });
         sortOrder.valueProperty().addListener((obs, oldV, newV) -> {
-            idHeader.setText("ID " + ("ID giảm dần".equals(newV) ? "▼" : "▲"));
+            idHeader.setText("STT " + ("STT giảm dần".equals(newV) ? "▼" : "▲"));
             if (reloadPageRef[0] != null)
                 reloadPageRef[0].run();
         });
 
         TableColumn<Customer, String> nameCol = new TableColumn<>("Họ và tên");
-        nameCol.setMinWidth(170);
-        nameCol.setPrefWidth(190);
+        nameCol.setMinWidth(195);
+        nameCol.setPrefWidth(225);
         nameCol.setCellValueFactory(d -> new SimpleStringProperty(
                 d.getValue().fullName != null ? d.getValue().fullName : "—"));
         nameCol.setStyle("-fx-font-weight: 700;");
 
         TableColumn<Customer, String> cccdCol = new TableColumn<>("Số CCCD");
-        cccdCol.setMinWidth(140);
-        cccdCol.setPrefWidth(150);
+        cccdCol.setMinWidth(150);
+        cccdCol.setPrefWidth(160);
         cccdCol.setCellValueFactory(d -> new SimpleStringProperty(
                 d.getValue().citizenId != null && !d.getValue().citizenId.isBlank() ? d.getValue().citizenId : "—"));
         cccdCol.setStyle("-fx-font-weight: 500;");
 
         TableColumn<Customer, String> emailCol = new TableColumn<>("Email");
-        emailCol.setMinWidth(190);
-        emailCol.setPrefWidth(210);
+        emailCol.setMinWidth(220);
+        emailCol.setPrefWidth(250);
         emailCol.setCellValueFactory(d -> new SimpleStringProperty(
                 d.getValue().email != null && !d.getValue().email.isBlank() ? d.getValue().email : "—"));
 
@@ -180,7 +180,7 @@ public class CustomersView {
         loadPageHolder[0] = targetPage -> {
             currentPage[0] = Math.max(1, targetPage);
             String q = search.getText() == null ? "" : search.getText().trim();
-            String sDir = "ID giảm dần".equals(sortOrder.getValue()) ? "desc" : "asc";
+            String sDir = "STT giảm dần".equals(sortOrder.getValue()) ? "desc" : "asc";
             Util.runAsync(() -> ApiService.customerPage(currentPage[0], currentPageSize[0], q, sDir),
                     (PageResponse<Customer> page) -> {
                         tableData.setAll(page.getContent() != null ? page.getContent() : List.of());
@@ -267,7 +267,7 @@ public class CustomersView {
         });
         refreshBtn.setOnAction(e -> {
             search.clear();
-            sortOrder.setValue("ID tăng dần");
+            sortOrder.setValue("STT tăng dần");
             currentPage[0] = 1;
             loadCurrentPage.run();
         });
@@ -364,7 +364,7 @@ public class CustomersView {
     private static void confirmDelete(Customer c, Runnable reload) {
         Alert alert = new Alert(Alert.AlertType.CONFIRMATION);
         alert.setTitle("Xác nhận xóa khách hàng");
-        alert.setHeaderText("Bạn có chắc chắn muốn xóa khách hàng " + c.fullName + " (ID: #" + c.id + ")?");
+        alert.setHeaderText("Bạn có chắc chắn muốn xóa khách hàng " + c.fullName + " (STT: #" + c.id + ")?");
         alert.setContentText("Hành động này sẽ xóa khách hàng khỏi danh sách.");
         Util.applyTheme(alert);
         alert.showAndWait().filter(b -> b == ButtonType.OK).ifPresent(b -> {
@@ -400,7 +400,7 @@ public class CustomersView {
         if (isEdit) {
             TextField idField = new TextField("#" + existing.id);
             idField.setDisable(true);
-            gp.add(new Label("ID:"), 0, row);
+            gp.add(new Label("STT:"), 0, row);
             gp.add(idField, 1, row++);
         }
         gp.add(new Label("Họ và tên:"), 0, row);

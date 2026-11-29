@@ -50,9 +50,9 @@ public class PaymentMethodsView {
 
         // Toolbar
         TextField search = new TextField();
-        search.setPromptText("🔍 Tìm theo ID, tên phương thức, ngân hàng, STK, ghi chú...");
-        search.setPrefWidth(330);
-        search.setMinWidth(260);
+        search.setPromptText("🔍 Tìm theo STT, tên phương thức, ngân hàng, STK...");
+        search.setPrefWidth(420);
+        search.setMinWidth(360);
         search.setPrefHeight(38);
 
         ComboBox<String> statusFilter = new ComboBox<>();
@@ -82,8 +82,8 @@ public class PaymentMethodsView {
         HBox.setHgrow(spacer, Priority.ALWAYS);
 
         ComboBox<String> sortOrder = new ComboBox<>();
-        sortOrder.getItems().addAll("ID tăng dần", "ID giảm dần");
-        sortOrder.setValue("ID tăng dần");
+        sortOrder.getItems().addAll("STT tăng dần", "STT giảm dần");
+        sortOrder.setValue("STT tăng dần");
 
         HBox toolbar = new HBox(10, search, statusFilter, searchBtn, refreshBtn, spacer, addBtn);
         toolbar.setAlignment(Pos.CENTER_LEFT);
@@ -92,6 +92,7 @@ public class PaymentMethodsView {
         TableView<PaymentMethodItem> table = new TableView<>();
         table.getStyleClass().add("table-view");
         table.setItems(tableData);
+        table.setColumnResizePolicy(TableView.UNCONSTRAINED_RESIZE_POLICY);
         VBox.setVgrow(table, Priority.ALWAYS);
         table.setPlaceholder(new Label("Chưa có phương thức thanh toán nào trong hệ thống."));
 
@@ -113,7 +114,7 @@ public class PaymentMethodsView {
             }
 
             final Boolean fActive = active;
-            String sDir = "ID giảm dần".equals(sortOrder.getValue()) ? "desc" : "asc";
+            String sDir = "STT giảm dần".equals(sortOrder.getValue()) ? "desc" : "asc";
             Util.runAsync(() -> ApiService.paymentMethodsPage(currentPage[0], currentPageSize[0], q, fActive, sDir), page -> {
                 tableData.setAll(page.getContent() != null ? page.getContent() : List.of());
                 table.scrollTo(0);
@@ -151,11 +152,11 @@ public class PaymentMethodsView {
             doSearch.run();
         });
 
-        // 1. Cột ID
+        // 1. Cột STT
         TableColumn<PaymentMethodItem, String> idCol = new TableColumn<>();
-        idCol.setMinWidth(55);
-        idCol.setPrefWidth(60);
-        Label idHeader = new Label("ID ▲");
+        idCol.setMinWidth(82);
+        idCol.setPrefWidth(88);
+        Label idHeader = new Label("STT ▲");
         idHeader.setStyle("-fx-font-weight: 800; -fx-cursor: hand; -fx-text-fill: #FFFFFF; -fx-font-size: 13px;");
         idCol.setGraphic(idHeader);
         idCol.setSortable(false);
@@ -163,21 +164,21 @@ public class PaymentMethodsView {
         idCol.setStyle("-fx-font-weight: 800; -fx-alignment: CENTER_LEFT; -fx-font-size: 13.5px; -fx-text-fill: #FFFFFF;");
 
         idHeader.setOnMouseClicked(e -> {
-            if ("ID tăng dần".equals(sortOrder.getValue())) {
-                sortOrder.setValue("ID giảm dần");
+            if ("STT tăng dần".equals(sortOrder.getValue())) {
+                sortOrder.setValue("STT giảm dần");
             } else {
-                sortOrder.setValue("ID tăng dần");
+                sortOrder.setValue("STT tăng dần");
             }
         });
         sortOrder.valueProperty().addListener((obs, oldV, newV) -> {
-            idHeader.setText("ID " + ("ID giảm dần".equals(newV) ? "▼" : "▲"));
+            idHeader.setText("STT " + ("STT giảm dần".equals(newV) ? "▼" : "▲"));
             if (reloadPageRef[0] != null) reloadPageRef[0].run();
         });
 
         // 2. Cột Ảnh QR
         TableColumn<PaymentMethodItem, Node> qrCol = new TableColumn<>("Ảnh QR");
-        qrCol.setMinWidth(70);
-        qrCol.setPrefWidth(75);
+        qrCol.setMinWidth(105);
+        qrCol.setPrefWidth(115);
         qrCol.setCellValueFactory(d -> {
             PaymentMethodItem pm = d.getValue();
             if (isCashMethod(pm.name)) {
@@ -191,61 +192,61 @@ public class PaymentMethodsView {
 
         // 3. Cột Tên phương thức
         TableColumn<PaymentMethodItem, String> nameCol = new TableColumn<>("Tên phương thức");
-        nameCol.setMinWidth(150);
-        nameCol.setPrefWidth(170);
+        nameCol.setMinWidth(245);
+        nameCol.setPrefWidth(270);
         nameCol.setCellValueFactory(d -> new SimpleStringProperty(d.getValue().name));
         nameCol.setStyle("-fx-font-weight: 800; -fx-font-size: 13px;");
 
         // 4. Cột Ngân hàng liên kết
         TableColumn<PaymentMethodItem, String> bankCol = new TableColumn<>("Ngân hàng");
-        bankCol.setMinWidth(110);
-        bankCol.setPrefWidth(125);
+        bankCol.setMinWidth(140);
+        bankCol.setPrefWidth(155);
         bankCol.setCellValueFactory(d -> new SimpleStringProperty(
                 d.getValue().bankName != null && !d.getValue().bankName.isBlank() ? d.getValue().bankName : "—"));
         bankCol.setStyle("-fx-font-weight: 700; -fx-text-fill: #38BDF8; -fx-font-size: 12.5px;");
 
         // 5. Cột Số tài khoản
         TableColumn<PaymentMethodItem, String> accNumCol = new TableColumn<>("Số tài khoản");
-        accNumCol.setMinWidth(110);
-        accNumCol.setPrefWidth(125);
+        accNumCol.setMinWidth(150);
+        accNumCol.setPrefWidth(165);
         accNumCol.setCellValueFactory(d -> new SimpleStringProperty(
                 d.getValue().accountNumber != null && !d.getValue().accountNumber.isBlank() ? d.getValue().accountNumber : "—"));
         accNumCol.setStyle("-fx-font-weight: 800; -fx-text-fill: #F59E0B; -fx-font-size: 12.5px;");
 
         // 6. Cột Chủ tài khoản
         TableColumn<PaymentMethodItem, String> holderCol = new TableColumn<>("Chủ tài khoản");
-        holderCol.setMinWidth(130);
-        holderCol.setPrefWidth(145);
+        holderCol.setMinWidth(170);
+        holderCol.setPrefWidth(190);
         holderCol.setCellValueFactory(d -> new SimpleStringProperty(
                 d.getValue().accountHolderName != null && !d.getValue().accountHolderName.isBlank() ? d.getValue().accountHolderName : "—"));
         holderCol.setStyle("-fx-font-weight: 600; -fx-text-fill: #CBD5E1; -fx-font-size: 12px;");
 
         // 7. Cột Ghi chú
         TableColumn<PaymentMethodItem, String> noteCol = new TableColumn<>("Ghi chú");
-        noteCol.setMinWidth(120);
-        noteCol.setPrefWidth(140);
+        noteCol.setMinWidth(175);
+        noteCol.setPrefWidth(205);
         noteCol.setCellValueFactory(d -> new SimpleStringProperty(
                 d.getValue().note != null && !d.getValue().note.isBlank() ? d.getValue().note : "—"));
         noteCol.setStyle("-fx-font-size: 12px; -fx-text-fill: #94A3B8;");
 
         // 8. Cột Ngày tạo
         TableColumn<PaymentMethodItem, String> createdCol = new TableColumn<>("Ngày tạo");
-        createdCol.setMinWidth(145);
-        createdCol.setPrefWidth(155);
+        createdCol.setMinWidth(165);
+        createdCol.setPrefWidth(175);
         createdCol.setCellValueFactory(d -> new SimpleStringProperty(d.getValue().formattedCreatedAt()));
         createdCol.setStyle("-fx-font-size: 12.5px; -fx-text-fill: #CBD5E1; -fx-alignment: CENTER_LEFT;");
 
         // 9. Cột Ngày sửa
         TableColumn<PaymentMethodItem, String> modifiedCol = new TableColumn<>("Ngày sửa");
-        modifiedCol.setMinWidth(145);
-        modifiedCol.setPrefWidth(155);
+        modifiedCol.setMinWidth(165);
+        modifiedCol.setPrefWidth(175);
         modifiedCol.setCellValueFactory(d -> new SimpleStringProperty(d.getValue().formattedModifiedAt()));
         modifiedCol.setStyle("-fx-font-size: 12.5px; -fx-text-fill: #CBD5E1; -fx-alignment: CENTER_LEFT;");
 
         // 10. Cột Trạng thái
         TableColumn<PaymentMethodItem, String> statusCol = new TableColumn<>("Trạng thái");
-        statusCol.setMinWidth(140);
-        statusCol.setPrefWidth(150);
+        statusCol.setMinWidth(160);
+        statusCol.setPrefWidth(175);
         statusCol.setCellValueFactory(d -> new SimpleStringProperty(d.getValue().statusDisplay()));
         statusCol.setCellFactory(col -> new TableCell<>() {
             @Override
@@ -434,7 +435,7 @@ public class PaymentMethodsView {
         form.setPadding(new Insets(16));
         form.setPrefWidth(490);
 
-        dialog.getDialogPane().setContent(form);
+        Util.setScrollableContent(dialog, form, 540);
         dialog.getDialogPane().getButtonTypes().addAll(ButtonType.CANCEL, ButtonType.OK);
 
         dialog.setResultConverter(bt -> {

@@ -30,6 +30,8 @@ public class DashboardResponse {
     @Builder.Default
     private Long occupiedRooms = 0L;
     @Builder.Default
+    private Long reservedRooms = 0L;
+    @Builder.Default
     private Long totalRooms = 0L;
     @Builder.Default
     private Long availableRooms = 0L;

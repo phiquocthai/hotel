@@ -104,6 +104,7 @@ public class ApiService {
 
         s.occupancyRate = n.hasNonNull("occupancyRate") ? n.get("occupancyRate").asInt() : 0;
         s.occupiedRooms = n.hasNonNull("occupiedRooms") ? n.get("occupiedRooms").asLong() : 0L;
+        s.reservedRooms = n.hasNonNull("reservedRooms") ? n.get("reservedRooms").asLong() : 0L;
         s.totalRooms = n.hasNonNull("totalRooms") ? n.get("totalRooms").asLong() : 0L;
         s.availableRooms = n.hasNonNull("availableRooms") ? n.get("availableRooms").asLong() : 0L;
         s.cleaningRooms = n.hasNonNull("cleaningRooms") ? n.get("cleaningRooms").asLong() : 0L;
@@ -229,12 +230,14 @@ public class ApiService {
         DashboardStats s = new DashboardStats();
         List<Room> roomList = rooms();
         long occupied = roomList.stream().filter(r -> "DANG_O".equalsIgnoreCase(r.status)).count();
+        long reserved = roomList.stream().filter(r -> "DAT_TRUOC".equalsIgnoreCase(r.status)).count();
         long available = roomList.stream().filter(r -> "TRONG".equalsIgnoreCase(r.status)).count();
         long cleaning = roomList.stream().filter(r -> "DANG_DON".equalsIgnoreCase(r.status)).count();
         long maintenance = roomList.stream().filter(r -> "BAO_TRI".equalsIgnoreCase(r.status) || "DANG_BAO_TRI".equalsIgnoreCase(r.status)).count();
 
         s.totalRooms = roomList.size();
         s.occupiedRooms = occupied;
+        s.reservedRooms = reserved;
         s.availableRooms = available;
         s.cleaningRooms = cleaning;
         s.maintenanceRooms = maintenance;
@@ -2221,6 +2224,11 @@ public class ApiService {
 
     public static PaymentTransaction payInvoice(Long invoiceId, Long paymentMethodId, BigDecimal amount,
             String transactionCode, String note) {
+        return payInvoice(invoiceId, paymentMethodId, amount, transactionCode, note, false);
+    }
+
+    public static PaymentTransaction payInvoice(Long invoiceId, Long paymentMethodId, BigDecimal amount,
+            String transactionCode, String note, boolean autoCheckOut) {
         Map<String, Object> req = new HashMap<>();
         req.put("invoiceId", invoiceId);
         req.put("paymentMethodId", paymentMethodId);
@@ -2229,6 +2237,10 @@ public class ApiService {
         if (note != null && !note.isBlank()) {
             req.put("note", note.trim());
         }
+        if (Session.getUserId() != null) {
+            req.put("staffId", Session.getUserId());
+        }
+        req.put("autoCheckOut", autoCheckOut);
 
         ApiResponse<JsonNode> resp = ApiClient.post("/api/invoices/" + invoiceId + "/pay", req,
                 new TypeReference<ApiResponse<JsonNode>>() {
@@ -2241,13 +2253,21 @@ public class ApiService {
 
     public static PaymentTransaction payInvoice(Long invoiceId, Long paymentMethodId, BigDecimal amount,
             String transactionCode) {
-        return payInvoice(invoiceId, paymentMethodId, amount, transactionCode, null);
+        return payInvoice(invoiceId, paymentMethodId, amount, transactionCode, null, false);
     }
 
     public static Invoice createInvoice(Long bookingId, BigDecimal roomFee, BigDecimal serviceFee,
             BigDecimal penaltyFee,
             BigDecimal discountFee, Long promoId, String promoCode, Long paymentMethodId,
             BigDecimal paidAmount, String transactionCode, String dateStr, boolean autoCheckout) {
+        return createInvoice(bookingId, roomFee, serviceFee, penaltyFee, discountFee, promoId, promoCode,
+                paymentMethodId, paidAmount, transactionCode, null, dateStr, autoCheckout);
+    }
+
+    public static Invoice createInvoice(Long bookingId, BigDecimal roomFee, BigDecimal serviceFee,
+            BigDecimal penaltyFee,
+            BigDecimal discountFee, Long promoId, String promoCode, Long paymentMethodId,
+            BigDecimal paidAmount, String transactionCode, String note, String dateStr, boolean autoCheckout) {
         Map<String, Object> req = new HashMap<>();
         req.put("bookingId", bookingId);
         req.put("roomAmount", roomFee != null ? roomFee : BigDecimal.ZERO);
@@ -2262,15 +2282,14 @@ public class ApiService {
         if (paymentMethodId != null)
             req.put("paymentMethodId", paymentMethodId);
         if (paidAmount != null)
-            req.put("initialPaidAmount", paidAmount);
-        if (transactionCode != null)
-            req.put("transactionCode", transactionCode);
-        if (dateStr != null && !dateStr.isBlank())
-            req.put("issuedDate", dateStr);
+            req.put("paymentAmount", paidAmount);
+        if (transactionCode != null && !transactionCode.isBlank())
+            req.put("transactionCode", transactionCode.trim());
+        if (note != null && !note.isBlank())
+            req.put("note", note.trim());
         if (Session.getUserId() != null)
             req.put("staffId", Session.getUserId());
         req.put("autoCheckOut", autoCheckout);
-        req.put("autoCheckout", autoCheckout);
 
         ApiResponse<JsonNode> resp = ApiClient.post("/api/invoices", req,
                 new TypeReference<ApiResponse<JsonNode>>() {
@@ -2373,6 +2392,7 @@ public class ApiService {
 
         inv.staffId = n.hasNonNull("staffId") ? n.get("staffId").asLong() : null;
         inv.staffName = n.hasNonNull("staffName") ? n.get("staffName").asText() : null;
+        inv.bookingStatus = n.hasNonNull("bookingStatus") ? n.get("bookingStatus").asText() : null;
 
         Booking b = new Booking();
         b.id = n.hasNonNull("bookingId") ? n.get("bookingId").asLong() : null;
@@ -2436,6 +2456,8 @@ public class ApiService {
         if (status == null)
             return "TRONG";
         String s = status.trim().toLowerCase();
+        if (s.contains("đặt trước") || s.contains("dat truoc") || s.equals("dat_truoc"))
+            return "DAT_TRUOC";
         if (s.contains("trống") || s.equals("trong"))
             return "TRONG";
         if (s.contains("ở") || s.equals("dang_o") || s.contains("?"))
@@ -2454,6 +2476,8 @@ public class ApiService {
             return null;
         }
         String s = feStatus.trim().toLowerCase();
+        if (s.contains("đặt trước") || s.contains("dat truoc") || s.equals("dat_truoc"))
+            return "DAT_TRUOC";
         if (s.contains("trống") || s.equals("trong"))
             return "TRONG";
         if (s.contains("ở") || s.equals("dang_o") || s.contains("?"))
@@ -2469,6 +2493,7 @@ public class ApiService {
         if (feStatus == null)
             return "Trống";
         return switch (feStatus.toUpperCase()) {
+            case "DAT_TRUOC" -> "Đặt trước";
             case "DANG_O" -> "Đang ở";
             case "DANG_DON" -> "Đang dọn";
             case "BAO_TRI", "DANG_BAO_TRI" -> "Đang bảo trì";

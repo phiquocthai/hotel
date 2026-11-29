@@ -18,6 +18,7 @@ public class DashboardStats {
 
     public int occupancyRate = 31;
     public long occupiedRooms = 4;
+    public long reservedRooms = 0;
     public long totalRooms = 14;
     public long availableRooms = 6;
     public long cleaningRooms = 3;

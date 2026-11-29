@@ -51,9 +51,11 @@ public class HotelAutomationServiceImpl implements HotelAutomationService {
 
     /**
      * 1. Hủy đơn đặt phòng sau 5 tiếng nếu khách không đến nhận phòng:
-     *    - Đơn đặt phòng có trạng thái DAT_TRUOC (Đặt trước) và chưa check-in thực tế.
-     *    - Giờ nhận phòng tiêu chuẩn là 14:00 ngày checkInDate (hoặc createdAt nếu tạo sau 14:00 trong ngày).
-     *    - Sau 5 tiếng không đến: chuyển trạng thái đặt phòng sang DA_HUY, giải phóng phòng về TRONG.
+     * - Đơn đặt phòng có trạng thái DAT_TRUOC (Đặt trước) và chưa check-in thực tế.
+     * - Giờ nhận phòng tiêu chuẩn là 14:00 ngày checkInDate (hoặc createdAt nếu tạo
+     * sau 14:00 trong ngày).
+     * - Sau 5 tiếng không đến: chuyển trạng thái đặt phòng sang DA_HUY, giải phóng
+     * phòng về TRONG.
      */
     @Override
     @Transactional(propagation = Propagation.REQUIRES_NEW)
@@ -103,17 +105,19 @@ public class HotelAutomationServiceImpl implements HotelAutomationService {
                     booking.setNote(cancelNote);
                 }
 
+                bookingRepo.save(booking);
+
                 Room room = booking.getRoom();
                 if (room != null) {
                     List<Booking> activeList = bookingRepo.findByRoomIdAndStatusIn(
-                            room.getId(), List.of(BookingStatus.DANG_O));
+                            room.getId(), List.of(BookingStatus.DANG_O, BookingStatus.DAT_TRUOC)).stream()
+                            .filter(b -> !b.getId().equals(booking.getId()))
+                            .toList();
                     if (activeList.isEmpty() && room.getStatus() != RoomStatus.DANG_BAO_TRI) {
                         room.setStatus(RoomStatus.TRONG);
                         roomRepo.save(room);
                     }
                 }
-
-                bookingRepo.save(booking);
                 count++;
                 log.info("Tự động hủy đơn đặt phòng ID #{} vì quá hạn 5 tiếng không đến.", booking.getId());
             }
@@ -122,10 +126,12 @@ public class HotelAutomationServiceImpl implements HotelAutomationService {
     }
 
     /**
-     * 2. Đến ngày trả phòng thực tế / dự kiến, hoặc trạng thái đặt phòng là DA_TRA (Đã trả phòng):
-     *    - Đơn đặt phòng chuyển sang DA_TRA.
-     *    - Trạng thái phòng chuyển sang DANG_DON (Đang dọn) để dọn dẹp vệ sinh.
-     *    - Đảm bảo nếu đơn đặt phòng đã trả thì phòng không bao giờ bị kẹt ở trạng thái Đang ở.
+     * 2. Đến ngày trả phòng thực tế / dự kiến, hoặc trạng thái đặt phòng là DA_TRA
+     * (Đã trả phòng):
+     * - Đơn đặt phòng chuyển sang DA_TRA.
+     * - Trạng thái phòng chuyển sang DANG_DON (Đang dọn) để dọn dẹp vệ sinh.
+     * - Đảm bảo nếu đơn đặt phòng đã trả thì phòng không bao giờ bị kẹt ở trạng
+     * thái Đang ở.
      */
     @Override
     @Transactional(propagation = Propagation.REQUIRES_NEW)
@@ -134,7 +140,8 @@ public class HotelAutomationServiceImpl implements HotelAutomationService {
         LocalDate today = LocalDate.now();
         LocalDateTime now = LocalDateTime.now();
 
-        // Bước 1: Quét các đơn đặt phòng DANG_O đã đến ngày trả thực tế hoặc ngày trả dự kiến
+        // Bước 1: Quét các đơn đặt phòng DANG_O đã đến ngày trả thực tế hoặc ngày trả
+        // dự kiến
         List<Booking> stayingList = bookingRepo.findByStatusWithDetails(BookingStatus.DANG_O);
         for (Booking booking : stayingList) {
             LocalDate expectedCheckOut = booking.getExpectedCheckOutDate();
@@ -149,8 +156,8 @@ public class HotelAutomationServiceImpl implements HotelAutomationService {
                     booking.setActualCheckOutTime(now);
                 }
 
-                String checkoutNote = "[Hệ thống] Đã đến ngày trả phòng (" 
-                        + (actualCheckOutTime != null ? actualCheckOutTime.toLocalDate() : expectedCheckOut) 
+                String checkoutNote = "[Hệ thống] Đã đến ngày trả phòng ("
+                        + (actualCheckOutTime != null ? actualCheckOutTime.toLocalDate() : expectedCheckOut)
                         + "), tự động hoàn tất lưu trú và chuyển trạng thái phòng sang Đang dọn.";
                 if (booking.getNote() != null && !booking.getNote().isBlank()) {
                     if (!booking.getNote().contains("[Hệ thống]")) {
@@ -174,7 +181,8 @@ public class HotelAutomationServiceImpl implements HotelAutomationService {
         }
 
         // Bước 2: Đồng bộ phòng cho các đơn đặt phòng đã trả (DA_TRA):
-        // Nếu đặt phòng là Đã trả phòng mà phòng vẫn đang ở trạng thái 'Đang ở', chuyển ngay sang 'Đang dọn'
+        // Nếu đặt phòng là Đã trả phòng mà phòng vẫn đang ở trạng thái 'Đang ở', chuyển
+        // ngay sang 'Đang dọn'
         List<Booking> checkedOutList = bookingRepo.findByStatusWithDetails(BookingStatus.DA_TRA);
         for (Booking b : checkedOutList) {
             Room r = b.getRoom();
@@ -190,7 +198,8 @@ public class HotelAutomationServiceImpl implements HotelAutomationService {
             }
         }
 
-        // Bước 3: Đảm bảo phòng đang có khách ở (DANG_O) thì trạng thái phòng phải là DANG_O
+        // Bước 3: Đảm bảo phòng đang có khách ở (DANG_O) -> DANG_O và phòng đặt trước
+        // (DAT_TRUOC) -> DAT_TRUOC
         List<Booking> currentStaying = bookingRepo.findByStatusWithDetails(BookingStatus.DANG_O);
         for (Booking b : currentStaying) {
             Room r = b.getRoom();
@@ -202,12 +211,24 @@ public class HotelAutomationServiceImpl implements HotelAutomationService {
             }
         }
 
+        List<Booking> currentReserved = bookingRepo.findByStatusWithDetails(BookingStatus.DAT_TRUOC);
+        for (Booking b : currentReserved) {
+            Room r = b.getRoom();
+            if (r != null && r.getStatus() == RoomStatus.TRONG) {
+                r.setStatus(RoomStatus.DAT_TRUOC);
+                roomRepo.save(r);
+                log.info("Đồng bộ phòng {}: đơn đặt phòng đặt trước -> chuyển trạng thái phòng sang Đặt trước.",
+                        r.getRoomNumber());
+            }
+        }
+
         return count;
     }
 
     /**
      * 3. Khuyến mãi quá hạn:
-     *    Tự động chuyển trạng thái sang Đã hết hạn (active = false) trong CSDL khi endDate < ngày hiện tại.
+     * Tự động chuyển trạng thái sang Đã hết hạn (active = false) trong CSDL khi
+     * endDate < ngày hiện tại.
      */
     @Override
     @Transactional(propagation = Propagation.REQUIRES_NEW)

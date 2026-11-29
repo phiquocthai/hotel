@@ -51,4 +51,14 @@ public class Promotion {
         if (isUpcoming()) return "badge-dang_o";
         return "badge-trong";
     }
+
+    @Override
+    public String toString() {
+        if (id == null) {
+            return name != null && !name.isBlank() ? name : "— Không áp dụng khuyến mãi —";
+        }
+        String codePart = (code != null && !code.isBlank()) ? "[" + code + "] " : "";
+        String namePart = name != null ? name : "";
+        return codePart + namePart + " (Giảm " + discountValueDisplay() + ")";
+    }
 }

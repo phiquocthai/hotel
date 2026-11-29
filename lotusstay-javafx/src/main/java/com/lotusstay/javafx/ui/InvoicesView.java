@@ -1,16 +1,21 @@
 package com.lotusstay.javafx.ui;
 
 import com.lotusstay.javafx.model.*;
+import com.lotusstay.javafx.net.ApiClient;
 import com.lotusstay.javafx.net.ApiService;
 import com.lotusstay.javafx.net.PageResponse;
 import com.lotusstay.javafx.net.Session;
+import javafx.application.Platform;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
+import javafx.event.ActionEvent;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.control.*;
+import javafx.scene.image.Image;
+import javafx.scene.image.ImageView;
 import javafx.scene.layout.*;
 import javafx.scene.paint.Color;
 import javafx.stage.FileChooser;
@@ -19,10 +24,12 @@ import javafx.stage.Screen;
 import java.io.File;
 import java.io.PrintWriter;
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
+import java.time.temporal.ChronoUnit;
 import java.util.*;
 
 public class InvoicesView {
@@ -68,17 +75,20 @@ public class InvoicesView {
 
         // Top Toolbar
         TextField search = new TextField();
-        search.setPromptText("Tìm ID, tên khách, nhân viên, phòng, SĐT, CCCD...");
+        search.setPromptText("Tìm STT, tên khách, phòng, SĐT, CCCD...");
         search.setMinWidth(320);
         search.setPrefWidth(340);
-        search.setStyle("-fx-background-color: #0F172A; -fx-text-fill: #FFFFFF; -fx-border-color: #334155; -fx-border-radius: 6; -fx-background-radius: 6; -fx-padding: 8 12;");
+        search.setStyle(
+                "-fx-background-color: #0F172A; -fx-text-fill: #FFFFFF; -fx-border-color: #334155; -fx-border-radius: 6; -fx-background-radius: 6; -fx-padding: 8 12;");
 
         ComboBox<String> statusFilter = new ComboBox<>();
-        statusFilter.getItems().addAll("Tất cả thanh toán", "Đã thanh toán", "Thanh toán một phần", "Chưa thanh toán", "Đã hủy");
+        statusFilter.getItems().addAll("Tất cả thanh toán", "Đã thanh toán", "Thanh toán một phần", "Chưa thanh toán",
+                "Đã hủy");
         statusFilter.setValue("Tất cả thanh toán");
         statusFilter.setPrefWidth(215);
         statusFilter.setMinWidth(205);
-        statusFilter.setStyle("-fx-background-color: #0F172A; -fx-border-color: #334155; -fx-border-radius: 6; -fx-background-radius: 6; -fx-cursor: hand;");
+        statusFilter.setStyle(
+                "-fx-background-color: #0F172A; -fx-border-color: #334155; -fx-border-radius: 6; -fx-background-radius: 6; -fx-cursor: hand;");
 
         DatePicker fromDate = new DatePicker();
         fromDate.setPromptText("Từ ngày");
@@ -102,8 +112,8 @@ public class InvoicesView {
         HBox.setHgrow(filterSpacer, Priority.ALWAYS);
 
         ComboBox<String> sortOrder = new ComboBox<>();
-        sortOrder.getItems().addAll("ID giảm dần", "ID tăng dần");
-        sortOrder.setValue("ID giảm dần");
+        sortOrder.getItems().addAll("STT giảm dần", "STT tăng dần");
+        sortOrder.setValue("STT giảm dần");
 
         HBox toolbar = new HBox(10, search, statusFilter, fromDate, toDate, searchBtn, refreshBtn, filterSpacer);
         toolbar.setAlignment(Pos.CENTER_LEFT);
@@ -117,39 +127,57 @@ public class InvoicesView {
         table.setPlaceholder(new Label("Chưa có hóa đơn nào trong hệ thống."));
 
         TableColumn<Invoice, String> bookCodeCol = new TableColumn<>();
-        bookCodeCol.setMinWidth(75);
-        bookCodeCol.setPrefWidth(85);
-        Label bookIdHeader = new Label("ID ▼");
+        bookCodeCol.setMinWidth(82);
+        bookCodeCol.setPrefWidth(90);
+        Label bookIdHeader = new Label("STT ▼");
         bookIdHeader.setStyle("-fx-font-weight: 800; -fx-cursor: hand; -fx-text-fill: #38BDF8; -fx-font-size: 13px;");
         bookCodeCol.setGraphic(bookIdHeader);
         bookCodeCol.setSortable(false);
         bookCodeCol.setCellValueFactory(d -> new SimpleStringProperty(
-                d.getValue().booking != null && d.getValue().booking.id != null ? String.valueOf(d.getValue().booking.id) : "—"));
+                d.getValue().booking != null && d.getValue().booking.id != null
+                        ? String.valueOf(d.getValue().booking.id)
+                        : "—"));
         bookCodeCol.setStyle("-fx-font-weight: 700; -fx-text-fill: #38BDF8; -fx-font-size: 13px;");
 
         bookIdHeader.setOnMouseClicked(e -> {
-            if ("ID giảm dần".equals(sortOrder.getValue())) {
-                sortOrder.setValue("ID tăng dần");
+            if ("STT giảm dần".equals(sortOrder.getValue())) {
+                sortOrder.setValue("STT tăng dần");
             } else {
-                sortOrder.setValue("ID giảm dần");
+                sortOrder.setValue("STT giảm dần");
             }
         });
         sortOrder.valueProperty().addListener((obs, oldV, newV) -> {
-            bookIdHeader.setText("ID " + ("ID giảm dần".equals(newV) ? "▼" : "▲"));
-            if (reloadPageRef[0] != null) reloadPageRef[0].run();
+            bookIdHeader.setText("STT " + ("STT giảm dần".equals(newV) ? "▼" : "▲"));
+            if (reloadPageRef[0] != null)
+                reloadPageRef[0].run();
         });
 
         TableColumn<Invoice, String> nameCol = new TableColumn<>("Khách hàng");
-        nameCol.setMinWidth(180);
-        nameCol.setPrefWidth(200);
+        nameCol.setMinWidth(275);
+        nameCol.setPrefWidth(310);
         nameCol.setCellValueFactory(d -> {
             String name = d.getValue().customer != null && d.getValue().customer.fullName != null
-                    ? d.getValue().customer.fullName : "Khách vãng lai";
-            String phone = d.getValue().customer != null && d.getValue().customer.phone != null && !d.getValue().customer.phone.isBlank()
-                    ? " (" + d.getValue().customer.phone + ")" : "";
+                    ? d.getValue().customer.fullName
+                    : "Khách vãng lai";
+            String phone = d.getValue().customer != null && d.getValue().customer.phone != null
+                    && !d.getValue().customer.phone.isBlank()
+                            ? " (" + d.getValue().customer.phone + ")"
+                            : "";
             return new SimpleStringProperty(name + phone);
         });
-        nameCol.setStyle("-fx-font-weight: 600;");
+        nameCol.setCellFactory(col -> new TableCell<>() {
+            @Override
+            protected void updateItem(String item, boolean empty) {
+                super.updateItem(item, empty);
+                if (empty || item == null) {
+                    setText(null);
+                } else {
+                    setText(item);
+                    setWrapText(true);
+                    setStyle("-fx-font-weight: 600;");
+                }
+            }
+        });
 
         TableColumn<Invoice, String> roomCol = new TableColumn<>("Phòng");
         roomCol.setMinWidth(95);
@@ -159,8 +187,8 @@ public class InvoicesView {
         roomCol.setStyle("-fx-font-weight: 700; -fx-text-fill: #FCD34D; -fx-alignment: CENTER_LEFT;");
 
         TableColumn<Invoice, String> roomFeeCol = new TableColumn<>("Tiền phòng");
-        roomFeeCol.setMinWidth(125);
-        roomFeeCol.setPrefWidth(135);
+        roomFeeCol.setMinWidth(135);
+        roomFeeCol.setPrefWidth(145);
         roomFeeCol.setCellValueFactory(d -> new SimpleStringProperty(Util.money(d.getValue().roomFee)));
         roomFeeCol.setStyle("-fx-font-weight: 600;");
 
@@ -171,19 +199,19 @@ public class InvoicesView {
         svcFeeCol.setStyle("-fx-font-weight: 600;");
 
         TableColumn<Invoice, String> penaltyCol = new TableColumn<>("Phụ thu/Phạt");
-        penaltyCol.setMinWidth(115);
-        penaltyCol.setPrefWidth(125);
+        penaltyCol.setMinWidth(140);
+        penaltyCol.setPrefWidth(150);
         penaltyCol.setCellValueFactory(d -> new SimpleStringProperty(Util.money(d.getValue().penaltyFee)));
 
         TableColumn<Invoice, String> discountCol = new TableColumn<>("Giảm giá");
-        discountCol.setMinWidth(115);
-        discountCol.setPrefWidth(125);
+        discountCol.setMinWidth(120);
+        discountCol.setPrefWidth(130);
         discountCol.setCellValueFactory(d -> new SimpleStringProperty(Util.money(d.getValue().discountFee)));
         discountCol.setStyle("-fx-text-fill: #F87171;");
 
         TableColumn<Invoice, String> totalCol = new TableColumn<>("Tổng cộng");
-        totalCol.setMinWidth(135);
-        totalCol.setPrefWidth(145);
+        totalCol.setMinWidth(140);
+        totalCol.setPrefWidth(150);
         totalCol.setCellValueFactory(d -> new SimpleStringProperty(Util.money(d.getValue().total)));
         totalCol.setStyle("-fx-font-weight: 800; -fx-text-fill: #10B981; -fx-font-size: 14px;");
 
@@ -230,7 +258,8 @@ public class InvoicesView {
                     Invoice inv = getTableView().getItems().get(getIndex());
                     Label badge = new Label(item);
                     badge.getStyleClass().addAll("badge", inv.badgeClass());
-                    badge.setStyle("-fx-font-size: 11.5px; -fx-font-weight: 700; -fx-padding: 4 10; -fx-background-radius: 6;");
+                    badge.setStyle(
+                            "-fx-font-size: 11.5px; -fx-font-weight: 700; -fx-padding: 4 10; -fx-background-radius: 6;");
                     badge.setMinSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
                     badge.setWrapText(false);
                     setGraphic(badge);
@@ -244,7 +273,8 @@ public class InvoicesView {
         staffCol.setMinWidth(160);
         staffCol.setPrefWidth(175);
         staffCol.setCellValueFactory(d -> new SimpleStringProperty(
-                d.getValue().staffName != null && !d.getValue().staffName.isBlank() ? d.getValue().staffName : "Trần Văn Hùng"));
+                d.getValue().staffName != null && !d.getValue().staffName.isBlank() ? d.getValue().staffName
+                        : "Trần Văn Hùng"));
         staffCol.setStyle("-fx-font-weight: 700; -fx-text-fill: #A78BFA;");
 
         TableColumn<Invoice, String> createdCol = new TableColumn<>("Ngày tạo");
@@ -261,8 +291,8 @@ public class InvoicesView {
         PaginationHelper.PaginationBar paginationBar = new PaginationHelper.PaginationBar("hóa đơn");
 
         // State phân trang
-        int[] currentPage = new int[]{1};
-        int[] currentPageSize = new int[]{DEFAULT_PAGE_SIZE};
+        int[] currentPage = new int[] { 1 };
+        int[] currentPageSize = new int[] { DEFAULT_PAGE_SIZE };
 
         // Reload action holder
         @SuppressWarnings("unchecked")
@@ -320,7 +350,8 @@ public class InvoicesView {
                     Alert alert = new Alert(Alert.AlertType.CONFIRMATION);
                     alert.setTitle("Xác nhận hủy hóa đơn");
                     alert.setHeaderText("Hủy hóa đơn #" + inv.id + "?");
-                    alert.setContentText("Hóa đơn sẽ chuyển sang trạng thái 'Đã hủy'. Lịch sử các giao dịch thanh toán vẫn được bảo lưu đầy đủ để đối soát.");
+                    alert.setContentText(
+                            "Hóa đơn sẽ chuyển sang trạng thái 'Đã hủy'. Lịch sử các giao dịch thanh toán vẫn được bảo lưu đầy đủ để đối soát.");
                     Util.applyTheme(alert);
                     alert.showAndWait().filter(bt -> bt == ButtonType.OK).ifPresent(bt -> {
                         Util.runAsyncVoid(() -> ApiService.deleteInvoice(inv.id),
@@ -337,7 +368,8 @@ public class InvoicesView {
                 } else {
                     Invoice inv = getTableView().getItems().get(getIndex());
                     boolean isCanceled = "DA_HUY".equalsIgnoreCase(inv.paymentStatus);
-                    boolean needPay = !isCanceled && inv.remainingAmount != null && inv.remainingAmount.compareTo(BigDecimal.ZERO) > 0;
+                    boolean needPay = !isCanceled && inv.remainingAmount != null
+                            && inv.remainingAmount.compareTo(BigDecimal.ZERO) > 0;
                     payBtn.setVisible(needPay);
                     payBtn.setManaged(needPay);
 
@@ -350,13 +382,15 @@ public class InvoicesView {
             }
         });
 
-        table.getColumns().addAll(bookCodeCol, nameCol, roomCol, roomFeeCol, svcFeeCol, penaltyCol, discountCol, totalCol, paidCol, remainingCol, paymentCol, staffCol, createdCol, modifiedCol, actionCol);
+        table.getColumns().addAll(bookCodeCol, nameCol, roomCol, roomFeeCol, svcFeeCol, penaltyCol, discountCol,
+                totalCol, paidCol, remainingCol, paymentCol, staffCol, createdCol, modifiedCol, actionCol);
 
         // Footer Summary
         HBox summaryFooter = new HBox(24);
         summaryFooter.setAlignment(Pos.CENTER_RIGHT);
         summaryFooter.setPadding(new Insets(10, 16, 4, 16));
-        summaryFooter.setStyle("-fx-background-color: #0F172A; -fx-background-radius: 8; -fx-border-color: #1E293B; -fx-border-radius: 8;");
+        summaryFooter.setStyle(
+                "-fx-background-color: #0F172A; -fx-background-radius: 8; -fx-border-color: #1E293B; -fx-border-radius: 8;");
 
         Label countLabel = new Label("Tổng: 0 hóa đơn");
         countLabel.setStyle("-fx-text-fill: #94A3B8; -fx-font-weight: 600;");
@@ -378,15 +412,17 @@ public class InvoicesView {
             LocalDate fDate = fromDate.getValue();
             LocalDate tDate = toDate.getValue();
 
-            String sDir = "ID tăng dần".equals(sortOrder.getValue()) ? "asc" : "desc";
+            String sDir = "STT tăng dần".equals(sortOrder.getValue()) ? "asc" : "desc";
             Util.runAsync(() -> ApiService.invoicePage(currentPage[0], currentPageSize[0], q, st, fDate, tDate, sDir),
                     (PageResponse<Invoice> page) -> {
-                        List<Invoice> list = page != null && page.getContent() != null ? page.getContent() : Collections.emptyList();
+                        List<Invoice> list = page != null && page.getContent() != null ? page.getContent()
+                                : Collections.emptyList();
                         tableData.setAll(list);
                         table.scrollTo(0);
 
                         long totalElements = page != null ? page.totalElements : 0;
-                        paginationBar.update(currentPage[0], currentPageSize[0], totalElements, newPage -> loadPageHolder[0].accept(newPage));
+                        paginationBar.update(currentPage[0], currentPageSize[0], totalElements,
+                                newPage -> loadPageHolder[0].accept(newPage));
 
                         // Cập nhật summary footer
                         countLabel.setText("Tổng: " + totalElements + " hóa đơn");
@@ -394,12 +430,12 @@ public class InvoicesView {
                         BigDecimal sumPaid = list.stream()
                                 .map(i -> i.paidAmount != null ? i.paidAmount : BigDecimal.ZERO)
                                 .reduce(BigDecimal.ZERO, BigDecimal::add);
-                        totalPaidLabel.setText("TỔNG ĐÃ THU TRANG: " + Util.money(sumPaid) + " ₫");
+                        totalPaidLabel.setText("TỔNG ĐÃ THU TRANG: " + Util.money(sumPaid));
 
                         BigDecimal sumPending = list.stream()
                                 .map(i -> i.remainingAmount != null ? i.remainingAmount : BigDecimal.ZERO)
                                 .reduce(BigDecimal.ZERO, BigDecimal::add);
-                        totalPendingLabel.setText("CÔNG NỢ TRANG: " + Util.money(sumPending) + " ₫");
+                        totalPendingLabel.setText("CÔNG NỢ TRANG: " + Util.money(sumPending));
                     });
         };
 
@@ -423,7 +459,7 @@ public class InvoicesView {
         refreshBtn.setOnAction(e -> {
             search.clear();
             statusFilter.setValue("Tất cả thanh toán");
-            sortOrder.setValue("ID giảm dần");
+            sortOrder.setValue("STT giảm dần");
             fromDate.setValue(null);
             toDate.setValue(null);
             executeSearch.run();
@@ -453,9 +489,12 @@ public class InvoicesView {
                 return;
             }
 
-            String cName = inv.customer != null && inv.customer.fullName != null ? inv.customer.fullName : "Khách vãng lai";
+            String cName = inv.customer != null && inv.customer.fullName != null ? inv.customer.fullName
+                    : "Khách vãng lai";
             String rNum = inv.room != null && inv.room.number != null ? "Phòng " + inv.room.number : "—";
-            String rType = inv.room != null && inv.room.roomType != null && inv.room.roomType.name != null ? inv.room.roomType.name : "Tiêu chuẩn";
+            String rType = inv.room != null && inv.room.roomType != null && inv.room.roomType.name != null
+                    ? inv.room.roomType.name
+                    : "Tiêu chuẩn";
 
             Dialog<Void> dialog = new Dialog<>();
             dialog.setTitle("Chi tiết hóa đơn lưu trú — " + rNum + " (" + cName + ")");
@@ -466,7 +505,8 @@ public class InvoicesView {
             VBox folio = new VBox(14);
             folio.setPadding(new Insets(20));
             folio.setPrefWidth(910);
-            folio.setStyle("-fx-background-color: #141A23; -fx-background-radius: 12; -fx-border-color: #212936; -fx-border-radius: 12;");
+            folio.setStyle(
+                    "-fx-background-color: #141A23; -fx-background-radius: 12; -fx-border-color: #212936; -fx-border-radius: 12;");
 
             // 1. Header Khách Sạn
             HBox hotelHeader = new HBox(16);
@@ -474,7 +514,8 @@ public class InvoicesView {
 
             VBox hotelInfo = new VBox(4);
             Label hotelName = new Label("LOTUSSTAY HOTEL & SUITES");
-            hotelName.setStyle("-fx-font-family: 'Montserrat', sans-serif; -fx-font-size: 19px; -fx-font-weight: 900; -fx-text-fill: #F59E0B;");
+            hotelName.setStyle(
+                    "-fx-font-family: 'Montserrat', sans-serif; -fx-font-size: 19px; -fx-font-weight: 900; -fx-text-fill: #F59E0B;");
             hotelName.setMinSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
             hotelInfo.getChildren().add(hotelName);
 
@@ -495,18 +536,23 @@ public class InvoicesView {
 
             Label statusBadge = new Label(inv.paymentStatusLabel().toUpperCase());
             if ("DA_THANH_TOAN".equalsIgnoreCase(inv.paymentStatus)) {
-                statusBadge.setStyle("-fx-background-color: rgba(16, 185, 129, 0.2); -fx-text-fill: #34D399; -fx-border-color: #10B981; -fx-border-radius: 6; -fx-background-radius: 6; -fx-padding: 4 12; -fx-font-weight: 800; -fx-font-size: 11.5px;");
+                statusBadge.setStyle(
+                        "-fx-background-color: rgba(16, 185, 129, 0.2); -fx-text-fill: #34D399; -fx-border-color: #10B981; -fx-border-radius: 6; -fx-background-radius: 6; -fx-padding: 4 12; -fx-font-weight: 800; -fx-font-size: 11.5px;");
             } else if ("THANH_TOAN_MOT_PHAN".equalsIgnoreCase(inv.paymentStatus)) {
-                statusBadge.setStyle("-fx-background-color: rgba(167, 139, 250, 0.2); -fx-text-fill: #C4B5FD; -fx-border-color: #8B5CF6; -fx-border-radius: 6; -fx-background-radius: 6; -fx-padding: 4 12; -fx-font-weight: 800; -fx-font-size: 11.5px;");
+                statusBadge.setStyle(
+                        "-fx-background-color: rgba(167, 139, 250, 0.2); -fx-text-fill: #C4B5FD; -fx-border-color: #8B5CF6; -fx-border-radius: 6; -fx-background-radius: 6; -fx-padding: 4 12; -fx-font-weight: 800; -fx-font-size: 11.5px;");
             } else if ("DA_HUY".equalsIgnoreCase(inv.paymentStatus)) {
-                statusBadge.setStyle("-fx-background-color: rgba(239, 68, 68, 0.2); -fx-text-fill: #F87171; -fx-border-color: #EF4444; -fx-border-radius: 6; -fx-background-radius: 6; -fx-padding: 4 12; -fx-font-weight: 800; -fx-font-size: 11.5px;");
+                statusBadge.setStyle(
+                        "-fx-background-color: rgba(239, 68, 68, 0.2); -fx-text-fill: #F87171; -fx-border-color: #EF4444; -fx-border-radius: 6; -fx-background-radius: 6; -fx-padding: 4 12; -fx-font-weight: 800; -fx-font-size: 11.5px;");
             } else {
-                statusBadge.setStyle("-fx-background-color: rgba(245, 158, 11, 0.2); -fx-text-fill: #FBBF24; -fx-border-color: #F59E0B; -fx-border-radius: 6; -fx-background-radius: 6; -fx-padding: 4 12; -fx-font-weight: 800; -fx-font-size: 11.5px;");
+                statusBadge.setStyle(
+                        "-fx-background-color: rgba(245, 158, 11, 0.2); -fx-text-fill: #FBBF24; -fx-border-color: #F59E0B; -fx-border-radius: 6; -fx-background-radius: 6; -fx-padding: 4 12; -fx-font-weight: 800; -fx-font-size: 11.5px;");
             }
             statusBadge.setMinSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
             invCodeRow.getChildren().addAll(invCodeLbl, statusBadge);
 
-            String dateText = "Ngày tạo: " + formatDateTime(inv.createdAt != null && !inv.createdAt.isBlank() ? inv.createdAt : inv.issuedDate);
+            String dateText = "Ngày tạo: " + formatDateTime(
+                    inv.createdAt != null && !inv.createdAt.isBlank() ? inv.createdAt : inv.issuedDate);
             if (inv.modifiedAt != null && !inv.modifiedAt.isBlank()) {
                 dateText += " | Sửa: " + formatDateTime(inv.modifiedAt);
             }
@@ -525,11 +571,13 @@ public class InvoicesView {
 
             // Cột Trái: Khách hàng
             VBox customerCard = new VBox(10);
-            customerCard.setStyle("-fx-background-color: #0F141F; -fx-padding: 16; -fx-background-radius: 10; -fx-border-color: #242E42; -fx-border-radius: 10;");
+            customerCard.setStyle(
+                    "-fx-background-color: #0F141F; -fx-padding: 16; -fx-background-radius: 10; -fx-border-color: #242E42; -fx-border-radius: 10;");
             HBox.setHgrow(customerCard, Priority.ALWAYS);
 
             Label custTitle = new Label("👤  THÔNG TIN KHÁCH HÀNG");
-            custTitle.setStyle("-fx-font-size: 12px; -fx-font-weight: 900; -fx-text-fill: #38BDF8; -fx-padding: 0 0 2 0;");
+            custTitle.setStyle(
+                    "-fx-font-size: 12px; -fx-font-weight: 900; -fx-text-fill: #38BDF8; -fx-padding: 0 0 2 0;");
             String cPhone = inv.customer != null && inv.customer.phone != null ? inv.customer.phone : "Chưa có SĐT";
             String cId = inv.customer != null && inv.customer.citizenId != null ? inv.customer.citizenId : "—";
 
@@ -538,33 +586,38 @@ public class InvoicesView {
                     infoLine("Họ và tên khách hàng:", cName, "#38BDF8"),
                     infoLine("Số điện thoại:", cPhone, "#F8FAFC"),
                     infoLine("Số CCCD / Hộ chiếu:", cId, "#F8FAFC"),
-                    infoLine("Nhân viên lập hóa đơn:", (inv.staffName != null && !inv.staffName.isBlank() ? inv.staffName : "Trần Văn Hùng"), "#A78BFA")
-            );
+                    infoLine("Nhân viên lập hóa đơn:",
+                            (inv.staffName != null && !inv.staffName.isBlank() ? inv.staffName : "Trần Văn Hùng"),
+                            "#A78BFA"));
 
             // Cột Phải: Phòng & Lưu trú (ĐÃ BỎ HOÀN TOÀN ID ĐẶT PHÒNG)
             VBox stayCard = new VBox(10);
-            stayCard.setStyle("-fx-background-color: #0F141F; -fx-padding: 16; -fx-background-radius: 10; -fx-border-color: #242E42; -fx-border-radius: 10;");
+            stayCard.setStyle(
+                    "-fx-background-color: #0F141F; -fx-padding: 16; -fx-background-radius: 10; -fx-border-color: #242E42; -fx-border-radius: 10;");
             HBox.setHgrow(stayCard, Priority.ALWAYS);
 
             Label stayTitle = new Label("🏨  THÔNG TIN LƯU TRÚ");
-            stayTitle.setStyle("-fx-font-size: 12px; -fx-font-weight: 900; -fx-text-fill: #FCD34D; -fx-padding: 0 0 2 0;");
+            stayTitle.setStyle(
+                    "-fx-font-size: 12px; -fx-font-weight: 900; -fx-text-fill: #FCD34D; -fx-padding: 0 0 2 0;");
             String inDate = inv.booking != null && inv.booking.checkIn != null ? inv.booking.checkIn : "—";
-            String outDate = inv.booking != null && inv.booking.checkOutPlanned != null ? inv.booking.checkOutPlanned : "—";
+            String outDate = inv.booking != null && inv.booking.checkOutPlanned != null ? inv.booking.checkOutPlanned
+                    : "—";
             long nights = inv.stayNights != null ? inv.stayNights : 1;
 
             stayCard.getChildren().addAll(
                     stayTitle,
                     infoLine("Phòng lưu trú:", rNum, "#FCD34D", true),
                     infoLine("Hạng loại phòng:", rType, "#C084FC"),
-                    infoLine("Thời gian lưu trú:", formatDateSafe(inDate) + "  →  " + formatDateSafe(outDate), "#F8FAFC"),
-                    infoLine("Thời lượng lưu trú:", nights + " đêm lưu trú", "#38BDF8")
-            );
+                    infoLine("Thời gian lưu trú:", formatDateSafe(inDate) + "  →  " + formatDateSafe(outDate),
+                            "#F8FAFC"),
+                    infoLine("Thời lượng lưu trú:", nights + " đêm lưu trú", "#38BDF8"));
 
             infoSection.getChildren().addAll(customerCard, stayCard);
 
             // 3. Bảng Chi Tiết Khoản Phí
             VBox costSection = new VBox(10);
-            costSection.setStyle("-fx-background-color: #0F141F; -fx-padding: 16; -fx-background-radius: 10; -fx-border-color: #242E42; -fx-border-radius: 10;");
+            costSection.setStyle(
+                    "-fx-background-color: #0F141F; -fx-padding: 16; -fx-background-radius: 10; -fx-border-color: #242E42; -fx-border-radius: 10;");
 
             Label costTitle = new Label("🧾  CHI TIẾT THANH TOÁN (FOLIO BREAKDOWN)");
             costTitle.setStyle("-fx-font-size: 12.5px; -fx-font-weight: 900; -fx-text-fill: #E2E8F0;");
@@ -576,7 +629,8 @@ public class InvoicesView {
             // Row 2: Dịch vụ nếu có
             if (inv.services != null && !inv.services.isEmpty()) {
                 Label svcHeader = new Label("🛎️ Dịch vụ phát sinh trong phòng:");
-                svcHeader.setStyle("-fx-font-weight: 700; -fx-text-fill: #94A3B8; -fx-font-size: 12px; -fx-padding: 4 0 2 4;");
+                svcHeader.setStyle(
+                        "-fx-font-weight: 700; -fx-text-fill: #94A3B8; -fx-font-size: 12px; -fx-padding: 4 0 2 4;");
                 costSection.getChildren().add(svcHeader);
 
                 for (BookingServiceDetail s : inv.services) {
@@ -585,18 +639,21 @@ public class InvoicesView {
                     costSection.getChildren().add(chargeRow(sLine, Util.money(s.totalPrice), "#38BDF8"));
                 }
             } else {
-                costSection.getChildren().add(chargeRow("🛎️ Tiền dịch vụ khách sạn", Util.money(inv.serviceFee), "#38BDF8"));
+                costSection.getChildren()
+                        .add(chargeRow("🛎️ Tiền dịch vụ khách sạn", Util.money(inv.serviceFee), "#38BDF8"));
             }
 
             // Row 3: Phụ thu/phạt
             if (inv.penaltyFee != null && inv.penaltyFee.compareTo(BigDecimal.ZERO) > 0) {
-                costSection.getChildren().add(chargeRow("⚠️ Phụ thu / Phạt phát sinh", Util.money(inv.penaltyFee), "#FB923C"));
+                costSection.getChildren()
+                        .add(chargeRow("⚠️ Phụ thu / Phạt phát sinh", Util.money(inv.penaltyFee), "#FB923C"));
             }
 
             // Row 4: Giảm giá
             if (inv.discountFee != null && inv.discountFee.compareTo(BigDecimal.ZERO) > 0) {
                 String promoNote = inv.promotionCode != null ? " (Voucher: " + inv.promotionCode + ")" : "";
-                costSection.getChildren().add(chargeRow("🏷️ Giảm giá khuyến mãi" + promoNote, "– " + Util.money(inv.discountFee), "#F87171"));
+                costSection.getChildren().add(chargeRow("🏷️ Giảm giá khuyến mãi" + promoNote,
+                        "– " + Util.money(inv.discountFee), "#F87171"));
             }
 
             Separator sep2 = new Separator();
@@ -605,23 +662,26 @@ public class InvoicesView {
             // Summary Totals Box
             VBox summaryBox = new VBox(6);
             summaryBox.setPadding(new Insets(12, 16, 12, 16));
-            summaryBox.setStyle("-fx-background-color: #0A0D14; -fx-background-radius: 8; -fx-border-color: #334155; -fx-border-radius: 8;");
+            summaryBox.setStyle(
+                    "-fx-background-color: #0A0D14; -fx-background-radius: 8; -fx-border-color: #334155; -fx-border-radius: 8;");
 
             String remText = (inv.remainingAmount != null && inv.remainingAmount.compareTo(BigDecimal.ZERO) == 0)
                     ? "0 ₫  (Đã quyết toán xong)"
                     : Util.money(inv.remainingAmount);
-            String remColor = (inv.remainingAmount != null && inv.remainingAmount.compareTo(BigDecimal.ZERO) > 0) ? "#EF4444" : "#10B981";
+            String remColor = (inv.remainingAmount != null && inv.remainingAmount.compareTo(BigDecimal.ZERO) > 0)
+                    ? "#EF4444"
+                    : "#10B981";
 
             summaryBox.getChildren().addAll(
                     chargeRowBold("TỔNG TIỀN PHẢI TRẢ:", Util.money(inv.total), "#F59E0B", 16),
                     chargeRowBold("Đã thanh toán:", Util.money(inv.paidAmount), "#38BDF8", 14),
-                    chargeRowBold("Còn lại cần thu:", remText, remColor, 15)
-            );
+                    chargeRowBold("Còn lại cần thu:", remText, remColor, 15));
             costSection.getChildren().add(summaryBox);
 
             // 4. Lịch sử giao dịch thanh toán
             VBox payHistoryBox = new VBox(8);
-            payHistoryBox.setStyle("-fx-background-color: #0F141F; -fx-padding: 16; -fx-background-radius: 10; -fx-border-color: #242E42; -fx-border-radius: 10;");
+            payHistoryBox.setStyle(
+                    "-fx-background-color: #0F141F; -fx-padding: 16; -fx-background-radius: 10; -fx-border-color: #242E42; -fx-border-radius: 10;");
             Label payHistTitle = new Label("💳  LỊCH SỬ GIAO DỊCH THANH TOÁN");
             payHistTitle.setStyle("-fx-font-size: 12px; -fx-font-weight: 900; -fx-text-fill: #A78BFA;");
             payHistoryBox.getChildren().add(payHistTitle);
@@ -630,7 +690,8 @@ public class InvoicesView {
                 for (PaymentTransaction pt : inv.payments) {
                     VBox pCard = new VBox(4);
                     pCard.setPadding(new Insets(8, 12, 8, 12));
-                    pCard.setStyle("-fx-background-color: #141A23; -fx-border-color: #242E42; -fx-border-radius: 6; -fx-background-radius: 6;");
+                    pCard.setStyle(
+                            "-fx-background-color: #141A23; -fx-border-color: #242E42; -fx-border-radius: 6; -fx-background-radius: 6;");
 
                     HBox pRow = new HBox(12);
                     pRow.setAlignment(Pos.CENTER_LEFT);
@@ -640,22 +701,27 @@ public class InvoicesView {
                     pTime.setMinSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
 
                     Label pMethod = new Label(pt.paymentMethodName != null ? pt.paymentMethodName : "Tiền mặt");
-                    pMethod.setStyle("-fx-font-size: 11.5px; -fx-font-weight: 800; -fx-text-fill: #C4B5FD; -fx-background-color: rgba(167, 139, 250, 0.15); -fx-padding: 3 8; -fx-background-radius: 4; -fx-min-width: 100px;");
+                    pMethod.setStyle(
+                            "-fx-font-size: 11.5px; -fx-font-weight: 800; -fx-text-fill: #C4B5FD; -fx-background-color: rgba(167, 139, 250, 0.15); -fx-padding: 3 8; -fx-background-radius: 4; -fx-min-width: 100px;");
                     pMethod.setMinSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
 
-                    Label pStaff = new Label(pt.staffName != null && !pt.staffName.isBlank() ? "NV: " + pt.staffName : "");
+                    Label pStaff = new Label(
+                            pt.staffName != null && !pt.staffName.isBlank() ? "NV: " + pt.staffName : "");
                     pStaff.setStyle("-fx-font-size: 11.5px; -fx-text-fill: #A78BFA; -fx-font-weight: 600;");
 
-                    Label pCode = new Label(pt.transactionCode != null && !pt.transactionCode.isBlank() ? "Mã GD: " + pt.transactionCode : "");
+                    Label pCode = new Label(
+                            pt.transactionCode != null && !pt.transactionCode.isBlank() ? "Mã GD: " + pt.transactionCode
+                                    : "");
                     pCode.setStyle("-fx-font-size: 11px; -fx-text-fill: #64748B;");
                     HBox.setHgrow(pCode, Priority.ALWAYS);
 
                     String stText = pt.statusLabel != null && !pt.statusLabel.isBlank() ? pt.statusLabel
                             : "THANH_CONG".equalsIgnoreCase(pt.status) ? "Thành công"
-                            : "DANG_XU_LY".equalsIgnoreCase(pt.status) ? "Đang xử lý" : "Thất bại";
+                                    : "DANG_XU_LY".equalsIgnoreCase(pt.status) ? "Đang xử lý" : "Thất bại";
                     Label pStatus = new Label(stText);
                     pStatus.getStyleClass().addAll("badge", pt.statusBadgeClass());
-                    pStatus.setStyle("-fx-font-size: 11px; -fx-font-weight: 700; -fx-padding: 2 8; -fx-background-radius: 4;");
+                    pStatus.setStyle(
+                            "-fx-font-size: 11px; -fx-font-weight: 700; -fx-padding: 2 8; -fx-background-radius: 4;");
                     pStatus.setMinSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
 
                     Label pAmt = new Label("+ " + Util.money(pt.amount));
@@ -667,7 +733,8 @@ public class InvoicesView {
 
                     if (pt.note != null && !pt.note.isBlank()) {
                         Label pNote = new Label("💬 Ghi chú: " + pt.note);
-                        pNote.setStyle("-fx-font-size: 11px; -fx-text-fill: #94A3B8; -fx-font-style: italic; -fx-padding: 2 0 0 2;");
+                        pNote.setStyle(
+                                "-fx-font-size: 11px; -fx-text-fill: #94A3B8; -fx-font-style: italic; -fx-padding: 2 0 0 2;");
                         pCard.getChildren().add(pNote);
                     }
 
@@ -685,7 +752,8 @@ public class InvoicesView {
             topBar.setAlignment(Pos.CENTER_LEFT);
             topBar.setPadding(new Insets(4, 10, 8, 10));
             Label dlgTitle = new Label("CHI TIẾT HÓA ĐƠN & QUYẾT TOÁN LƯU TRÚ");
-            dlgTitle.setStyle("-fx-font-family: 'Montserrat', sans-serif; -fx-font-size: 14.5px; -fx-font-weight: 900; -fx-text-fill: #F59E0B;");
+            dlgTitle.setStyle(
+                    "-fx-font-family: 'Montserrat', sans-serif; -fx-font-size: 14.5px; -fx-font-weight: 900; -fx-text-fill: #F59E0B;");
             dlgTitle.setMinSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
             dlgTitle.setWrapText(false);
             topBar.getChildren().add(dlgTitle);
@@ -694,7 +762,8 @@ public class InvoicesView {
             scrollPane.setFitToWidth(true);
             scrollPane.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
             scrollPane.setVbarPolicy(ScrollPane.ScrollBarPolicy.AS_NEEDED);
-            scrollPane.setStyle("-fx-background: transparent; -fx-background-color: transparent; -fx-border-color: transparent;");
+            scrollPane.setStyle(
+                    "-fx-background: transparent; -fx-background-color: transparent; -fx-border-color: transparent;");
 
             double screenH = Screen.getPrimary().getVisualBounds().getHeight();
             double maxH = Math.max(400, Math.min(620, screenH - 160));
@@ -710,7 +779,8 @@ public class InvoicesView {
             ButtonType payNowBtnType = new ButtonType("💳 Thu tiền ngay", ButtonBar.ButtonData.LEFT);
             ButtonType closeBtnType = new ButtonType("Đóng", ButtonBar.ButtonData.CANCEL_CLOSE);
 
-            boolean canPay = !"DA_HUY".equalsIgnoreCase(inv.paymentStatus) && inv.remainingAmount != null && inv.remainingAmount.compareTo(BigDecimal.ZERO) > 0;
+            boolean canPay = !"DA_HUY".equalsIgnoreCase(inv.paymentStatus) && inv.remainingAmount != null
+                    && inv.remainingAmount.compareTo(BigDecimal.ZERO) > 0;
             if (canPay) {
                 dialog.getDialogPane().getButtonTypes().addAll(printBtnType, payNowBtnType, closeBtnType);
             } else {
@@ -722,7 +792,8 @@ public class InvoicesView {
                     Util.info("Lệnh in hóa đơn thanh toán đã được gửi tới máy in thành công!");
                 } else if (bt == payNowBtnType) {
                     openPaymentDialog(inv, () -> {
-                        if (onUpdate != null) onUpdate.run();
+                        if (onUpdate != null)
+                            onUpdate.run();
                         openInvoiceDetailDialog(invoiceId, onUpdate);
                     });
                 }
@@ -734,214 +805,970 @@ public class InvoicesView {
     }
 
     // =========================================================================
-    // MODAL 2: THU TIỀN / THANH TOÁN HÓA ĐƠN
+    // MODAL 2: THU TIỀN / THANH TOÁN HÓA ĐƠN CHUẨN DOANH NGHIỆP
     // =========================================================================
     private static void openPaymentDialog(Invoice inv, Runnable onUpdate) {
         Dialog<Void> dialog = new Dialog<>();
-        dialog.setTitle("Ghi nhận thanh toán lưu trú");
+        dialog.setTitle("Ghi nhận thanh toán lưu trú — "
+                + (inv.code != null && !inv.code.isBlank() ? inv.code : "HĐ #" + inv.id));
         dialog.getDialogPane().getStylesheets().add(
                 InvoicesView.class.getResource("/com/lotusstay/javafx/theme.css").toExternalForm());
         dialog.getDialogPane().setStyle("-fx-background-color: #0A0D14;");
 
         VBox form = new VBox(12);
-        form.setPadding(new Insets(18));
-        form.setPrefWidth(460);
+        form.setPadding(new Insets(16, 20, 14, 20));
+        form.setPrefWidth(560);
 
-        Label header = new Label("Thanh toán lưu trú & dịch vụ");
-        header.setStyle("-fx-font-size: 16px; -fx-font-weight: 800; -fx-text-fill: #F59E0B;");
+        HBox headerRow = new HBox(10);
+        headerRow.setAlignment(Pos.CENTER_LEFT);
+        Label header = new Label("💳  Thu tiền & Quyết toán hóa đơn");
+        header.setStyle("-fx-font-size: 18px; -fx-font-weight: 800; -fx-text-fill: #F59E0B;");
         header.setMinSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
-        header.setWrapText(false);
+        String invCode = (inv.code != null && !inv.code.isBlank()) ? inv.code : "#" + inv.id;
+        Label codePill = new Label(invCode);
+        codePill.setStyle(
+                "-fx-background-color: rgba(56, 189, 248, 0.16); -fx-text-fill: #38BDF8; -fx-border-color: rgba(56, 189, 248, 0.5); -fx-border-radius: 6; -fx-background-radius: 6; -fx-padding: 3 10; -fx-font-size: 12.5px; -fx-font-weight: 800;");
+        headerRow.getChildren().addAll(header, codePill);
 
-        Label custLbl = new Label("Khách hàng: " + (inv.customer != null && inv.customer.fullName != null ? inv.customer.fullName : "Khách vãng lai")
-                + " — Phòng " + (inv.room != null ? inv.room.number : "—"));
-        custLbl.setStyle("-fx-font-size: 13px; -fx-text-fill: #E2E8F0;");
+        String cName = (inv.customer != null && inv.customer.fullName != null && !inv.customer.fullName.isBlank())
+                ? inv.customer.fullName
+                : "Khách vãng lai";
+        String cPhone = (inv.customer != null && inv.customer.phone != null && !inv.customer.phone.isBlank())
+                ? " (" + inv.customer.phone + ")"
+                : "";
+        String rNum = (inv.room != null && inv.room.number != null && !inv.room.number.isBlank())
+                ? "Phòng " + inv.room.number
+                : "—";
 
-        Label balanceLbl = new Label("Số tiền còn phải thanh toán: " + Util.money(inv.remainingAmount) + " ₫");
-        balanceLbl.setStyle("-fx-font-size: 14px; -fx-font-weight: 800; -fx-text-fill: #EF4444; -fx-padding: 0 0 6 0;");
+        // Summary Balance Card (viền xanh dương Cyan)
+        VBox summaryCard = new VBox(8);
+        summaryCard.setStyle(
+                "-fx-background-color: #111827; -fx-padding: 12 14; -fx-background-radius: 10; -fx-border-color: rgba(56, 189, 248, 0.55); -fx-border-width: 1.2; -fx-border-radius: 10;");
+
+        Label custLbl = new Label("👤 " + cName + cPhone + "   ·   🏨 " + rNum);
+        custLbl.setStyle("-fx-font-size: 14px; -fx-font-weight: 700; -fx-text-fill: #FFFFFF;");
+        custLbl.setWrapText(true);
+
+        BigDecimal totalAmt = inv.total != null ? inv.total : BigDecimal.ZERO;
+        BigDecimal paidAmt = inv.paidAmount != null ? inv.paidAmount : BigDecimal.ZERO;
+        BigDecimal remaining = inv.remainingAmount != null ? inv.remainingAmount.max(BigDecimal.ZERO)
+                : totalAmt.subtract(paidAmt).max(BigDecimal.ZERO);
+
+        HBox moneyMetrics = new HBox(10,
+                metricMiniBox("TỔNG HÓA ĐƠN", Util.money(totalAmt), "#E2E8F0", "rgba(148, 163, 184, 0.35)"),
+                metricMiniBox("ĐÃ THANH TOÁN", Util.money(paidAmt), "#34D399", "rgba(16, 185, 129, 0.4)"),
+                metricMiniBox("CÒN PHẢI THU", Util.money(remaining), "#F87171", "rgba(239, 68, 68, 0.5)"));
+        summaryCard.getChildren().addAll(custLbl, moneyMetrics);
+
+        // Payment Input Card (viền xanh ngọc Emerald)
+        VBox inputCard = new VBox(10);
+        inputCard.setStyle(
+                "-fx-background-color: #111827; -fx-padding: 12 14; -fx-background-radius: 10; -fx-border-color: rgba(16, 185, 129, 0.5); -fx-border-width: 1.2; -fx-border-radius: 10;");
 
         ComboBox<PaymentMethodItem> methodBox = new ComboBox<>();
         methodBox.setPromptText("— Chọn phương thức thanh toán —");
         methodBox.setMaxWidth(Double.MAX_VALUE);
-        Util.runAsync(ApiService::paymentMethods, list -> {
-            methodBox.getItems().setAll(list);
-            if (!list.isEmpty()) methodBox.setValue(list.get(0));
+        methodBox.setCellFactory(lv -> new ListCell<>() {
+            @Override
+            protected void updateItem(PaymentMethodItem item, boolean empty) {
+                super.updateItem(item, empty);
+                if (empty || item == null)
+                    setText(null);
+                else
+                    setText(item.name
+                            + (item.bankName != null && !item.bankName.isBlank() ? " (" + item.bankName + ")" : ""));
+            }
+        });
+        methodBox.setButtonCell(new ListCell<>() {
+            @Override
+            protected void updateItem(PaymentMethodItem item, boolean empty) {
+                super.updateItem(item, empty);
+                if (empty || item == null)
+                    setText("— Chọn phương thức thanh toán —");
+                else
+                    setText(item.name
+                            + (item.bankName != null && !item.bankName.isBlank() ? " (" + item.bankName + ")" : ""));
+            }
         });
 
-        TextField amountField = new TextField(inv.remainingAmount != null ? inv.remainingAmount.toPlainString() : "0");
+        VBox qrInfoContainer = new VBox();
+        qrInfoContainer.setVisible(false);
+        qrInfoContainer.setManaged(false);
+
+        TextField amountField = new TextField(remaining.toPlainString());
+        amountField.setStyle("-fx-font-size: 15px; -fx-font-weight: 800; -fx-text-fill: #FBBF24;");
+
+        Button btn100 = new Button("Thu đủ 100%");
+        Button btn50 = new Button("Thu 50%");
+        Button btn30 = new Button("Thu 30%");
+        btn100.setStyle(
+                "-fx-background-color: rgba(16, 185, 129, 0.16); -fx-text-fill: #34D399; -fx-border-color: rgba(16, 185, 129, 0.55); -fx-border-radius: 6; -fx-background-radius: 6; -fx-padding: 5 12; -fx-font-size: 12.5px; -fx-font-weight: 700; -fx-cursor: hand;");
+        btn50.setStyle(
+                "-fx-background-color: rgba(56, 189, 248, 0.14); -fx-text-fill: #38BDF8; -fx-border-color: rgba(56, 189, 248, 0.45); -fx-border-radius: 6; -fx-background-radius: 6; -fx-padding: 5 12; -fx-font-size: 12.5px; -fx-font-weight: 700; -fx-cursor: hand;");
+        btn30.setStyle(
+                "-fx-background-color: rgba(245, 158, 11, 0.14); -fx-text-fill: #FBBF24; -fx-border-color: rgba(245, 158, 11, 0.45); -fx-border-radius: 6; -fx-background-radius: 6; -fx-padding: 5 12; -fx-font-size: 12.5px; -fx-font-weight: 700; -fx-cursor: hand;");
+
+        btn100.setOnAction(e -> amountField.setText(remaining.toPlainString()));
+        btn50.setOnAction(e -> amountField.setText(remaining.multiply(BigDecimal.valueOf(50))
+                .divide(BigDecimal.valueOf(100), 0, RoundingMode.HALF_UP).toPlainString()));
+        btn30.setOnAction(e -> amountField.setText(remaining.multiply(BigDecimal.valueOf(30))
+                .divide(BigDecimal.valueOf(100), 0, RoundingMode.HALF_UP).toPlainString()));
+
+        HBox quickRow = new HBox(8, btn100, btn50, btn30);
+        quickRow.setAlignment(Pos.CENTER_LEFT);
+
+        Label liveStatusLbl = new Label();
+        liveStatusLbl.setWrapText(true);
+        liveStatusLbl.setStyle("-fx-font-size: 13px; -fx-font-weight: 700;");
+
         TextField transCodeField = new TextField();
-        transCodeField.setPromptText("Mã giao dịch / số tham chiếu (nếu có)");
+        transCodeField.setPromptText("Mã GD ngân hàng / POS...");
+        VBox transCodeBox = labeledBox("Mã giao dịch / Tham chiếu", transCodeField);
+
         TextField noteField = new TextField();
-        noteField.setPromptText("Ghi chú (Ví dụ: Thu cọc 50%, Khách trả phòng...)");
+        noteField.setPromptText("VD: Khách trả đủ khi trả phòng, Cọc 50%...");
+        VBox noteBox = labeledBox("Ghi chú thu tiền", noteField);
 
-        form.getChildren().addAll(
-                header, custLbl, balanceLbl,
+        HBox extraFieldsRow = new HBox(10, transCodeBox, noteBox);
+
+        CheckBox autoCheckOutBox = new CheckBox("Đồng thời xác nhận Trả phòng (chuyển phòng sang Đang dọn)");
+        boolean isStayingBooking = "DANG_O".equalsIgnoreCase(inv.bookingStatus);
+        autoCheckOutBox.setVisible(isStayingBooking);
+        autoCheckOutBox.setManaged(isStayingBooking);
+        autoCheckOutBox.setSelected(isStayingBooking);
+        autoCheckOutBox
+                .setStyle("-fx-text-fill: #34D399; -fx-font-weight: 700; -fx-font-size: 13px; -fx-padding: 3 0;");
+
+        Runnable refreshLivePreview = () -> {
+            BigDecimal entered = parse(amountField.getText());
+            PaymentMethodItem pm = methodBox.getValue();
+            boolean isCash = isCashMethod(pm);
+
+            if (entered.compareTo(BigDecimal.ZERO) <= 0) {
+                liveStatusLbl.setText("⚠️ Vui lòng nhập số tiền lớn hơn 0 ₫.");
+                liveStatusLbl.setStyle("-fx-font-size: 13px; -fx-font-weight: 700; -fx-text-fill: #F87171;");
+            } else if (entered.compareTo(remaining) < 0) {
+                BigDecimal debtAfter = remaining.subtract(entered);
+                liveStatusLbl.setText("ℹ️ Sau giao dịch còn nợ: " + Util.money(debtAfter) + " (Thanh toán một phần)");
+                liveStatusLbl.setStyle("-fx-font-size: 13px; -fx-font-weight: 700; -fx-text-fill: #38BDF8;");
+                if (isStayingBooking)
+                    autoCheckOutBox.setSelected(false);
+            } else if (entered.compareTo(remaining) == 0) {
+                liveStatusLbl.setText("✓ Quyết toán đủ 100% — Hóa đơn sẽ chuyển sang 'Đã thanh toán'.");
+                liveStatusLbl.setStyle("-fx-font-size: 13px; -fx-font-weight: 700; -fx-text-fill: #34D399;");
+                if (isStayingBooking)
+                    autoCheckOutBox.setSelected(true);
+            } else {
+                if (isCash) {
+                    BigDecimal change = entered.subtract(remaining);
+                    liveStatusLbl.setText("💵 Tiền mặt đưa dư — Thối lại khách: " + Util.money(change)
+                            + " (Ghi nhận thu: " + Util.money(remaining) + ")");
+                    liveStatusLbl.setStyle("-fx-font-size: 13px; -fx-font-weight: 700; -fx-text-fill: #FBBF24;");
+                } else {
+                    liveStatusLbl.setText(
+                            "⚠️ Số tiền chuyển khoản/ví vượt quá công nợ còn lại (" + Util.money(remaining) + ")!");
+                    liveStatusLbl.setStyle("-fx-font-size: 13px; -fx-font-weight: 700; -fx-text-fill: #F87171;");
+                }
+                if (isStayingBooking)
+                    autoCheckOutBox.setSelected(true);
+            }
+        };
+
+        Runnable onMethodChanged = () -> {
+            PaymentMethodItem pm = methodBox.getValue();
+            boolean isCash = isCashMethod(pm);
+            transCodeBox.setVisible(!isCash);
+            transCodeBox.setManaged(!isCash);
+            if (isCash)
+                transCodeField.clear();
+
+            updateQrInfoBox(qrInfoContainer, pm);
+            refreshLivePreview.run();
+        };
+
+        methodBox.setOnAction(e -> onMethodChanged.run());
+        amountField.textProperty().addListener((obs, o, n) -> refreshLivePreview.run());
+
+        Util.runAsync(ApiService::paymentMethods, list -> {
+            List<PaymentMethodItem> activeMethods = list.stream()
+                    .filter(m -> m.active == null || Boolean.TRUE.equals(m.active))
+                    .toList();
+            methodBox.getItems().setAll(activeMethods);
+            if (!activeMethods.isEmpty()) {
+                methodBox.setValue(activeMethods.get(0));
+                onMethodChanged.run();
+            }
+        });
+
+        refreshLivePreview.run();
+
+        inputCard.getChildren().addAll(
                 labeledBox("Phương thức thanh toán (*)", methodBox),
-                labeledBox("Số tiền thanh toán (VNĐ) (*)", amountField),
-                labeledBox("Mã giao dịch ngân hàng / POS", transCodeField),
-                labeledBox("Ghi chú thu tiền", noteField)
-        );
+                qrInfoContainer,
+                labeledBox("Số tiền thanh toán (VNĐ) (*)", new VBox(5, amountField, quickRow, liveStatusLbl)),
+                extraFieldsRow,
+                autoCheckOutBox);
 
-        dialog.getDialogPane().setContent(form);
+        form.getChildren().addAll(headerRow, summaryCard, inputCard);
+
+        Util.setScrollableContent(dialog, form, 540);
         dialog.getDialogPane().getButtonTypes().addAll(ButtonType.CANCEL, ButtonType.OK);
 
-        dialog.setResultConverter(bt -> {
-            if (bt == ButtonType.OK) {
-                PaymentMethodItem pm = methodBox.getValue();
-                if (pm == null) {
-                    Util.info("Vui lòng chọn phương thức thanh toán.");
-                    return null;
-                }
-                BigDecimal amt = parse(amountField.getText());
-                if (amt.compareTo(BigDecimal.ZERO) <= 0) {
-                    Util.info("Số tiền thanh toán phải lớn hơn 0.");
-                    return null;
-                }
+        Button okBtn = (Button) dialog.getDialogPane().lookupButton(ButtonType.OK);
+        okBtn.setText("Xác nhận thu tiền");
+        okBtn.getStyleClass().add("btn-gold");
+        Button cancelBtn = (Button) dialog.getDialogPane().lookupButton(ButtonType.CANCEL);
+        if (cancelBtn != null)
+            cancelBtn.setText("Hủy bỏ");
 
-                if (inv.remainingAmount != null && amt.compareTo(inv.remainingAmount) > 0) {
-                    BigDecimal change = amt.subtract(inv.remainingAmount);
-                    Util.info("Số tiền thu (" + Util.money(amt) + " ₫) lớn hơn số nợ còn lại (" + Util.money(inv.remainingAmount)
-                            + " ₫).\nTiền thừa thối lại khách: " + Util.money(change) + " ₫.\nHệ thống sẽ ghi nhận quyết toán: " + Util.money(inv.remainingAmount) + " ₫.");
-                    amt = inv.remainingAmount;
-                }
-
-                String tCode = transCodeField.getText() != null ? transCodeField.getText().trim() : "";
-                String note = noteField.getText() != null ? noteField.getText().trim() : "";
-
-                final BigDecimal finalAmt = amt;
-                Util.runAsync(() -> ApiService.payInvoice(inv.id, pm.id, finalAmt, tCode, note), res -> {
-                    Util.info("Ghi nhận thanh toán " + Util.money(finalAmt) + " ₫ thành công!");
-                    if (onUpdate != null) onUpdate.run();
-                });
+        okBtn.addEventFilter(ActionEvent.ACTION, ev -> {
+            PaymentMethodItem pm = methodBox.getValue();
+            if (pm == null) {
+                Util.error("Vui lòng chọn phương thức thanh toán.");
+                ev.consume();
+                return;
             }
-            return null;
+            BigDecimal amt = parse(amountField.getText());
+            if (amt.compareTo(BigDecimal.ZERO) <= 0) {
+                Util.error("Số tiền thanh toán phải lớn hơn 0.");
+                ev.consume();
+                return;
+            }
+            boolean isCash = isCashMethod(pm);
+            if (!isCash && amt.compareTo(remaining) > 0) {
+                Util.error("Với thanh toán chuyển khoản / ví điện tử, số tiền thu không thể lớn hơn số nợ còn lại ("
+                        + Util.money(remaining) + ").");
+                ev.consume();
+                return;
+            }
+
+            BigDecimal effectiveAmt = amt.min(remaining);
+            String tCode = transCodeField.getText() != null ? transCodeField.getText().trim() : "";
+            String note = noteField.getText() != null ? noteField.getText().trim() : "";
+            boolean autoCo = isStayingBooking && autoCheckOutBox.isSelected();
+
+            if (isCash && amt.compareTo(remaining) > 0) {
+                BigDecimal change = amt.subtract(remaining);
+                String changeNote = "Khách đưa " + Util.money(amt) + ", thối lại " + Util.money(change);
+                note = note.isBlank() ? changeNote : note + " | " + changeNote;
+            }
+
+            final String finalNote = note;
+            Util.runAsync(() -> ApiService.payInvoice(inv.id, pm.id, effectiveAmt, tCode, finalNote, autoCo), res -> {
+                if (onUpdate != null)
+                    onUpdate.run();
+            });
         });
 
         dialog.showAndWait();
     }
 
     // =========================================================================
-    // MODAL 3: TẠO HÓA ĐƠN MỚI
+    // MODAL 3: TẠO HÓA ĐƠN MỚI — BỐ CỤC 2 CỘT GỌN GÀNG CHUẨN DOANH NGHIỆP
     // =========================================================================
     private static void openCreateInvoiceDialog(Runnable onUpdate) {
         Dialog<Void> dialog = new Dialog<>();
-        dialog.setTitle("Lập hóa đơn thanh toán mới");
+        dialog.setTitle("Lập hóa đơn & Quyết toán lưu trú");
         dialog.getDialogPane().getStylesheets().add(
                 InvoicesView.class.getResource("/com/lotusstay/javafx/theme.css").toExternalForm());
         dialog.getDialogPane().setStyle("-fx-background-color: #0A0D14;");
 
-        VBox form = new VBox(12);
-        form.setPadding(new Insets(18));
-        form.setPrefWidth(560);
+        VBox rootForm = new VBox(12);
+        rootForm.setPadding(new Insets(16, 20, 14, 20));
+        rootForm.setPrefWidth(950);
 
-        Label title = new Label("Tạo hóa đơn & Quyết toán lưu trú");
-        title.setStyle("-fx-font-size: 16px; -fx-font-weight: 800; -fx-text-fill: #F59E0B;");
+        // Header Bar gọn đẹp
+        HBox topHeader = new HBox(10);
+        topHeader.setAlignment(Pos.CENTER_LEFT);
+        Label title = new Label("🧾  Lập Hóa Đơn & Quyết Toán Lưu Trú");
+        title.setStyle("-fx-font-size: 18px; -fx-font-weight: 800; -fx-text-fill: #F59E0B;");
         title.setMinSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
-        title.setWrapText(false);
+
+        Label ruleBadge = new Label("Chỉ áp dụng đơn Đang lưu trú / Đã trả phòng chưa xuất HĐ");
+        ruleBadge.setStyle(
+                "-fx-background-color: rgba(56, 189, 248, 0.14); -fx-text-fill: #38BDF8; -fx-border-color: rgba(56, 189, 248, 0.45); -fx-border-radius: 6; -fx-background-radius: 6; -fx-padding: 4 12; -fx-font-size: 12.5px; -fx-font-weight: 700;");
+        topHeader.getChildren().addAll(title, ruleBadge);
+
+        // ── CỘT TRÁI: THÔNG TIN ĐẶT PHÒNG & CHI PHÍ ──────────────────────────
+        VBox leftCol = new VBox(12);
+        leftCol.setPrefWidth(460);
+        HBox.setHgrow(leftCol, Priority.ALWAYS);
+
+        // Card 1: Đơn đặt phòng (Viền Xanh dương Cyan)
+        VBox bookingCard = new VBox(8);
+        bookingCard.setStyle(
+                "-fx-background-color: #111827; -fx-padding: 13 15; -fx-background-radius: 10; -fx-border-color: rgba(56, 189, 248, 0.55); -fx-border-width: 1.2; -fx-border-radius: 10;");
+
+        Label sec1Title = new Label("1. ĐƠN ĐẶT PHÒNG CẦN LẬP HÓA ĐƠN");
+        sec1Title.setStyle(
+                "-fx-font-size: 12.5px; -fx-font-weight: 800; -fx-text-fill: #38BDF8; -fx-letter-spacing: 0.3px;");
 
         ComboBox<Booking> bookingBox = new ComboBox<>();
-        bookingBox.setPromptText("— Chọn đơn đặt phòng để lập hóa đơn —");
+        bookingBox.setPromptText("— Chọn đơn Đang lưu trú / Đã trả phòng —");
         bookingBox.setMaxWidth(Double.MAX_VALUE);
+        bookingBox.setCellFactory(lv -> new ListCell<>() {
+            @Override
+            protected void updateItem(Booking item, boolean empty) {
+                super.updateItem(item, empty);
+                setText(empty || item == null ? null : item.toString());
+            }
+        });
+        bookingBox.setButtonCell(new ListCell<>() {
+            @Override
+            protected void updateItem(Booking item, boolean empty) {
+                super.updateItem(item, empty);
+                setText(empty || item == null ? "— Chọn đơn Đang lưu trú / Đã trả phòng —" : item.toString());
+            }
+        });
+
+        Label bookingEmptyHint = new Label();
+        bookingEmptyHint.setWrapText(true);
+        bookingEmptyHint.setVisible(false);
+        bookingEmptyHint.setManaged(false);
+        bookingEmptyHint.setStyle("-fx-text-fill: #FBBF24; -fx-font-size: 12.5px; -fx-font-weight: 600;");
+
+        Label bookingSummaryCard = new Label("Chọn đơn đặt phòng để tự động tính số đêm, tiền phòng và dịch vụ.");
+        bookingSummaryCard.setWrapText(true);
+        bookingSummaryCard.setMaxWidth(Double.MAX_VALUE);
+        bookingSummaryCard.setStyle(
+                "-fx-background-color: #0B101A; -fx-text-fill: #94A3B8; -fx-padding: 9 12; -fx-background-radius: 6; -fx-border-color: rgba(56, 189, 248, 0.28); -fx-border-radius: 6; -fx-font-size: 13px;");
+
+        bookingCard.getChildren().addAll(sec1Title, bookingBox, bookingEmptyHint, bookingSummaryCard);
+
+        // Card 2: Chi tiết chi phí & Khuyến mãi (Viền Tím Violet)
+        VBox feeCard = new VBox(9);
+        feeCard.setStyle(
+                "-fx-background-color: #111827; -fx-padding: 13 15; -fx-background-radius: 10; -fx-border-color: rgba(139, 92, 246, 0.55); -fx-border-width: 1.2; -fx-border-radius: 10;");
+
+        Label sec2Title = new Label("2. CHI TIẾT CHI PHÍ & KHUYẾN MÃI");
+        sec2Title.setStyle(
+                "-fx-font-size: 12.5px; -fx-font-weight: 800; -fx-text-fill: #A78BFA; -fx-letter-spacing: 0.3px;");
 
         TextField roomFee = new TextField("0");
         TextField serviceFee = new TextField("0");
+        Label serviceDetailHint = new Label("Tổng hợp từ chi tiết DV phòng");
+        serviceDetailHint.setStyle("-fx-font-size: 12px; -fx-text-fill: #94A3B8;");
+
         TextField penaltyFee = new TextField("0");
         DatePicker date = new DatePicker(LocalDate.now());
         date.setDisable(true);
+        date.setMaxWidth(Double.MAX_VALUE);
         date.setStyle("-fx-opacity: 0.9;");
 
         ComboBox<Promotion> promoBox = new ComboBox<>();
-        promoBox.setPromptText("— Chọn mã khuyến mãi (nếu có) —");
+        promoBox.setPromptText("— Không áp dụng khuyến mãi —");
         promoBox.setMaxWidth(Double.MAX_VALUE);
+        promoBox.setCellFactory(lv -> new ListCell<>() {
+            @Override
+            protected void updateItem(Promotion item, boolean empty) {
+                super.updateItem(item, empty);
+                setText(empty || item == null ? null : item.toString());
+            }
+        });
+        promoBox.setButtonCell(new ListCell<>() {
+            @Override
+            protected void updateItem(Promotion item, boolean empty) {
+                super.updateItem(item, empty);
+                setText(empty || item == null ? "— Không áp dụng khuyến mãi —" : item.toString());
+            }
+        });
+
+        Promotion noPromo = new Promotion();
+        noPromo.id = null;
+        noPromo.name = "— Không áp dụng khuyến mãi —";
+
+        feeCard.getChildren().addAll(
+                sec2Title,
+                new HBox(10,
+                        labeledBox("Tiền phòng (VNĐ) (*)", roomFee),
+                        labeledBox("Tiền dịch vụ (VNĐ)", new VBox(2, serviceFee, serviceDetailHint))),
+                new HBox(10,
+                        labeledBox("Phụ thu / Phạt (VNĐ)", penaltyFee),
+                        labeledBox("Ngày lập hóa đơn", date)),
+                labeledBox("Khuyến mãi áp dụng", promoBox));
+        VBox.setVgrow(feeCard, Priority.ALWAYS);
+        leftCol.getChildren().addAll(bookingCard, feeCard);
+
+        // ── CỘT PHẢI: TỔNG KẾT & THANH TOÁN ───────────────────────────────────
+        VBox rightCol = new VBox(12);
+        rightCol.setPrefWidth(450);
+        HBox.setHgrow(rightCol, Priority.ALWAYS);
+
+        // Card 3: Tổng kết hóa đơn (Viền Vàng Gold)
+        VBox folioSummaryBox = new VBox(6);
+        folioSummaryBox.setStyle(
+                "-fx-background-color: #111827; -fx-padding: 13 15; -fx-background-radius: 10; -fx-border-color: rgba(245, 158, 11, 0.72); -fx-border-width: 1.4; -fx-border-radius: 10;");
+
+        Label sec3Title = new Label("3. TỔNG KẾT HÓA ĐƠN");
+        sec3Title.setStyle(
+                "-fx-font-size: 12.5px; -fx-font-weight: 800; -fx-text-fill: #F59E0B; -fx-letter-spacing: 0.3px;");
+
+        Label subtotalValLbl = new Label("0 ₫");
+        Label discountValLbl = new Label("-0 ₫");
+        Label grandTotalValLbl = new Label("0 ₫");
+        folioSummaryBox.getChildren().addAll(
+                sec3Title,
+                summaryLine("Tạm tính (Phòng + DV + Phụ thu):", subtotalValLbl, "#E2E8F0", 14),
+                summaryLine("Giảm giá khuyến mãi:", discountValLbl, "#F87171", 14),
+                new Separator(),
+                summaryLine("TỔNG TIỀN HÓA ĐƠN:", grandTotalValLbl, "#10B981", 17.5));
+
+        // Card 4: Hình thức thu tiền & Trả phòng (Viền Xanh ngọc Emerald)
+        VBox payCard = new VBox(10);
+        payCard.setStyle(
+                "-fx-background-color: #111827; -fx-padding: 13 15; -fx-background-radius: 10; -fx-border-color: rgba(16, 185, 129, 0.55); -fx-border-width: 1.2; -fx-border-radius: 10;");
+        VBox.setVgrow(payCard, Priority.ALWAYS);
+
+        Label sec4Title = new Label("4. THANH TOÁN & TRẢ PHÒNG");
+        sec4Title.setStyle(
+                "-fx-font-size: 12.5px; -fx-font-weight: 800; -fx-text-fill: #34D399; -fx-letter-spacing: 0.3px;");
+
+        RadioButton rbPayFull = new RadioButton("Thu đủ 100%");
+        RadioButton rbPayPartial = new RadioButton("Thu một phần");
+        RadioButton rbPayLater = new RadioButton("Ghi công nợ");
+        ToggleGroup payModeGroup = new ToggleGroup();
+        rbPayFull.setToggleGroup(payModeGroup);
+        rbPayPartial.setToggleGroup(payModeGroup);
+        rbPayLater.setToggleGroup(payModeGroup);
+        rbPayFull.setSelected(true);
+
+        String rbStyle = "-fx-text-fill: #E2E8F0; -fx-font-weight: 700; -fx-font-size: 13.5px;";
+        rbPayFull.setStyle(rbStyle);
+        rbPayPartial.setStyle(rbStyle);
+        rbPayLater.setStyle(rbStyle);
+        rbPayFull.setMinSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
+        rbPayPartial.setMinSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
+        rbPayLater.setMinSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
+
+        HBox payModeRow = new HBox(14, rbPayFull, rbPayPartial, rbPayLater);
+        payModeRow.setAlignment(Pos.CENTER_LEFT);
 
         ComboBox<PaymentMethodItem> methodBox = new ComboBox<>();
-        methodBox.setPromptText("— Chọn phương thức thanh toán ngay —");
+        methodBox.setPromptText("— Chọn phương thức thanh toán —");
         methodBox.setMaxWidth(Double.MAX_VALUE);
+        methodBox.setCellFactory(lv -> new ListCell<>() {
+            @Override
+            protected void updateItem(PaymentMethodItem item, boolean empty) {
+                super.updateItem(item, empty);
+                if (empty || item == null)
+                    setText(null);
+                else
+                    setText(item.name
+                            + (item.bankName != null && !item.bankName.isBlank() ? " (" + item.bankName + ")" : ""));
+            }
+        });
+        methodBox.setButtonCell(new ListCell<>() {
+            @Override
+            protected void updateItem(PaymentMethodItem item, boolean empty) {
+                super.updateItem(item, empty);
+                if (empty || item == null)
+                    setText("— Chọn phương thức thanh toán —");
+                else
+                    setText(item.name
+                            + (item.bankName != null && !item.bankName.isBlank() ? " (" + item.bankName + ")" : ""));
+            }
+        });
 
-        CheckBox autoCheckoutCheck = new CheckBox("Đồng thời thực hiện Trả phòng (chuyển trạng thái phòng sang Đang dọn)");
+        VBox qrInfoContainer = new VBox();
+        qrInfoContainer.setVisible(false);
+        qrInfoContainer.setManaged(false);
+
+        TextField paidAmountField = new TextField("0");
+        paidAmountField.setStyle("-fx-font-size: 15px; -fx-font-weight: 800; -fx-text-fill: #FBBF24;");
+        TextField transCodeField = new TextField();
+        transCodeField.setPromptText("Mã GD ngân hàng / POS...");
+        VBox transCodeBox = labeledBox("Mã giao dịch", transCodeField);
+
+        TextField payNoteField = new TextField();
+        payNoteField.setPromptText("Ghi chú thanh toán (VD: Quyết toán trả phòng...)");
+
+        Label payPreviewLbl = new Label();
+        payPreviewLbl.setWrapText(true);
+        payPreviewLbl.setStyle("-fx-font-size: 13px; -fx-font-weight: 700;");
+
+        VBox paymentDetailsBox = new VBox(8,
+                labeledBox("Phương thức thanh toán (*)", methodBox),
+                qrInfoContainer,
+                new HBox(10, labeledBox("Số tiền thu ngay (VNĐ) (*)", paidAmountField), transCodeBox),
+                labeledBox("Ghi chú thanh toán", payNoteField),
+                payPreviewLbl);
+
+        CheckBox autoCheckoutCheck = new CheckBox("Đồng thời Trả phòng (chuyển phòng sang Đang dọn)");
         autoCheckoutCheck.setSelected(true);
-        autoCheckoutCheck.setStyle("-fx-text-fill: #E2E8F0; -fx-font-weight: 600; -fx-padding: 4 0;");
+        autoCheckoutCheck
+                .setStyle("-fx-text-fill: #34D399; -fx-font-weight: 700; -fx-font-size: 13px; -fx-padding: 4 0 0 0;");
 
-        // Load Bookings (ưu tiên phòng ĐANG_O và DAT_TRUOC)
-        Util.runAsync(ApiService::bookings, list -> {
-            bookingBox.getItems().setAll(list);
+        payCard.getChildren().addAll(sec4Title, payModeRow, paymentDetailsBox, autoCheckoutCheck);
+        rightCol.getChildren().addAll(folioSummaryBox, payCard);
+
+        HBox columnsRow = new HBox(14, leftCol, rightCol);
+        columnsRow.setAlignment(Pos.TOP_LEFT);
+
+        rootForm.getChildren().addAll(topHeader, columnsRow);
+
+        final BigDecimal[] currentTotalHolder = new BigDecimal[] { BigDecimal.ZERO };
+        final BigDecimal[] currentDiscountHolder = new BigDecimal[] { BigDecimal.ZERO };
+        final boolean[] programmaticAmountUpdate = new boolean[] { false };
+
+        Runnable recalcTotals = () -> {
+            BigDecimal r = parse(roomFee.getText()).max(BigDecimal.ZERO);
+            BigDecimal s = parse(serviceFee.getText()).max(BigDecimal.ZERO);
+            BigDecimal p = parse(penaltyFee.getText()).max(BigDecimal.ZERO);
+            BigDecimal sub = r.add(s).add(p);
+
+            BigDecimal disc = BigDecimal.ZERO;
+            Promotion pr = promoBox.getValue();
+            if (pr != null && pr.id != null) {
+                if ("PHAN_TRAM".equalsIgnoreCase(pr.discountType) && pr.discountValue != null) {
+                    disc = r.add(s).multiply(pr.discountValue).divide(BigDecimal.valueOf(100), 0, RoundingMode.HALF_UP);
+                } else if (pr.discountValue != null) {
+                    disc = pr.discountValue;
+                }
+            }
+            disc = disc.min(sub).max(BigDecimal.ZERO);
+            BigDecimal grandTotal = sub.subtract(disc).max(BigDecimal.ZERO);
+
+            currentDiscountHolder[0] = disc;
+            currentTotalHolder[0] = grandTotal;
+
+            subtotalValLbl.setText(Util.money(sub));
+            discountValLbl.setText("-" + Util.money(disc));
+            grandTotalValLbl.setText(Util.money(grandTotal));
+
+            if (rbPayFull.isSelected()) {
+                programmaticAmountUpdate[0] = true;
+                paidAmountField.setText(grandTotal.toPlainString());
+                paidAmountField.setEditable(false);
+                programmaticAmountUpdate[0] = false;
+            } else if (rbPayPartial.isSelected()) {
+                paidAmountField.setEditable(true);
+            }
+
+            if (rbPayLater.isSelected()) {
+                paymentDetailsBox.setVisible(false);
+                paymentDetailsBox.setManaged(false);
+            } else {
+                paymentDetailsBox.setVisible(true);
+                paymentDetailsBox.setManaged(true);
+                BigDecimal enteredPay = parse(paidAmountField.getText());
+                PaymentMethodItem pm = methodBox.getValue();
+                boolean isCash = isCashMethod(pm);
+                transCodeBox.setVisible(!isCash);
+                transCodeBox.setManaged(!isCash);
+
+                if (grandTotal.compareTo(BigDecimal.ZERO) == 0) {
+                    payPreviewLbl.setText("✓ Tổng hóa đơn bằng 0 ₫ — Trạng thái: Đã thanh toán.");
+                    payPreviewLbl.setStyle("-fx-font-size: 13px; -fx-font-weight: 700; -fx-text-fill: #34D399;");
+                } else if (enteredPay.compareTo(BigDecimal.ZERO) <= 0) {
+                    payPreviewLbl.setText("⚠️ Nhập số tiền thu lớn hơn 0 ₫ (hoặc chọn 'Ghi công nợ').");
+                    payPreviewLbl.setStyle("-fx-font-size: 13px; -fx-font-weight: 700; -fx-text-fill: #F87171;");
+                } else if (enteredPay.compareTo(grandTotal) < 0) {
+                    BigDecimal rem = grandTotal.subtract(enteredPay);
+                    payPreviewLbl.setText("ℹ️ Thu trước " + Util.money(enteredPay) + " · Còn nợ: " + Util.money(rem));
+                    payPreviewLbl.setStyle("-fx-font-size: 13px; -fx-font-weight: 700; -fx-text-fill: #38BDF8;");
+                } else if (enteredPay.compareTo(grandTotal) == 0) {
+                    payPreviewLbl.setText("✓ Thu đủ 100% — Trạng thái: Đã thanh toán.");
+                    payPreviewLbl.setStyle("-fx-font-size: 13px; -fx-font-weight: 700; -fx-text-fill: #34D399;");
+                } else {
+                    if (isCash) {
+                        BigDecimal change = enteredPay.subtract(grandTotal);
+                        payPreviewLbl.setText("💵 Tiền mặt đưa dư — Thối lại: " + Util.money(change)
+                                + " (Ghi nhận thu: " + Util.money(grandTotal) + ")");
+                        payPreviewLbl.setStyle("-fx-font-size: 13px; -fx-font-weight: 700; -fx-text-fill: #FBBF24;");
+                    } else {
+                        payPreviewLbl.setText(
+                                "⚠️ Số tiền chuyển khoản vượt quá tổng hóa đơn (" + Util.money(grandTotal) + ")!");
+                        payPreviewLbl.setStyle("-fx-font-size: 13px; -fx-font-weight: 700; -fx-text-fill: #F87171;");
+                    }
+                }
+            }
+        };
+
+        roomFee.textProperty().addListener((obs, o, n) -> recalcTotals.run());
+        serviceFee.textProperty().addListener((obs, o, n) -> recalcTotals.run());
+        penaltyFee.textProperty().addListener((obs, o, n) -> recalcTotals.run());
+        paidAmountField.textProperty().addListener((obs, o, n) -> {
+            if (!programmaticAmountUpdate[0])
+                recalcTotals.run();
+        });
+        promoBox.setOnAction(e -> recalcTotals.run());
+        payModeGroup.selectedToggleProperty().addListener((obs, o, n) -> recalcTotals.run());
+        methodBox.setOnAction(e -> {
+            updateQrInfoBox(qrInfoContainer, methodBox.getValue());
+            recalcTotals.run();
         });
 
-        // Load Promotions
-        Util.runAsync(ApiService::promotions, promoBox.getItems()::setAll);
-
-        // Load Payment Methods
-        Util.runAsync(ApiService::paymentMethods, list -> {
-            methodBox.getItems().setAll(list);
-            if (!list.isEmpty()) methodBox.setValue(list.get(0));
-        });
-
-        // Khi chọn một đơn đặt phòng: tự động tính tiền phòng và tiền dịch vụ
+        // Khi chọn một đơn đặt phòng: tính đúng (số đêm × giá phòng) + tổng dịch vụ
         bookingBox.setOnAction(e -> {
             Booking b = bookingBox.getValue();
             if (b != null) {
-                // Tiền phòng cơ bản
+                long nights = computeStayNights(b.checkIn, b.checkOutPlanned);
                 BigDecimal basePrice = (b.room != null && b.room.roomType != null && b.room.roomType.basePrice != null)
-                        ? b.room.roomType.basePrice : BigDecimal.valueOf(500000);
-                roomFee.setText(basePrice.toPlainString());
+                        ? b.room.roomType.basePrice
+                        : BigDecimal.valueOf(500000);
+                BigDecimal computedRoomFee = basePrice.multiply(BigDecimal.valueOf(nights));
+                roomFee.setText(computedRoomFee.toPlainString());
 
-                // Tính tiền dịch vụ từ chi tiết dịch vụ phòng
+                String custName = (b.customer != null && b.customer.fullName != null) ? b.customer.fullName
+                        : "Khách vãng lai";
+                String custPhone = (b.customer != null && b.customer.phone != null && !b.customer.phone.isBlank())
+                        ? " · " + b.customer.phone
+                        : "";
+                String rName = (b.room != null && b.room.number != null) ? "Phòng " + b.room.number : "—";
+                String rtName = (b.room != null && b.room.roomType != null && b.room.roomType.name != null)
+                        ? " (" + b.room.roomType.name + ")"
+                        : "";
+                bookingSummaryCard.setText(
+                        "👤 " + custName + custPhone + "   |   🏨 " + rName + rtName + "\n"
+                                + "📅 " + formatDateSafe(b.checkIn) + " → " + formatDateSafe(b.checkOutPlanned)
+                                + " (" + nights + " đêm × " + Util.money(basePrice) + ") · " + b.statusLabel());
+                bookingSummaryCard.setStyle(
+                        "-fx-background-color: #0B101A; -fx-text-fill: #E2E8F0; -fx-padding: 9 12; -fx-background-radius: 6; -fx-border-color: #38BDF8; -fx-border-radius: 6; -fx-font-size: 13px;");
+
+                if ("DA_TRA".equalsIgnoreCase(b.status) || "DA_TRA_PHONG".equalsIgnoreCase(b.status)) {
+                    autoCheckoutCheck.setSelected(false);
+                    autoCheckoutCheck.setDisable(true);
+                    autoCheckoutCheck.setText("Đơn đặt phòng này đã ở trạng thái 'Đã trả phòng'");
+                } else {
+                    autoCheckoutCheck.setDisable(false);
+                    autoCheckoutCheck.setSelected(true);
+                    autoCheckoutCheck.setText("Đồng thời Trả phòng (chuyển phòng sang Đang dọn)");
+                }
+
                 if (b.id != null) {
                     Util.runAsync(() -> ApiService.bookingServiceDetailsByBooking(b.id), details -> {
                         BigDecimal svTotal = details.stream()
                                 .map(d -> d.totalPrice != null ? d.totalPrice : BigDecimal.ZERO)
                                 .reduce(BigDecimal.ZERO, BigDecimal::add);
                         serviceFee.setText(svTotal.toPlainString());
+                        serviceDetailHint.setText(details.isEmpty()
+                                ? "Chưa dùng thêm dịch vụ"
+                                : "Tổng hợp từ " + details.size() + " dịch vụ đã dùng");
+                        recalcTotals.run();
                     });
+                } else {
+                    recalcTotals.run();
                 }
             }
         });
 
-        form.getChildren().addAll(
-                title,
-                labeledBox("Đơn đặt phòng (*)", bookingBox),
-                new HBox(12, labeledBox("Tiền phòng (VNĐ)", roomFee), labeledBox("Tiền dịch vụ (VNĐ)", serviceFee)),
-                new HBox(12, labeledBox("Phụ thu / Phạt phát sinh (VNĐ)", penaltyFee), labeledBox("Ngày tạo (Tự động ghi nhận)", date)),
-                labeledBox("Khuyến mãi áp dụng", promoBox),
-                labeledBox("Phương thức thanh toán ngay", methodBox),
-                autoCheckoutCheck
-        );
+        // Chỉ lấy đơn ĐANG_O (Đang lưu trú) và DA_TRA (Đã trả phòng) chưa có hóa đơn
+        // hiệu lực!
+        Util.runAsync(() -> {
+            List<Booking> allBookings = ApiService.bookings();
+            List<Invoice> allInvoices = ApiService.invoices();
+            Set<Long> invoicedBookingIds = new HashSet<>();
+            for (Invoice inv : allInvoices) {
+                if (inv.booking != null && inv.booking.id != null && !"DA_HUY".equalsIgnoreCase(inv.paymentStatus)) {
+                    invoicedBookingIds.add(inv.booking.id);
+                }
+            }
+            return allBookings.stream()
+                    .filter(b -> b.id != null)
+                    .filter(b -> {
+                        String st = b.status != null ? b.status.toUpperCase() : "";
+                        return "DANG_O".equals(st) || "DANG_SU_DUNG".equals(st)
+                                || "DA_TRA".equals(st) || "DA_TRA_PHONG".equals(st);
+                    })
+                    .filter(b -> !invoicedBookingIds.contains(b.id))
+                    .sorted((a, b) -> {
+                        int pa = bookingPriority(a.status);
+                        int pb = bookingPriority(b.status);
+                        if (pa != pb)
+                            return Integer.compare(pa, pb);
+                        return Long.compare(b.id, a.id);
+                    })
+                    .toList();
+        }, eligible -> {
+            bookingBox.getItems().setAll(eligible);
+            if (eligible.isEmpty()) {
+                bookingEmptyHint
+                        .setText("ℹ️ Hiện không có đơn 'Đang lưu trú' hoặc 'Đã trả phòng' nào chưa lập hóa đơn.");
+                bookingEmptyHint.setVisible(true);
+                bookingEmptyHint.setManaged(true);
+            } else {
+                bookingEmptyHint.setVisible(false);
+                bookingEmptyHint.setManaged(false);
+                bookingBox.setValue(eligible.get(0));
+            }
+        });
 
-        dialog.getDialogPane().setContent(form);
+        // Load active promotions only
+        Util.runAsync(ApiService::promotions, list -> {
+            List<Promotion> validPromos = new ArrayList<>();
+            validPromos.add(noPromo);
+            list.stream()
+                    .filter(p -> (p.active == null || Boolean.TRUE.equals(p.active)) && !p.isExpired()
+                            && !p.isUpcoming())
+                    .forEach(validPromos::add);
+            promoBox.getItems().setAll(validPromos);
+            promoBox.setValue(noPromo);
+        });
+
+        // Load active payment methods only
+        Util.runAsync(ApiService::paymentMethods, list -> {
+            List<PaymentMethodItem> activeMethods = list.stream()
+                    .filter(m -> m.active == null || Boolean.TRUE.equals(m.active))
+                    .toList();
+            methodBox.getItems().setAll(activeMethods);
+            if (!activeMethods.isEmpty()) {
+                methodBox.setValue(activeMethods.get(0));
+                updateQrInfoBox(qrInfoContainer, activeMethods.get(0));
+            }
+            recalcTotals.run();
+        });
+
+        Util.setScrollableContent(dialog, rootForm, 580);
         dialog.getDialogPane().getButtonTypes().addAll(ButtonType.CANCEL, ButtonType.OK);
 
-        dialog.setResultConverter(bt -> {
-            if (bt == ButtonType.OK) {
-                Booking b = bookingBox.getValue();
-                if (b == null || b.id == null) {
-                    Util.info("Vui lòng chọn đơn đặt phòng.");
-                    return null;
-                }
+        Button okBtn = (Button) dialog.getDialogPane().lookupButton(ButtonType.OK);
+        okBtn.setText("Lập hóa đơn");
+        okBtn.getStyleClass().add("btn-gold");
+        Button cancelBtn = (Button) dialog.getDialogPane().lookupButton(ButtonType.CANCEL);
+        if (cancelBtn != null)
+            cancelBtn.setText("Hủy bỏ");
 
-                BigDecimal rFee = parse(roomFee.getText());
-                BigDecimal sFee = parse(serviceFee.getText());
-                BigDecimal pFee = parse(penaltyFee.getText());
-                Promotion promo = promoBox.getValue();
-                Long promoId = promo != null ? promo.id : null;
-                String promoCode = promo != null ? promo.code : null;
+        recalcTotals.run();
 
-                PaymentMethodItem pm = methodBox.getValue();
-                Long pmId = pm != null ? pm.id : null;
-
-                String dateStr = date.getValue() != null ? date.getValue().toString() : LocalDate.now().toString();
-                boolean autoCo = autoCheckoutCheck.isSelected();
-
-                Util.runAsync(() -> ApiService.createInvoice(
-                        b.id, rFee, sFee, pFee, null, promoId, promoCode,
-                        pmId, null, null, dateStr, autoCo
-                ), res -> {
-                    
-                    if (onUpdate != null) onUpdate.run();
-                });
+        okBtn.addEventFilter(ActionEvent.ACTION, ev -> {
+            Booking b = bookingBox.getValue();
+            if (b == null || b.id == null) {
+                Util.error("Vui lòng chọn đơn đặt phòng (Đang lưu trú hoặc Đã trả phòng) cần lập hóa đơn.");
+                ev.consume();
+                return;
             }
-            return null;
+
+            BigDecimal rFee = parse(roomFee.getText());
+            BigDecimal sFee = parse(serviceFee.getText());
+            BigDecimal pFee = parse(penaltyFee.getText());
+            if (rFee.compareTo(BigDecimal.ZERO) < 0 || sFee.compareTo(BigDecimal.ZERO) < 0
+                    || pFee.compareTo(BigDecimal.ZERO) < 0) {
+                Util.error("Các khoản tiền không được âm.");
+                ev.consume();
+                return;
+            }
+
+            Promotion promo = promoBox.getValue();
+            Long promoId = (promo != null && promo.id != null) ? promo.id : null;
+            String promoCode = (promo != null && promo.id != null) ? promo.code : null;
+            BigDecimal discountAmt = currentDiscountHolder[0];
+            BigDecimal grandTotal = currentTotalHolder[0];
+
+            Long pmId = null;
+            BigDecimal paidAmt = null;
+            String tCode = null;
+            String note = null;
+
+            if (!rbPayLater.isSelected() && grandTotal.compareTo(BigDecimal.ZERO) > 0) {
+                PaymentMethodItem pm = methodBox.getValue();
+                if (pm == null) {
+                    Util.error("Vui lòng chọn phương thức thanh toán.");
+                    ev.consume();
+                    return;
+                }
+                BigDecimal enteredPay = parse(paidAmountField.getText());
+                if (enteredPay.compareTo(BigDecimal.ZERO) <= 0) {
+                    Util.error("Số tiền thu ngay phải lớn hơn 0 (hoặc chọn 'Ghi công nợ').");
+                    ev.consume();
+                    return;
+                }
+                boolean isCash = isCashMethod(pm);
+                if (!isCash && enteredPay.compareTo(grandTotal) > 0) {
+                    Util.error("Với thanh toán chuyển khoản / ví điện tử, số tiền thu không thể lớn hơn tổng hóa đơn ("
+                            + Util.money(grandTotal) + ").");
+                    ev.consume();
+                    return;
+                }
+                pmId = pm.id;
+                paidAmt = enteredPay.min(grandTotal);
+                tCode = transCodeField.getText() != null ? transCodeField.getText().trim() : null;
+                note = payNoteField.getText() != null ? payNoteField.getText().trim() : "";
+                if (isCash && enteredPay.compareTo(grandTotal) > 0) {
+                    BigDecimal change = enteredPay.subtract(grandTotal);
+                    String changeMsg = "Khách đưa " + Util.money(enteredPay) + ", thối lại " + Util.money(change);
+                    note = note.isBlank() ? changeMsg : note + " | " + changeMsg;
+                }
+            }
+
+            String dateStr = date.getValue() != null ? date.getValue().toString() : LocalDate.now().toString();
+            boolean autoCo = !autoCheckoutCheck.isDisable() && autoCheckoutCheck.isSelected();
+
+            final Long fPmId = pmId;
+            final BigDecimal fPaidAmt = paidAmt;
+            final String fTCode = tCode;
+            final String fNote = note;
+
+            Util.runAsync(() -> ApiService.createInvoice(
+                    b.id, rFee, sFee, pFee, discountAmt, promoId, promoCode,
+                    fPmId, fPaidAmt, fTCode, fNote, dateStr, autoCo), res -> {
+                        if (onUpdate != null)
+                            onUpdate.run();
+                    });
         });
 
         dialog.showAndWait();
+    }
+
+    private static int bookingPriority(String status) {
+        if (status == null)
+            return 3;
+        return switch (status.toUpperCase()) {
+            case "DANG_O", "DANG_SU_DUNG" -> 0;
+            case "DA_TRA", "DA_TRA_PHONG" -> 1;
+            case "DAT_TRUOC", "CHO_XAC_NHAN" -> 2;
+            default -> 3;
+        };
+    }
+
+    private static long computeStayNights(String checkInStr, String checkOutStr) {
+        try {
+            LocalDate in = parseFlexibleDate(checkInStr);
+            LocalDate out = parseFlexibleDate(checkOutStr);
+            if (in != null && out != null) {
+                return Math.max(1L, ChronoUnit.DAYS.between(in, out));
+            }
+        } catch (Exception ignored) {
+        }
+        return 1L;
+    }
+
+    private static LocalDate parseFlexibleDate(String s) {
+        if (s == null || s.isBlank() || "—".equals(s))
+            return null;
+        String clean = s.trim();
+        if (clean.contains(" "))
+            clean = clean.substring(0, clean.indexOf(' '));
+        if (clean.contains("T"))
+            clean = clean.substring(0, clean.indexOf('T'));
+        if (clean.contains("/")) {
+            String[] p = clean.split("/");
+            if (p.length == 3) {
+                return LocalDate.of(Integer.parseInt(p[2]), Integer.parseInt(p[1]), Integer.parseInt(p[0]));
+            }
+        }
+        return LocalDate.parse(clean);
+    }
+
+    private static boolean isCashMethod(PaymentMethodItem pm) {
+        if (pm == null || pm.name == null)
+            return true;
+        String n = pm.name.trim().toLowerCase();
+        return n.contains("tiền mặt") || n.contains("tien mat") || n.equals("cash");
+    }
+
+    private static void updateQrInfoBox(VBox container, PaymentMethodItem pm) {
+        container.getChildren().clear();
+        if (pm == null || isCashMethod(pm)) {
+            container.setVisible(false);
+            container.setManaged(false);
+            return;
+        }
+        boolean hasBank = (pm.bankName != null && !pm.bankName.isBlank())
+                || (pm.accountNumber != null && !pm.accountNumber.isBlank());
+        boolean hasQr = pm.qrImage != null && !pm.qrImage.isBlank();
+        if (!hasBank && !hasQr) {
+            container.setVisible(false);
+            container.setManaged(false);
+            return;
+        }
+
+        HBox row = new HBox(12);
+        row.setAlignment(Pos.CENTER_LEFT);
+        row.setStyle(
+                "-fx-background-color: #0F172A; -fx-padding: 10 12; -fx-background-radius: 8; -fx-border-color: rgba(56, 189, 248, 0.35); -fx-border-radius: 8;");
+
+        if (hasQr) {
+            try {
+                String fullUrl = pm.qrImage.trim();
+                if (!fullUrl.startsWith("http://") && !fullUrl.startsWith("https://")) {
+                    if (fullUrl.startsWith("/"))
+                        fullUrl = ApiClient.BASE_URL + fullUrl;
+                    else {
+                        File f = new File(fullUrl);
+                        fullUrl = f.exists() ? f.toURI().toString() : ApiClient.BASE_URL + "/" + fullUrl;
+                    }
+                }
+                Image img = new Image(fullUrl, 120, 120, true, true, true);
+                ImageView iv = new ImageView(img);
+                iv.setFitWidth(76);
+                iv.setFitHeight(76);
+                iv.setPreserveRatio(true);
+
+                StackPane qrFrame = new StackPane(iv);
+                qrFrame.setStyle("-fx-background-color: #FFFFFF; -fx-padding: 4; -fx-background-radius: 6;");
+                qrFrame.setMinSize(84, 84);
+                qrFrame.setMaxSize(84, 84);
+                img.errorProperty().addListener((obs, oldVal, isError) -> {
+                    if (Boolean.TRUE.equals(isError)) {
+                        Platform.runLater(() -> {
+                            qrFrame.setStyle(
+                                    "-fx-background-color: #1E293B; -fx-border-color: #334155; -fx-border-radius: 6; -fx-background-radius: 6;");
+                            Label errLbl = new Label("QR");
+                            errLbl.setStyle("-fx-text-fill: #94A3B8; -fx-font-size: 12px; -fx-font-weight: 800;");
+                            qrFrame.getChildren().setAll(errLbl);
+                        });
+                    }
+                });
+                row.getChildren().add(qrFrame);
+            } catch (Exception ignored) {
+            }
+        }
+
+        VBox details = new VBox(3);
+        Label bankLbl = new Label((pm.bankName != null && !pm.bankName.isBlank() ? pm.bankName : pm.name));
+        bankLbl.setStyle("-fx-font-size: 14px; -fx-font-weight: 800; -fx-text-fill: #38BDF8;");
+        details.getChildren().add(bankLbl);
+
+        if (pm.accountNumber != null && !pm.accountNumber.isBlank()) {
+            Label stkLbl = new Label("STK: " + pm.accountNumber);
+            stkLbl.setStyle("-fx-font-size: 14px; -fx-font-weight: 800; -fx-text-fill: #F59E0B;");
+            details.getChildren().add(stkLbl);
+        }
+        if (pm.accountHolderName != null && !pm.accountHolderName.isBlank()) {
+            Label holderLbl = new Label("Chủ TK: " + pm.accountHolderName);
+            holderLbl.setStyle("-fx-font-size: 13px; -fx-font-weight: 600; -fx-text-fill: #E2E8F0;");
+            details.getChildren().add(holderLbl);
+        }
+        if (pm.note != null && !pm.note.isBlank()) {
+            Label noteLbl = new Label(pm.note);
+            noteLbl.setWrapText(true);
+            noteLbl.setStyle("-fx-font-size: 12.5px; -fx-text-fill: #94A3B8;");
+            details.getChildren().add(noteLbl);
+        }
+
+        HBox.setHgrow(details, Priority.ALWAYS);
+        row.getChildren().add(details);
+        container.getChildren().add(row);
+        container.setVisible(true);
+        container.setManaged(true);
+    }
+
+    private static VBox metricMiniBox(String title, String val, String colorHex, String borderColorHex) {
+        VBox b = new VBox(3);
+        String border = (borderColorHex != null && !borderColorHex.isBlank()) ? borderColorHex : "#1E293B";
+        b.setStyle("-fx-background-color: #0B101A; -fx-padding: 9 11; -fx-background-radius: 7; -fx-border-color: "
+                + border + "; -fx-border-width: 1.2; -fx-border-radius: 7;");
+        HBox.setHgrow(b, Priority.ALWAYS);
+        Label l = new Label(title);
+        l.setStyle("-fx-font-size: 11.5px; -fx-font-weight: 700; -fx-text-fill: #94A3B8;");
+        Label v = new Label(val);
+        v.setStyle("-fx-font-size: 15px; -fx-font-weight: 800; -fx-text-fill: " + colorHex + ";");
+        b.getChildren().addAll(l, v);
+        return b;
+    }
+
+    private static HBox summaryLine(String label, Label valueLabel, String colorHex, double fontSize) {
+        HBox row = new HBox(8);
+        row.setAlignment(Pos.CENTER_LEFT);
+        Label l = new Label(label);
+        l.setStyle(
+                "-fx-font-size: " + Math.max(13.0, fontSize - 1) + "px; -fx-font-weight: 700; -fx-text-fill: #CBD5E1;");
+        Region sp = new Region();
+        HBox.setHgrow(sp, Priority.ALWAYS);
+        valueLabel
+                .setStyle("-fx-font-size: " + fontSize + "px; -fx-font-weight: 800; -fx-text-fill: " + colorHex + ";");
+        row.getChildren().addAll(l, sp, valueLabel);
+        return row;
     }
 
     // =========================================================================
@@ -963,10 +1790,13 @@ public class InvoicesView {
             try (PrintWriter writer = new PrintWriter(file, StandardCharsets.UTF_8)) {
                 // BOM UTF-8 for Excel
                 writer.write('\ufeff');
-                writer.println("ID đặt phòng,Khách hàng,Số điện thoại,Số phòng,Tiền phòng,Tiền dịch vụ,Phụ thu,Giảm giá,Tổng cộng,Đã thu,Còn lại,Trạng thái,Nhân viên,Ngày tạo,Ngày sửa");
+                writer.println(
+                        "STT đặt phòng,Khách hàng,Số điện thoại,Số phòng,Tiền phòng,Tiền dịch vụ,Phụ thu,Giảm giá,Tổng cộng,Đã thu,Còn lại,Trạng thái,Nhân viên,Ngày tạo,Ngày sửa");
                 for (Invoice inv : list) {
                     String bCode = inv.booking != null && inv.booking.id != null ? String.valueOf(inv.booking.id) : "";
-                    String cName = inv.customer != null && inv.customer.fullName != null ? escapeCsv(inv.customer.fullName) : "Khách vãng lai";
+                    String cName = inv.customer != null && inv.customer.fullName != null
+                            ? escapeCsv(inv.customer.fullName)
+                            : "Khách vãng lai";
                     String cPhone = inv.customer != null && inv.customer.phone != null ? inv.customer.phone : "";
                     String room = inv.room != null && inv.room.number != null ? "P" + inv.room.number : "";
                     String rFee = inv.roomFee != null ? inv.roomFee.toPlainString() : "0";
@@ -977,12 +1807,15 @@ public class InvoicesView {
                     String paid = inv.paidAmount != null ? inv.paidAmount.toPlainString() : "0";
                     String rem = inv.remainingAmount != null ? inv.remainingAmount.toPlainString() : "0";
                     String status = inv.paymentStatusLabel();
-                    String staffName = inv.staffName != null && !inv.staffName.isBlank() ? escapeCsv(inv.staffName) : "";
-                    String created = formatDateTime(inv.createdAt != null && !inv.createdAt.isBlank() ? inv.createdAt : inv.issuedDate);
+                    String staffName = inv.staffName != null && !inv.staffName.isBlank() ? escapeCsv(inv.staffName)
+                            : "";
+                    String created = formatDateTime(
+                            inv.createdAt != null && !inv.createdAt.isBlank() ? inv.createdAt : inv.issuedDate);
                     String modified = formatDateTime(inv.modifiedAt);
 
                     writer.println(String.join(",",
-                            bCode, cName, cPhone, room, rFee, sFee, penFee, discFee, total, paid, rem, status, staffName, created, modified));
+                            bCode, cName, cPhone, room, rFee, sFee, penFee, discFee, total, paid, rem, status,
+                            staffName, created, modified));
                 }
                 Util.info("Xuất file CSV thành công tại: " + file.getAbsolutePath());
             } catch (Exception ex) {
@@ -992,7 +1825,8 @@ public class InvoicesView {
     }
 
     private static String escapeCsv(String val) {
-        if (val == null) return "";
+        if (val == null)
+            return "";
         if (val.contains(",") || val.contains("\"") || val.contains("\n")) {
             return "\"" + val.replace("\"", "\"\"") + "\"";
         }
@@ -1024,7 +1858,8 @@ public class InvoicesView {
 
         Label v = new Label(value);
         if (highlight) {
-            v.setStyle("-fx-font-size: 13.5px; -fx-font-weight: 800; -fx-text-fill: " + valColor + "; -fx-background-color: rgba(252, 211, 77, 0.12); -fx-padding: 3 10; -fx-background-radius: 6; -fx-border-color: rgba(252, 211, 77, 0.35); -fx-border-radius: 6;");
+            v.setStyle("-fx-font-size: 13.5px; -fx-font-weight: 800; -fx-text-fill: " + valColor
+                    + "; -fx-background-color: rgba(252, 211, 77, 0.12); -fx-padding: 3 10; -fx-background-radius: 6; -fx-border-color: rgba(252, 211, 77, 0.35); -fx-border-radius: 6;");
         } else {
             v.setStyle("-fx-font-size: 13px; -fx-font-weight: 700; -fx-text-fill: " + valColor + ";");
         }
@@ -1036,13 +1871,16 @@ public class InvoicesView {
     }
 
     private static String formatDateSafe(String isoOrSlash) {
-        if (isoOrSlash == null || isoOrSlash.isBlank() || "—".equals(isoOrSlash)) return "—";
+        if (isoOrSlash == null || isoOrSlash.isBlank() || "—".equals(isoOrSlash))
+            return "—";
         try {
             if (isoOrSlash.contains("-")) {
                 String[] p = isoOrSlash.trim().split("T")[0].split("-");
-                if (p.length == 3) return p[2] + "/" + p[1] + "/" + p[0];
+                if (p.length == 3)
+                    return p[2] + "/" + p[1] + "/" + p[0];
             }
-        } catch (Exception ignored) {}
+        } catch (Exception ignored) {
+        }
         return isoOrSlash;
     }
 
@@ -1098,16 +1936,18 @@ public class InvoicesView {
     private static VBox labeledBox(String label, Node field) {
         Label l = new Label(label);
         l.getStyleClass().add("form-label");
-        l.setStyle("-fx-font-size: 12px; -fx-font-weight: 700; -fx-text-fill: #E2E8F0; -fx-padding: 0 0 3 0;");
+        l.setStyle(
+                "-fx-font-family: 'Segoe UI', 'Inter', sans-serif; -fx-font-size: 13.5px; -fx-font-weight: 700; -fx-text-fill: #E2E8F0; -fx-padding: 0 0 2 0;");
         l.setMinSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
         l.setWrapText(false);
-        VBox box = new VBox(4, l, field);
+        VBox box = new VBox(5, l, field);
         HBox.setHgrow(box, Priority.ALWAYS);
         return box;
     }
 
     private static String formatDateTime(String raw) {
-        if (raw == null || raw.isBlank() || "—".equals(raw)) return "—";
+        if (raw == null || raw.isBlank() || "—".equals(raw))
+            return "—";
         try {
             int dot = raw.indexOf('.');
             String clean = dot > 0 ? raw.substring(0, dot) : raw;
@@ -1117,7 +1957,8 @@ public class InvoicesView {
             try {
                 LocalDate ld = LocalDate.parse(raw);
                 return ld.format(DateTimeFormatter.ofPattern("dd/MM/yyyy"));
-            } catch (Exception ignored) {}
+            } catch (Exception ignored) {
+            }
         }
         return raw;
     }

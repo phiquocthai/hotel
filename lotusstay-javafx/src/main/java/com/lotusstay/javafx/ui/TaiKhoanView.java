@@ -61,7 +61,8 @@ public class TaiKhoanView {
         TableColumn<Staff, String> userCol = new TableColumn<>("TÊN ĐĂNG NHẬP");
         userCol.setCellValueFactory(d -> new SimpleStringProperty(
                 d.getValue().username != null ? "@" + d.getValue().username : "—"));
-        userCol.prefWidthProperty().bind(table.widthProperty().multiply(0.16));
+        userCol.setMinWidth(145);
+        userCol.prefWidthProperty().bind(table.widthProperty().multiply(0.15));
         userCol.setCellFactory(col -> new TableCell<>() {
             @Override
             protected void updateItem(String item, boolean empty) {
@@ -79,7 +80,8 @@ public class TaiKhoanView {
         TableColumn<Staff, String> nameCol = new TableColumn<>("HỌ VÀ TÊN");
         nameCol.setCellValueFactory(d -> new SimpleStringProperty(
                 d.getValue().fullName != null ? d.getValue().fullName : "—"));
-        nameCol.prefWidthProperty().bind(table.widthProperty().multiply(0.20));
+        nameCol.setMinWidth(170);
+        nameCol.prefWidthProperty().bind(table.widthProperty().multiply(0.19));
         nameCol.setCellFactory(col -> new TableCell<>() {
             @Override
             protected void updateItem(String item, boolean empty) {
@@ -97,7 +99,8 @@ public class TaiKhoanView {
         TableColumn<Staff, String> emailCol = new TableColumn<>("EMAIL");
         emailCol.setCellValueFactory(d -> new SimpleStringProperty(
                 d.getValue().email != null ? d.getValue().email : "—"));
-        emailCol.prefWidthProperty().bind(table.widthProperty().multiply(0.20));
+        emailCol.setMinWidth(190);
+        emailCol.prefWidthProperty().bind(table.widthProperty().multiply(0.21));
         emailCol.setCellFactory(col -> new TableCell<>() {
             @Override
             protected void updateItem(String item, boolean empty) {
@@ -115,7 +118,8 @@ public class TaiKhoanView {
         TableColumn<Staff, String> phoneCol = new TableColumn<>("SĐT");
         phoneCol.setCellValueFactory(d -> new SimpleStringProperty(
                 d.getValue().phone != null ? d.getValue().phone : "—"));
-        phoneCol.prefWidthProperty().bind(table.widthProperty().multiply(0.13));
+        phoneCol.setMinWidth(120);
+        phoneCol.prefWidthProperty().bind(table.widthProperty().multiply(0.12));
         phoneCol.setCellFactory(col -> new TableCell<>() {
             @Override
             protected void updateItem(String item, boolean empty) {
@@ -133,7 +137,8 @@ public class TaiKhoanView {
         // Cột Vai trò
         TableColumn<Staff, String> roleCol = new TableColumn<>("VAI TRÒ");
         roleCol.setCellValueFactory(d -> new SimpleStringProperty(d.getValue().role));
-        roleCol.prefWidthProperty().bind(table.widthProperty().multiply(0.11));
+        roleCol.setMinWidth(115);
+        roleCol.prefWidthProperty().bind(table.widthProperty().multiply(0.10));
         roleCol.setCellFactory(col -> new TableCell<>() {
             @Override
             protected void updateItem(String item, boolean empty) {
@@ -153,7 +158,8 @@ public class TaiKhoanView {
         // Cột Trạng thái
         TableColumn<Staff, String> statusCol = new TableColumn<>("TRẠNG THÁI");
         statusCol.setCellValueFactory(d -> new SimpleStringProperty(d.getValue().status));
-        statusCol.prefWidthProperty().bind(table.widthProperty().multiply(0.11));
+        statusCol.setMinWidth(145);
+        statusCol.prefWidthProperty().bind(table.widthProperty().multiply(0.13));
         statusCol.setCellFactory(col -> new TableCell<>() {
             @Override
             protected void updateItem(String item, boolean empty) {
@@ -171,7 +177,7 @@ public class TaiKhoanView {
         });
 
         TableColumn<Staff, Void> actionCol = new TableColumn<>("THAO TÁC");
-        actionCol.setMinWidth(110);
+        actionCol.setMinWidth(115);
         actionCol.prefWidthProperty().bind(table.widthProperty().multiply(0.10));
 
         table.getColumns().addAll(userCol, nameCol, emailCol, phoneCol, roleCol, statusCol, actionCol);

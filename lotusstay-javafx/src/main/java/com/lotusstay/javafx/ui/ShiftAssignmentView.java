@@ -124,8 +124,8 @@ public class ShiftAssignmentView {
         HBox.setHgrow(toolSpacer, Priority.ALWAYS);
 
         ComboBox<String> sortOrder = new ComboBox<>();
-        sortOrder.getItems().addAll("ID tăng dần", "ID giảm dần");
-        sortOrder.setValue("ID tăng dần");
+        sortOrder.getItems().addAll("STT tăng dần", "STT giảm dần");
+        sortOrder.setValue("STT tăng dần");
 
         HBox toolbar = new HBox(10, staffSearchField, shiftFilterCombo, dateFilter, searchBtn, refreshBtn, toolSpacer);
         toolbar.setAlignment(Pos.CENTER_LEFT);
@@ -139,9 +139,9 @@ public class ShiftAssignmentView {
         table.setPlaceholder(new Label("Chưa có dữ liệu phân ca nào."));
 
         TableColumn<ShiftAssignment, String> idCol = new TableColumn<>();
-        idCol.setMinWidth(70);
-        idCol.setPrefWidth(80);
-        Label idHeader = new Label("ID ▲");
+        idCol.setMinWidth(82);
+        idCol.setPrefWidth(88);
+        Label idHeader = new Label("STT ▲");
         idHeader.setStyle("-fx-font-weight: 800; -fx-cursor: hand; -fx-text-fill: #FFFFFF; -fx-font-size: 13px;");
         idCol.setGraphic(idHeader);
         idCol.setSortable(false);
@@ -150,14 +150,14 @@ public class ShiftAssignmentView {
         idCol.setStyle("-fx-font-weight: 800; -fx-alignment: CENTER_LEFT;");
 
         idHeader.setOnMouseClicked(e -> {
-            if ("ID tăng dần".equals(sortOrder.getValue())) {
-                sortOrder.setValue("ID giảm dần");
+            if ("STT tăng dần".equals(sortOrder.getValue())) {
+                sortOrder.setValue("STT giảm dần");
             } else {
-                sortOrder.setValue("ID tăng dần");
+                sortOrder.setValue("STT tăng dần");
             }
         });
         sortOrder.valueProperty().addListener((obs, oldV, newV) -> {
-            idHeader.setText("ID " + ("ID giảm dần".equals(newV) ? "▼" : "▲"));
+            idHeader.setText("STT " + ("STT giảm dần".equals(newV) ? "▼" : "▲"));
             if (reloadPageRef[0] != null) reloadPageRef[0].run();
         });
         idCol.setCellFactory(col -> new TableCell<>() {
@@ -196,8 +196,8 @@ public class ShiftAssignmentView {
         });
 
         TableColumn<ShiftAssignment, String> shiftCol = new TableColumn<>("Ca làm việc");
-        shiftCol.setMinWidth(130);
-        shiftCol.setPrefWidth(140);
+        shiftCol.setMinWidth(145);
+        shiftCol.setPrefWidth(160);
         shiftCol.setCellValueFactory(d -> new SimpleStringProperty(
                 d.getValue().workShift != null ? d.getValue().workShift.shiftName : "—"));
         shiftCol.setStyle("-fx-font-weight: 700; -fx-alignment: CENTER_LEFT;");
@@ -216,8 +216,8 @@ public class ShiftAssignmentView {
         });
 
         TableColumn<ShiftAssignment, String> startTimeCol = new TableColumn<>("Giờ bắt đầu");
-        startTimeCol.setMinWidth(120);
-        startTimeCol.setPrefWidth(130);
+        startTimeCol.setMinWidth(135);
+        startTimeCol.setPrefWidth(145);
         startTimeCol.setCellValueFactory(d -> new SimpleStringProperty(
                 d.getValue().workShift != null && d.getValue().workShift.startTime != null && !d.getValue().workShift.startTime.isBlank()
                         ? d.getValue().workShift.startTime : "—"));
@@ -237,8 +237,8 @@ public class ShiftAssignmentView {
         });
 
         TableColumn<ShiftAssignment, String> endTimeCol = new TableColumn<>("Giờ kết thúc");
-        endTimeCol.setMinWidth(120);
-        endTimeCol.setPrefWidth(130);
+        endTimeCol.setMinWidth(140);
+        endTimeCol.setPrefWidth(150);
         endTimeCol.setCellValueFactory(d -> new SimpleStringProperty(
                 d.getValue().workShift != null && d.getValue().workShift.endTime != null && !d.getValue().workShift.endTime.isBlank()
                         ? d.getValue().workShift.endTime : "—"));
@@ -258,8 +258,8 @@ public class ShiftAssignmentView {
         });
 
         TableColumn<ShiftAssignment, String> dateCol = new TableColumn<>("Ngày làm việc");
-        dateCol.setMinWidth(140);
-        dateCol.setPrefWidth(150);
+        dateCol.setMinWidth(150);
+        dateCol.setPrefWidth(160);
         dateCol.setCellValueFactory(d -> new SimpleStringProperty(d.getValue().workDate));
         dateCol.setStyle("-fx-alignment: CENTER_LEFT;");
         dateCol.setCellFactory(col -> new TableCell<>() {
@@ -324,7 +324,7 @@ public class ShiftAssignmentView {
             LocalDate selDate = dateFilter.getValue();
             String dateQuery = selDate != null ? DATE_FMT.format(selDate) : null;
 
-            String sDir = "ID giảm dần".equals(sortOrder.getValue()) ? "desc" : "asc";
+            String sDir = "STT giảm dần".equals(sortOrder.getValue()) ? "desc" : "asc";
             Util.runAsync(() -> ApiService.shiftAssignmentPage(currentPage[0], currentPageSize[0], staffQuery, shiftId, dateQuery, sDir),
                     (PageResponse<ShiftAssignment> page) -> {
                         data.setAll(page.getContent() != null ? page.getContent() : List.of());

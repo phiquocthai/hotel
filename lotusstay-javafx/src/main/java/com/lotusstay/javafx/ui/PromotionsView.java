@@ -51,9 +51,9 @@ public class PromotionsView {
 
         // Toolbar
         TextField search = new TextField();
-        search.setPromptText("🔍 Tìm theo ID, mã voucher, tên chương trình...");
-        search.setPrefWidth(310);
-        search.setMinWidth(250);
+        search.setPromptText("🔍 Tìm STT, mã voucher, tên chương trình...");
+        search.setPrefWidth(375);
+        search.setMinWidth(295);
         search.setPrefHeight(38);
 
         ComboBox<String> typeFilter = new ComboBox<>();
@@ -90,8 +90,8 @@ public class PromotionsView {
         HBox.setHgrow(spacer, Priority.ALWAYS);
 
         ComboBox<String> sortOrder = new ComboBox<>();
-        sortOrder.getItems().addAll("ID tăng dần", "ID giảm dần");
-        sortOrder.setValue("ID tăng dần");
+        sortOrder.getItems().addAll("STT tăng dần", "STT giảm dần");
+        sortOrder.setValue("STT tăng dần");
 
         HBox toolbar = new HBox(8, search, typeFilter, statusFilter, searchBtn, refreshBtn, spacer, addBtn);
         toolbar.setAlignment(Pos.CENTER_LEFT);
@@ -137,7 +137,7 @@ public class PromotionsView {
             final Boolean fActive = active;
             final String fStatus = statusParam;
 
-            String sDir = "ID giảm dần".equals(sortOrder.getValue()) ? "desc" : "asc";
+            String sDir = "STT giảm dần".equals(sortOrder.getValue()) ? "desc" : "asc";
             Util.runAsync(() -> ApiService.promotionsPage(currentPage[0], currentPageSize[0], q, fDiscType, fActive, fStatus, sDir), page -> {
                 pagedData.setAll(page.getContent() != null ? page.getContent() : List.of());
                 table.scrollTo(0);
@@ -172,9 +172,9 @@ public class PromotionsView {
         });
 
         TableColumn<Promotion, String> idCol = new TableColumn<>();
-        idCol.setMinWidth(70);
-        idCol.setPrefWidth(80);
-        Label idHeader = new Label("ID ▲");
+        idCol.setMinWidth(82);
+        idCol.setPrefWidth(88);
+        Label idHeader = new Label("STT ▲");
         idHeader.setStyle("-fx-font-weight: 800; -fx-cursor: hand; -fx-text-fill: #FFFFFF; -fx-font-size: 13px;");
         idCol.setGraphic(idHeader);
         idCol.setSortable(false);
@@ -182,14 +182,14 @@ public class PromotionsView {
         idCol.setStyle("-fx-font-weight: 800; -fx-alignment: CENTER_LEFT; -fx-font-size: 13.5px; -fx-text-fill: #FFFFFF;");
 
         idHeader.setOnMouseClicked(e -> {
-            if ("ID tăng dần".equals(sortOrder.getValue())) {
-                sortOrder.setValue("ID giảm dần");
+            if ("STT tăng dần".equals(sortOrder.getValue())) {
+                sortOrder.setValue("STT giảm dần");
             } else {
-                sortOrder.setValue("ID tăng dần");
+                sortOrder.setValue("STT tăng dần");
             }
         });
         sortOrder.valueProperty().addListener((obs, oldV, newV) -> {
-            idHeader.setText("ID " + ("ID giảm dần".equals(newV) ? "▼" : "▲"));
+            idHeader.setText("STT " + ("STT giảm dần".equals(newV) ? "▼" : "▲"));
             if (reloadPageRef[0] != null) reloadPageRef[0].run();
         });
 
@@ -212,28 +212,28 @@ public class PromotionsView {
         typeCol.setStyle("-fx-font-weight: 600; -fx-text-fill: #CBD5E1;");
 
         TableColumn<Promotion, String> valCol = new TableColumn<>("Mức giảm");
-        valCol.setMinWidth(120);
-        valCol.setPrefWidth(130);
+        valCol.setMinWidth(130);
+        valCol.setPrefWidth(140);
         valCol.setCellValueFactory(d -> new SimpleStringProperty(d.getValue().discountValueDisplay()));
         valCol.setStyle("-fx-font-weight: 800; -fx-text-fill: #10B981; -fx-font-size: 13.5px;");
 
         TableColumn<Promotion, String> startCol = new TableColumn<>("Ngày bắt đầu");
-        startCol.setMinWidth(115);
-        startCol.setPrefWidth(125);
+        startCol.setMinWidth(140);
+        startCol.setPrefWidth(150);
         startCol.setCellValueFactory(d -> new SimpleStringProperty(
                 d.getValue().startDate != null ? d.getValue().startDate.format(DATE_FMT) : "—"));
         startCol.setStyle("-fx-font-size: 13.5px;");
 
         TableColumn<Promotion, String> endCol = new TableColumn<>("Ngày kết thúc");
-        endCol.setMinWidth(115);
-        endCol.setPrefWidth(125);
+        endCol.setMinWidth(145);
+        endCol.setPrefWidth(155);
         endCol.setCellValueFactory(d -> new SimpleStringProperty(
                 d.getValue().endDate != null ? d.getValue().endDate.format(DATE_FMT) : "—"));
         endCol.setStyle("-fx-font-size: 13.5px;");
 
         TableColumn<Promotion, String> statusCol = new TableColumn<>("Trạng thái");
-        statusCol.setMinWidth(135);
-        statusCol.setPrefWidth(145);
+        statusCol.setMinWidth(145);
+        statusCol.setPrefWidth(155);
         statusCol.setCellValueFactory(d -> new SimpleStringProperty(d.getValue().statusDisplay()));
         statusCol.setCellFactory(col -> new TableCell<>() {
             @Override

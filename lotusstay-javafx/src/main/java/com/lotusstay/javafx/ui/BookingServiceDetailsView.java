@@ -64,7 +64,7 @@ public class BookingServiceDetailsView {
         // ── Toolbar: Filter & Search ───────────────────────────────────────────
         TextField searchField = new TextField();
         searchField.setPromptText("Từ khóa (phòng, khách, DV)...");
-        searchField.setPrefWidth(210);
+        searchField.setPrefWidth(240);
 
         ComboBox<RoomOption> roomFilter = new ComboBox<>();
         roomFilter.setPromptText("Tất cả phòng");
@@ -100,15 +100,15 @@ public class BookingServiceDetailsView {
         refreshBtn.setGraphicTextGap(6);
 
         ComboBox<String> sortOrder = new ComboBox<>();
-        sortOrder.getItems().addAll("ID giảm dần", "ID tăng dần");
-        sortOrder.setValue("ID giảm dần");
+        sortOrder.getItems().addAll("STT giảm dần", "STT tăng dần");
+        sortOrder.setValue("STT giảm dần");
 
         HBox toolbar = new HBox(8, searchField, roomFilter, serviceFilter, bookingFilter, minPriceField, rangeDash, maxPriceField, searchBtn, refreshBtn);
         toolbar.setAlignment(Pos.CENTER_LEFT);
 
         // ── Table ─────────────────────────────────────────────────────────────
         TableView<BookingServiceDetail> table = new TableView<>();
-        table.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY);
+        table.setColumnResizePolicy(TableView.UNCONSTRAINED_RESIZE_POLICY);
         table.setPlaceholder(new Label("Chưa có bản ghi dịch vụ phòng nào"));
         VBox.setVgrow(table, Priority.ALWAYS);
 
@@ -187,7 +187,7 @@ public class BookingServiceDetailsView {
             final BigDecimal fMin = minVal;
             final BigDecimal fMax = maxVal;
 
-            String sDir = "ID tăng dần".equals(sortOrder.getValue()) ? "asc" : "desc";
+            String sDir = "STT tăng dần".equals(sortOrder.getValue()) ? "asc" : "desc";
             Util.runAsync(() -> ApiService.bookingServiceDetailsPage(
                     currentPage, pageSize, q, selBookingId, selRoomId, selServiceId, fMin, fMax, sDir), page -> {
                 masterData.setAll(page.getContent() != null ? page.getContent() : List.of());
@@ -237,9 +237,9 @@ public class BookingServiceDetailsView {
 
         // ── Columns Definition ────────────────────────────────────────────────
         TableColumn<BookingServiceDetail, String> idCol = new TableColumn<>();
-        idCol.setMinWidth(60);
-        idCol.setMaxWidth(80);
-        Label idHeader = new Label("ID ▼");
+        idCol.setMinWidth(80);
+        idCol.setMaxWidth(98);
+        Label idHeader = new Label("STT ▼");
         idHeader.setStyle("-fx-alignment: CENTER-LEFT; -fx-font-family: 'Montserrat', sans-serif; -fx-font-weight: 700; -fx-cursor: hand; -fx-text-fill: #94A3B8;");
         idCol.setGraphic(idHeader);
         idCol.setSortable(false);
@@ -248,69 +248,71 @@ public class BookingServiceDetailsView {
         idCol.setStyle("-fx-alignment: CENTER-LEFT; -fx-font-family: 'Montserrat', sans-serif; -fx-font-weight: 700; -fx-text-fill: #94A3B8;");
 
         idHeader.setOnMouseClicked(e -> {
-            if ("ID giảm dần".equals(sortOrder.getValue())) {
-                sortOrder.setValue("ID tăng dần");
+            if ("STT giảm dần".equals(sortOrder.getValue())) {
+                sortOrder.setValue("STT tăng dần");
             } else {
-                sortOrder.setValue("ID giảm dần");
+                sortOrder.setValue("STT giảm dần");
             }
         });
         sortOrder.valueProperty().addListener((obs, oldV, newV) -> {
-            idHeader.setText("ID " + ("ID giảm dần".equals(newV) ? "▼" : "▲"));
+            idHeader.setText("STT " + ("STT giảm dần".equals(newV) ? "▼" : "▲"));
             doSearch.run();
         });
 
         TableColumn<BookingServiceDetail, String> timeCol = new TableColumn<>("THỜI GIAN SỬ DỤNG");
-        timeCol.setMinWidth(140);
-        timeCol.setPrefWidth(150);
+        timeCol.setMinWidth(175);
+        timeCol.setPrefWidth(185);
         timeCol.setCellValueFactory(d -> new SimpleStringProperty(
                 d.getValue().usedAt != null && !d.getValue().usedAt.isBlank() ? d.getValue().usedAt : "—"));
         timeCol.setStyle("-fx-alignment: CENTER; -fx-text-fill: #94A3B8; -fx-font-size: 12px;");
 
         TableColumn<BookingServiceDetail, String> custCol = new TableColumn<>("TÊN KHÁCH");
-        custCol.setMinWidth(140);
-        custCol.setPrefWidth(160);
+        custCol.setMinWidth(170);
+        custCol.setPrefWidth(195);
         custCol.setCellValueFactory(d -> new SimpleStringProperty(
                 d.getValue().customerName != null && !d.getValue().customerName.isBlank() ? d.getValue().customerName : "—"));
         custCol.setStyle("-fx-alignment: CENTER-LEFT; -fx-font-weight: 600; -fx-text-fill: #F1F5F9;");
 
         TableColumn<BookingServiceDetail, String> roomCol = new TableColumn<>("PHÒNG");
-        roomCol.setMinWidth(100);
-        roomCol.setPrefWidth(110);
+        roomCol.setMinWidth(115);
+        roomCol.setPrefWidth(125);
         roomCol.setCellValueFactory(d -> new SimpleStringProperty(
                 d.getValue().roomNumber != null && !d.getValue().roomNumber.isBlank() ? "Phòng " + d.getValue().roomNumber : "—"));
         roomCol.setStyle("-fx-alignment: CENTER-LEFT; -fx-font-family: 'Montserrat', sans-serif; -fx-font-weight: 800; -fx-text-fill: #FCD34D;");
 
         TableColumn<BookingServiceDetail, String> serviceCol = new TableColumn<>("DỊCH VỤ");
-        serviceCol.setMinWidth(140);
-        serviceCol.setPrefWidth(160);
+        serviceCol.setMinWidth(175);
+        serviceCol.setPrefWidth(195);
         serviceCol.setCellValueFactory(d -> new SimpleStringProperty(
                 d.getValue().serviceName != null && !d.getValue().serviceName.isBlank() ? d.getValue().serviceName : "—"));
         serviceCol.setStyle("-fx-alignment: CENTER-LEFT; -fx-font-weight: 700; -fx-text-fill: #38BDF8;");
 
         TableColumn<BookingServiceDetail, String> qtyCol = new TableColumn<>("SL");
-        qtyCol.setMinWidth(60);
-        qtyCol.setMaxWidth(80);
+        qtyCol.setMinWidth(70);
+        qtyCol.setPrefWidth(80);
+        qtyCol.setMaxWidth(95);
         qtyCol.setCellValueFactory(d -> new SimpleStringProperty(
                 d.getValue().quantity != null ? String.valueOf(d.getValue().quantity) : "1"));
         qtyCol.setStyle("-fx-alignment: CENTER; -fx-font-weight: 700; -fx-text-fill: #F1F5F9;");
 
         TableColumn<BookingServiceDetail, String> priceCol = new TableColumn<>("ĐƠN GIÁ");
-        priceCol.setMinWidth(110);
-        priceCol.setPrefWidth(120);
+        priceCol.setMinWidth(130);
+        priceCol.setPrefWidth(145);
         priceCol.setCellValueFactory(d -> new SimpleStringProperty(
                 (d.getValue().unitPrice != null ? CURRENCY_FMT.format(d.getValue().unitPrice) : "0") + " đ"));
         priceCol.setStyle("-fx-alignment: CENTER-RIGHT; -fx-text-fill: #E2E8F0;");
 
         TableColumn<BookingServiceDetail, String> totalCol = new TableColumn<>("THÀNH TIỀN");
-        totalCol.setMinWidth(120);
-        totalCol.setPrefWidth(130);
+        totalCol.setMinWidth(140);
+        totalCol.setPrefWidth(155);
         totalCol.setCellValueFactory(d -> new SimpleStringProperty(
                 (d.getValue().totalPrice != null ? CURRENCY_FMT.format(d.getValue().totalPrice) : "0") + " đ"));
         totalCol.setStyle("-fx-alignment: CENTER-RIGHT; -fx-font-family: 'Montserrat', sans-serif; -fx-font-weight: 800; -fx-text-fill: #F59E0B;");
 
         TableColumn<BookingServiceDetail, Void> actionCol = new TableColumn<>("THAO TÁC");
-        actionCol.setMinWidth(160);
-        actionCol.setMaxWidth(180);
+        actionCol.setMinWidth(175);
+        actionCol.setPrefWidth(185);
+        actionCol.setMaxWidth(205);
         actionCol.setCellFactory(col -> new TableCell<>() {
             private final Button editBtn = new Button("Sửa");
             private final Button delBtn = new Button("Xóa");

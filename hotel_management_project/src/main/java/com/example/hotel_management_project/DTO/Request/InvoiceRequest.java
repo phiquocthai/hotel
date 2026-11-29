@@ -44,6 +44,8 @@ public class InvoiceRequest {
 
     private String transactionCode;
 
+    private String note;
+
     // Tùy chọn tự động chuyển trạng thái phòng sang ĐANG DỌN và đơn đặt sang ĐÃ TRẢ
     private Boolean autoCheckOut;
 }

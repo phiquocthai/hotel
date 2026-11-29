@@ -108,8 +108,8 @@ public class ServicesView {
         HBox.setHgrow(spacer, Priority.ALWAYS);
 
         ComboBox<String> sortOrder = new ComboBox<>();
-        sortOrder.getItems().addAll("ID tăng dần", "ID giảm dần");
-        sortOrder.setValue("ID tăng dần");
+        sortOrder.getItems().addAll("STT tăng dần", "STT giảm dần");
+        sortOrder.setValue("STT tăng dần");
 
         HBox toolbar = new HBox(8, search, minPrice, rangeDash, maxPrice, sliderBox, searchBtn, refreshBtn, spacer,
                 addBtn);
@@ -123,9 +123,9 @@ public class ServicesView {
         table.setPlaceholder(new Label("Chưa có dịch vụ nào trong hệ thống."));
 
         TableColumn<ServiceItem, String> idCol = new TableColumn<>();
-        idCol.setMinWidth(75);
-        idCol.setPrefWidth(85);
-        Label idHeader = new Label("ID ▲");
+        idCol.setMinWidth(82);
+        idCol.setPrefWidth(88);
+        Label idHeader = new Label("STT ▲");
         idHeader.setStyle("-fx-font-weight: 800; -fx-cursor: hand; -fx-text-fill: #FFFFFF; -fx-font-size: 13px;");
         idCol.setGraphic(idHeader);
         idCol.setSortable(false);
@@ -134,14 +134,14 @@ public class ServicesView {
                 "-fx-font-weight: 800; -fx-alignment: CENTER_LEFT; -fx-font-size: 13.5px; -fx-text-fill: #FFFFFF;");
 
         idHeader.setOnMouseClicked(e -> {
-            if ("ID tăng dần".equals(sortOrder.getValue())) {
-                sortOrder.setValue("ID giảm dần");
+            if ("STT tăng dần".equals(sortOrder.getValue())) {
+                sortOrder.setValue("STT giảm dần");
             } else {
-                sortOrder.setValue("ID tăng dần");
+                sortOrder.setValue("STT tăng dần");
             }
         });
         sortOrder.valueProperty().addListener((obs, oldV, newV) -> {
-            idHeader.setText("ID " + ("ID giảm dần".equals(newV) ? "▼" : "▲"));
+            idHeader.setText("STT " + ("STT giảm dần".equals(newV) ? "▼" : "▲"));
             if (reloadPageRef[0] != null)
                 reloadPageRef[0].run();
         });
@@ -159,8 +159,8 @@ public class ServicesView {
         priceCol.setStyle("-fx-font-weight: 800; -fx-text-fill: #10B981; -fx-font-size: 14px;");
 
         TableColumn<ServiceItem, String> statusCol = new TableColumn<>("Trạng thái");
-        statusCol.setMinWidth(135);
-        statusCol.setPrefWidth(145);
+        statusCol.setMinWidth(145);
+        statusCol.setPrefWidth(155);
         statusCol
                 .setCellValueFactory(d -> new SimpleStringProperty(d.getValue().active ? "Đang phục vụ" : "Tạm ngưng"));
         statusCol.setCellFactory(col -> new TableCell<>() {
@@ -243,7 +243,7 @@ public class ServicesView {
             final BigDecimal fMin = minVal;
             final BigDecimal fMax = maxVal;
 
-            String sDir = "ID giảm dần".equals(sortOrder.getValue()) ? "desc" : "asc";
+            String sDir = "STT giảm dần".equals(sortOrder.getValue()) ? "desc" : "asc";
             Util.runAsync(() -> ApiService.servicePage(currentPage[0], currentPageSize[0], q, fMin, fMax, sDir),
                     page -> {
                         masterData.setAll(page.getContent() != null ? page.getContent() : List.of());
@@ -281,7 +281,7 @@ public class ServicesView {
             maxPrice.clear();
             priceSlider.setValue(1000000);
             sliderLabel.setText("Trần giá: Tất cả");
-            sortOrder.setValue("ID tăng dần");
+            sortOrder.setValue("STT tăng dần");
             doSearch.run();
         });
 

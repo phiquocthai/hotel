@@ -77,8 +77,8 @@ public class WorkShiftView {
         HBox.setHgrow(toolbarSpacer, Priority.ALWAYS);
 
         ComboBox<String> sortOrder = new ComboBox<>();
-        sortOrder.getItems().addAll("ID tăng dần", "ID giảm dần");
-        sortOrder.setValue("ID tăng dần");
+        sortOrder.getItems().addAll("STT tăng dần", "STT giảm dần");
+        sortOrder.setValue("STT tăng dần");
 
         HBox toolbar = new HBox(8, search, searchBtn, refreshBtn, toolbarSpacer);
         toolbar.setAlignment(Pos.CENTER_LEFT);
@@ -92,9 +92,9 @@ public class WorkShiftView {
         table.setPlaceholder(new Label("Chưa có ca làm việc nào."));
 
         TableColumn<WorkShift, String> idCol = new TableColumn<>();
-        idCol.setMinWidth(70);
-        idCol.setPrefWidth(80);
-        Label idHeader = new Label("ID ▲");
+        idCol.setMinWidth(82);
+        idCol.setPrefWidth(88);
+        Label idHeader = new Label("STT ▲");
         idHeader.setStyle("-fx-font-weight: 800; -fx-cursor: hand; -fx-text-fill: #FFFFFF; -fx-font-size: 13px;");
         idCol.setGraphic(idHeader);
         idCol.setSortable(false);
@@ -103,14 +103,14 @@ public class WorkShiftView {
         idCol.setStyle("-fx-font-weight: 800; -fx-alignment: CENTER_LEFT;");
 
         idHeader.setOnMouseClicked(e -> {
-            if ("ID tăng dần".equals(sortOrder.getValue())) {
-                sortOrder.setValue("ID giảm dần");
+            if ("STT tăng dần".equals(sortOrder.getValue())) {
+                sortOrder.setValue("STT giảm dần");
             } else {
-                sortOrder.setValue("ID tăng dần");
+                sortOrder.setValue("STT tăng dần");
             }
         });
         sortOrder.valueProperty().addListener((obs, oldV, newV) -> {
-            idHeader.setText("ID " + ("ID giảm dần".equals(newV) ? "▼" : "▲"));
+            idHeader.setText("STT " + ("STT giảm dần".equals(newV) ? "▼" : "▲"));
             if (reloadPageRef[0] != null)
                 reloadPageRef[0].run();
         });
@@ -270,7 +270,7 @@ public class WorkShiftView {
             currentPage[0] = Math.max(1, targetPage);
             String q = search.getText() == null ? "" : search.getText().trim();
 
-            String sDir = "ID giảm dần".equals(sortOrder.getValue()) ? "desc" : "asc";
+            String sDir = "STT giảm dần".equals(sortOrder.getValue()) ? "desc" : "asc";
             Util.runAsync(() -> ApiService.workShiftPage(currentPage[0], currentPageSize[0], q, sDir), page -> {
                 data.setAll(page.getContent() != null ? page.getContent() : List.of());
                 table.scrollTo(0);

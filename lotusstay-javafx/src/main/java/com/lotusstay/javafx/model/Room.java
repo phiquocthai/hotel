@@ -17,6 +17,7 @@ public class Room {
     public String statusLabel() {
         return switch (status == null ? "" : status) {
             case "TRONG" -> "Trống";
+            case "DAT_TRUOC" -> "Đặt trước";
             case "DANG_O" -> "Đang ở";
             case "DANG_DON" -> "Đang dọn";
             case "BAO_TRI", "DANG_BAO_TRI" -> "Bảo trì";
@@ -27,6 +28,7 @@ public class Room {
     public String badgeClass() {
         return switch (status == null ? "" : status) {
             case "TRONG" -> "badge-trong";
+            case "DAT_TRUOC" -> "badge-dat_truoc";
             case "DANG_O" -> "badge-dang_o";
             case "DANG_DON" -> "badge-dang_don";
             case "BAO_TRI", "DANG_BAO_TRI" -> "badge-bao_tri";

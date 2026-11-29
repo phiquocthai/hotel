@@ -128,8 +128,8 @@ public class AttendanceView {
         HBox.setHgrow(toolSpacer, Priority.ALWAYS);
 
         ComboBox<String> sortOrder = new ComboBox<>();
-        sortOrder.getItems().addAll("ID tăng dần", "ID giảm dần");
-        sortOrder.setValue("ID tăng dần");
+        sortOrder.getItems().addAll("STT tăng dần", "STT giảm dần");
+        sortOrder.setValue("STT tăng dần");
 
         HBox toolbar = new HBox(10, staffSearchField, shiftFilterCombo, dateFilter, statusFilterCombo, searchBtn, refreshBtn, toolSpacer);
         toolbar.setAlignment(Pos.CENTER_LEFT);
@@ -141,26 +141,26 @@ public class AttendanceView {
         table.getStyleClass().add("table-view");
         VBox.setVgrow(table, Priority.ALWAYS);
         table.setPlaceholder(new Label("Chưa có dữ liệu chấm công nào."));
-        table.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY);
+        table.setColumnResizePolicy(TableView.UNCONSTRAINED_RESIZE_POLICY);
 
-        // 1. Cột ID (Primary Key)
+        // 1. Cột STT
         TableColumn<Attendance, String> idCol = new TableColumn<>();
-        idCol.setMinWidth(65);
-        idCol.prefWidthProperty().bind(table.widthProperty().multiply(0.06));
-        Label idHeader = new Label("ID ▲");
+        idCol.setMinWidth(82);
+        idCol.setPrefWidth(88);
+        Label idHeader = new Label("STT ▲");
         idHeader.setStyle("-fx-font-weight: 800; -fx-cursor: hand; -fx-text-fill: #FFFFFF; -fx-font-size: 13px;");
         idCol.setGraphic(idHeader);
         idCol.setSortable(false);
 
         idHeader.setOnMouseClicked(e -> {
-            if ("ID tăng dần".equals(sortOrder.getValue())) {
-                sortOrder.setValue("ID giảm dần");
+            if ("STT tăng dần".equals(sortOrder.getValue())) {
+                sortOrder.setValue("STT giảm dần");
             } else {
-                sortOrder.setValue("ID tăng dần");
+                sortOrder.setValue("STT tăng dần");
             }
         });
         sortOrder.valueProperty().addListener((obs, oldV, newV) -> {
-            idHeader.setText("ID " + ("ID giảm dần".equals(newV) ? "▼" : "▲"));
+            idHeader.setText("STT " + ("STT giảm dần".equals(newV) ? "▼" : "▲"));
             if (reloadPageRef[0] != null) reloadPageRef[0].run();
         });
         idCol.setCellValueFactory(d -> new SimpleStringProperty(
@@ -182,8 +182,8 @@ public class AttendanceView {
 
         // 2. Cột Nhân viên
         TableColumn<Attendance, String> staffCol = new TableColumn<>("NHÂN VIÊN");
-        staffCol.setMinWidth(160);
-        staffCol.prefWidthProperty().bind(table.widthProperty().multiply(0.18));
+        staffCol.setMinWidth(175);
+        staffCol.setPrefWidth(205);
         staffCol.setCellValueFactory(d -> {
             if (d.getValue().shiftAssignment != null && d.getValue().shiftAssignment.staff != null)
                 return new SimpleStringProperty(d.getValue().shiftAssignment.staff.fullName);
@@ -205,8 +205,8 @@ public class AttendanceView {
 
         // 3. Cột Ca làm
         TableColumn<Attendance, String> shiftCol = new TableColumn<>("CA LÀM");
-        shiftCol.setMinWidth(130);
-        shiftCol.prefWidthProperty().bind(table.widthProperty().multiply(0.14));
+        shiftCol.setMinWidth(170);
+        shiftCol.setPrefWidth(195);
         shiftCol.setCellValueFactory(d -> {
             if (d.getValue().shiftAssignment != null && d.getValue().shiftAssignment.workShift != null)
                 return new SimpleStringProperty(d.getValue().shiftAssignment.workShift.shiftName);
@@ -228,8 +228,8 @@ public class AttendanceView {
 
         // 4. Cột Ngày
         TableColumn<Attendance, String> dateCol = new TableColumn<>("NGÀY");
-        dateCol.setMinWidth(110);
-        dateCol.prefWidthProperty().bind(table.widthProperty().multiply(0.11));
+        dateCol.setMinWidth(115);
+        dateCol.setPrefWidth(125);
         dateCol.setCellValueFactory(d -> new SimpleStringProperty(
                 d.getValue().shiftAssignment != null ? formatDisplayDate(d.getValue().shiftAssignment.workDate) : "—"));
         dateCol.setCellFactory(col -> new TableCell<>() {
@@ -248,8 +248,8 @@ public class AttendanceView {
 
         // 5. Cột Giờ vào
         TableColumn<Attendance, String> inCol = new TableColumn<>("GIỜ VÀO");
-        inCol.setMinWidth(95);
-        inCol.prefWidthProperty().bind(table.widthProperty().multiply(0.09));
+        inCol.setMinWidth(105);
+        inCol.setPrefWidth(115);
         inCol.setCellValueFactory(d -> new SimpleStringProperty(
                 d.getValue().checkInTime != null ? d.getValue().checkInTime : "—"));
         inCol.setCellFactory(col -> new TableCell<>() {
@@ -268,8 +268,8 @@ public class AttendanceView {
 
         // 6. Cột Giờ ra
         TableColumn<Attendance, String> outCol = new TableColumn<>("GIỜ RA");
-        outCol.setMinWidth(95);
-        outCol.prefWidthProperty().bind(table.widthProperty().multiply(0.09));
+        outCol.setMinWidth(105);
+        outCol.setPrefWidth(115);
         outCol.setCellValueFactory(d -> new SimpleStringProperty(
                 d.getValue().checkOutTime != null ? d.getValue().checkOutTime : "—"));
         outCol.setCellFactory(col -> new TableCell<>() {
@@ -288,8 +288,8 @@ public class AttendanceView {
 
         // 7. Cột Trạng thái (hiển thị đủ chữ, không bị ba chấm)
         TableColumn<Attendance, String> statusCol = new TableColumn<>("TRẠNG THÁI");
-        statusCol.setMinWidth(135);
-        statusCol.prefWidthProperty().bind(table.widthProperty().multiply(0.12));
+        statusCol.setMinWidth(150);
+        statusCol.setPrefWidth(165);
         statusCol.setCellValueFactory(d -> new SimpleStringProperty(d.getValue().status));
         statusCol.setCellFactory(col -> new TableCell<>() {
             @Override
@@ -315,8 +315,8 @@ public class AttendanceView {
 
         // 8. Cột Ghi chú
         TableColumn<Attendance, String> noteCol = new TableColumn<>("GHI CHÚ");
-        noteCol.setMinWidth(140);
-        noteCol.prefWidthProperty().bind(table.widthProperty().multiply(0.14));
+        noteCol.setMinWidth(165);
+        noteCol.setPrefWidth(190);
         noteCol.setCellValueFactory(d -> new SimpleStringProperty(
                 d.getValue().note != null && !d.getValue().note.isBlank() ? d.getValue().note : "—"));
         noteCol.setCellFactory(col -> new TableCell<>() {
@@ -336,8 +336,8 @@ public class AttendanceView {
 
         // 9. Cột Thao tác (Sửa: xanh, Xóa: đỏ)
         TableColumn<Attendance, Void> actionCol = new TableColumn<>("THAO TÁC");
-        actionCol.setMinWidth(160);
-        actionCol.prefWidthProperty().bind(table.widthProperty().multiply(0.13));
+        actionCol.setMinWidth(175);
+        actionCol.setPrefWidth(185);
 
         table.getColumns().addAll(idCol, staffCol, shiftCol, dateCol, inCol, outCol, statusCol, noteCol, actionCol);
 
@@ -384,7 +384,7 @@ public class AttendanceView {
             StatusFilterOption selStatus = statusFilterCombo.getValue();
             String statusQuery = (selStatus != null && !"ALL".equalsIgnoreCase(selStatus.code)) ? selStatus.code : null;
 
-            String sDir = "ID giảm dần".equals(sortOrder.getValue()) ? "desc" : "asc";
+            String sDir = "STT giảm dần".equals(sortOrder.getValue()) ? "desc" : "asc";
             Util.runAsync(() -> ApiService.attendancePage(currentPage[0], currentPageSize[0], staffQuery, shiftId, dateQuery, statusQuery, sDir),
                     (PageResponse<Attendance> page) -> {
                         data.setAll(page.getContent() != null ? page.getContent() : List.of());
@@ -439,7 +439,7 @@ public class AttendanceView {
                     String staffName = (att.shiftAssignment != null && att.shiftAssignment.staff != null)
                             ? att.shiftAssignment.staff.fullName : "nhân viên";
                     Alert confirm = new Alert(Alert.AlertType.CONFIRMATION,
-                            "Bạn có chắc chắn muốn xóa bản ghi chấm công ID #" + att.id + " của " + staffName + "?");
+                            "Bạn có chắc chắn muốn xóa bản ghi chấm công STT #" + att.id + " của " + staffName + "?");
                     confirm.setHeaderText("Xác nhận xóa chấm công");
                     confirm.setTitle("LotusStay — Xác nhận");
                     applyTheme(confirm);

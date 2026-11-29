@@ -79,6 +79,7 @@ public class DashboardServiceImpl implements DashboardService {
 
         // ── 2. KPI 2: CÔNG SUẤT PHÒNG ────────────────────────────────────────
         long occupiedRooms = allRooms.stream().filter(r -> r.getStatus() == RoomStatus.DANG_O).count();
+        long reservedRooms = allRooms.stream().filter(r -> r.getStatus() == RoomStatus.DAT_TRUOC).count();
         long availableRooms = allRooms.stream().filter(r -> r.getStatus() == RoomStatus.TRONG).count();
         long cleaningRooms = allRooms.stream().filter(r -> r.getStatus() == RoomStatus.DANG_DON).count();
         long maintenanceRooms = allRooms.stream().filter(r -> r.getStatus() == RoomStatus.DANG_BAO_TRI).count();
@@ -358,8 +359,8 @@ public class DashboardServiceImpl implements DashboardService {
             aiBulletPoints.add("Toàn bộ các hóa đơn đã được thanh toán đầy đủ, không có công nợ tồn đọng.");
         }
 
-        aiBulletPoints.add(String.format("Công suất phòng hiện tại đạt %d%% (%d/%d phòng khả dụng). Có %d phòng trống sẵn sàng đón khách.",
-                occupancyRate, occupiedRooms, totalRooms, readyToWelcome));
+        aiBulletPoints.add(String.format("Công suất phòng hiện tại đạt %d%% (%d/%d phòng khả dụng). Có %d phòng trống và %d phòng đặt trước.",
+                occupancyRate, occupiedRooms, usableRooms, readyToWelcome, reservedRooms));
 
         if (upcomingCheckouts > 0) {
             aiBulletPoints.add(String.format("Có %d lượt trả phòng sắp tới (%d lượt hôm nay, %d lượt ngày mai), cần phối hợp buồng phòng dọn dẹp vệ sinh.",
@@ -373,6 +374,7 @@ public class DashboardServiceImpl implements DashboardService {
                 .todayInvoiceCount(todayInvoiceCount)
                 .occupancyRate(occupancyRate)
                 .occupiedRooms(occupiedRooms)
+                .reservedRooms(reservedRooms)
                 .totalRooms(totalRooms)
                 .availableRooms(availableRooms)
                 .cleaningRooms(cleaningRooms)

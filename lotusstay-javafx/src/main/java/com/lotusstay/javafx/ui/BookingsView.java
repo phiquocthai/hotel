@@ -57,7 +57,14 @@ public class BookingsView {
         topAddBtn.setStyle(
                 "-fx-font-family: 'Montserrat', sans-serif; -fx-font-size: 13px; -fx-font-weight: 800; -fx-background-color: #F59E0B; -fx-text-fill: #0A0D14; -fx-background-radius: 8; -fx-padding: 8 18; -fx-cursor: hand; -fx-effect: dropshadow(gaussian, rgba(245, 158, 11, 0.4), 10, 0, 0, 2);");
 
-        headerRow.getChildren().addAll(titleBox, topSpacer, topAddBtn);
+        Button topCheckInBtn = new Button("✓ Nhận phòng");
+        topCheckInBtn.setStyle(
+                "-fx-font-family: 'Montserrat', sans-serif; -fx-font-size: 13px; -fx-font-weight: 800; -fx-background-color: #10B981; -fx-text-fill: #FFFFFF; -fx-background-radius: 8; -fx-padding: 8 18; -fx-cursor: hand; -fx-effect: dropshadow(gaussian, rgba(16, 185, 129, 0.35), 10, 0, 0, 2);");
+
+        HBox headerBtns = new HBox(10, topCheckInBtn, topAddBtn);
+        headerBtns.setAlignment(Pos.CENTER_RIGHT);
+
+        headerRow.getChildren().addAll(titleBox, topSpacer, headerBtns);
 
         // Data collection
         ObservableList<Booking> masterData = FXCollections.observableArrayList();
@@ -91,9 +98,9 @@ public class BookingsView {
 
         // Top Toolbar
         TextField search = new TextField();
-        search.setPromptText("Tìm theo ID, tên khách, SĐT, số phòng...");
-        search.setPrefWidth(290);
-        search.setMinWidth(260);
+        search.setPromptText("Tìm theo STT, tên khách, SĐT, số phòng...");
+        search.setPrefWidth(335);
+        search.setMinWidth(285);
         search.setStyle(
                 "-fx-font-family: 'Inter', sans-serif; -fx-font-size: 13px; -fx-background-color: #121824; -fx-border-color: #232D3F; -fx-border-radius: 6; -fx-text-fill: #FFFFFF; -fx-padding: 7 12;");
 
@@ -173,8 +180,8 @@ public class BookingsView {
                 "-fx-font-family: 'Inter', sans-serif; -fx-font-size: 12.5px; -fx-font-weight: 600; -fx-background-color: #141A24; -fx-border-color: #2D3A4F; -fx-border-radius: 6; -fx-text-fill: #CBD5E1; -fx-padding: 7 14; -fx-cursor: hand;");
 
         ComboBox<String> sortOrder = new ComboBox<>();
-        sortOrder.getItems().addAll("ID giảm dần", "ID tăng dần");
-        sortOrder.setValue("ID giảm dần");
+        sortOrder.getItems().addAll("STT giảm dần", "STT tăng dần");
+        sortOrder.setValue("STT giảm dần");
 
         Region spacer = new Region();
         HBox.setHgrow(spacer, Priority.ALWAYS);
@@ -194,6 +201,7 @@ public class BookingsView {
         int[] currentPage = new int[]{1};
         int[] currentPageSize = new int[]{PaginationHelper.DEFAULT_PAGE_SIZE};
         PaginationHelper.PaginationBar paginationBar = new PaginationHelper.PaginationBar("đơn đặt phòng");
+        final Runnable[] refreshAllRef = new Runnable[1];
 
         // ── Backend Query & Pagination Logic ─────────────────────────────────
         @SuppressWarnings("unchecked")
@@ -202,7 +210,7 @@ public class BookingsView {
             currentPage[0] = Math.max(1, targetPage);
             String q = search.getText() == null ? "" : search.getText().trim();
             String st = statusFilter.getValue();
-            String sDir = "ID tăng dần".equals(sortOrder.getValue()) ? "asc" : "desc";
+            String sDir = "STT tăng dần".equals(sortOrder.getValue()) ? "asc" : "desc";
 
             Long selRoomTypeId = null;
             String selTypeStr = roomTypeFilter.getValue();
@@ -276,9 +284,9 @@ public class BookingsView {
         });
 
         TableColumn<Booking, String> idCol = new TableColumn<>();
-        idCol.setMinWidth(75);
-        idCol.setPrefWidth(85);
-        Label idHeader = new Label("ID ▼");
+        idCol.setMinWidth(82);
+        idCol.setPrefWidth(90);
+        Label idHeader = new Label("STT ▼");
         idHeader.setStyle("-fx-font-family: 'Inter', sans-serif; -fx-font-weight: 800; -fx-cursor: hand; -fx-text-fill: #F59E0B; -fx-font-size: 13px;");
         idCol.setGraphic(idHeader);
         idCol.setSortable(false);
@@ -287,20 +295,20 @@ public class BookingsView {
         idCol.setStyle("-fx-font-family: 'Inter', sans-serif; -fx-font-weight: 800; -fx-text-fill: #F59E0B; -fx-font-size: 13.5px; -fx-alignment: CENTER_LEFT;");
 
         idHeader.setOnMouseClicked(e -> {
-            if ("ID giảm dần".equals(sortOrder.getValue())) {
-                sortOrder.setValue("ID tăng dần");
+            if ("STT giảm dần".equals(sortOrder.getValue())) {
+                sortOrder.setValue("STT tăng dần");
             } else {
-                sortOrder.setValue("ID giảm dần");
+                sortOrder.setValue("STT giảm dần");
             }
         });
         sortOrder.valueProperty().addListener((obs, oldV, newV) -> {
-            idHeader.setText("ID " + ("ID giảm dần".equals(newV) ? "▼" : "▲"));
+            idHeader.setText("STT " + ("STT giảm dần".equals(newV) ? "▼" : "▲"));
             loadBookingPage[0].accept(1);
         });
 
         TableColumn<Booking, Void> custCol = new TableColumn<>("KHÁCH HÀNG");
-        custCol.setMinWidth(200);
-        custCol.setPrefWidth(225);
+        custCol.setMinWidth(220);
+        custCol.setPrefWidth(250);
         custCol.setCellFactory(col -> new TableCell<>() {
             private final VBox box = new VBox(2);
             private final Label nameLbl = new Label();
@@ -372,29 +380,29 @@ public class BookingsView {
         });
 
         TableColumn<Booking, String> guestsCol = new TableColumn<>("SỐ KHÁCH");
-        guestsCol.setMinWidth(90);
-        guestsCol.setPrefWidth(100);
+        guestsCol.setMinWidth(115);
+        guestsCol.setPrefWidth(125);
         guestsCol.setCellValueFactory(d -> new SimpleStringProperty(
                 (d.getValue().numberOfGuests != null ? d.getValue().numberOfGuests : 1) + " người"));
         guestsCol.setStyle("-fx-alignment: CENTER_LEFT; -fx-font-weight: 600; -fx-text-fill: #E2E8F0;");
 
         TableColumn<Booking, String> inCol = new TableColumn<>("NGÀY NHẬN");
-        inCol.setMinWidth(110);
-        inCol.setPrefWidth(120);
+        inCol.setMinWidth(125);
+        inCol.setPrefWidth(135);
         inCol.setCellValueFactory(
                 d -> new SimpleStringProperty(d.getValue().checkIn != null ? d.getValue().checkIn : "—"));
         inCol.setStyle("-fx-text-fill: #E2E8F0;");
 
         TableColumn<Booking, String> outCol = new TableColumn<>("DỰ KIẾN TRẢ");
-        outCol.setMinWidth(110);
-        outCol.setPrefWidth(120);
+        outCol.setMinWidth(140);
+        outCol.setPrefWidth(150);
         outCol.setCellValueFactory(d -> new SimpleStringProperty(
                 d.getValue().checkOutPlanned != null ? d.getValue().checkOutPlanned : "—"));
         outCol.setStyle("-fx-text-fill: #E2E8F0;");
 
         TableColumn<Booking, String> actInCol = new TableColumn<>("NHẬN THỰC TẾ");
-        actInCol.setMinWidth(135);
-        actInCol.setPrefWidth(145);
+        actInCol.setMinWidth(155);
+        actInCol.setPrefWidth(165);
         actInCol.setCellValueFactory(d -> new SimpleStringProperty(
                 d.getValue().actualCheckIn != null ? d.getValue().actualCheckIn : "Chưa nhận"));
         actInCol.setCellFactory(col -> new TableCell<>() {
@@ -415,8 +423,8 @@ public class BookingsView {
         });
 
         TableColumn<Booking, String> actOutCol = new TableColumn<>("TRẢ THỰC TẾ");
-        actOutCol.setMinWidth(135);
-        actOutCol.setPrefWidth(145);
+        actOutCol.setMinWidth(150);
+        actOutCol.setPrefWidth(160);
         actOutCol.setCellValueFactory(d -> new SimpleStringProperty(
                 d.getValue().actualCheckOut != null ? d.getValue().actualCheckOut : "Chưa trả"));
         actOutCol.setCellFactory(col -> new TableCell<>() {
@@ -437,8 +445,8 @@ public class BookingsView {
         });
 
         TableColumn<Booking, String> statusCol = new TableColumn<>("TRẠNG THÁI");
-        statusCol.setMinWidth(140);
-        statusCol.setPrefWidth(150);
+        statusCol.setMinWidth(150);
+        statusCol.setPrefWidth(160);
         statusCol.setCellValueFactory(d -> new SimpleStringProperty(d.getValue().statusLabel()));
         statusCol.setCellFactory(col -> new TableCell<>() {
             @Override
@@ -463,7 +471,8 @@ public class BookingsView {
         });
 
         TableColumn<Booking, String> noteCol = new TableColumn<>("GHI CHÚ");
-        noteCol.setPrefWidth(150);
+        noteCol.setMinWidth(145);
+        noteCol.setPrefWidth(175);
         noteCol.setCellValueFactory(d -> new SimpleStringProperty(
                 d.getValue().notes != null && !d.getValue().notes.isBlank() ? d.getValue().notes : "—"));
         noteCol.setStyle("-fx-text-fill: #94A3B8;");
@@ -546,8 +555,12 @@ public class BookingsView {
                             Util.error("Không thể nhận phòng! Phòng " + b.room.number + " hiện đang có khách lưu trú.");
                             return;
                         }
+                        if ("DAT_TRUOC".equals(rStat) && !"DAT_TRUOC".equalsIgnoreCase(b.status) && !"CHO_XAC_NHAN".equalsIgnoreCase(b.status)) {
+                            Util.error("Không thể nhận phòng! Phòng " + b.room.number + " đang ở trạng thái Đặt trước bởi đơn khác.");
+                            return;
+                        }
                     }
-                    openCheckInDialog(b, loadCurrentPage);
+                    openCheckInDialog(b, () -> { if (refreshAllRef[0] != null) refreshAllRef[0].run(); });
                 });
 
                 checkOutBtn.setOnAction(e -> {
@@ -558,36 +571,41 @@ public class BookingsView {
                     alert.setContentText("Trạng thái phòng sẽ được chuyển sang 'Đang dọn'.");
                     Util.applyTheme(alert);
                     alert.showAndWait().filter(bt -> bt == ButtonType.OK).ifPresent(bt -> {
-                        Util.runAsync(() -> ApiService.checkOutBooking(b.id), res -> loadCurrentPage.run());
+                        Util.runAsync(() -> ApiService.checkOutBooking(b.id), res -> {
+                            if (refreshAllRef[0] != null) refreshAllRef[0].run();
+                        });
                     });
                 });
 
                 editBtn.setOnAction(e -> {
                     Booking b = getTableView().getItems().get(getIndex());
-                    openEditDialog(b, loadCurrentPage);
+                    openEditDialog(b, () -> { if (refreshAllRef[0] != null) refreshAllRef[0].run(); });
                 });
 
                 delBtn.setOnAction(e -> {
                     Booking b = getTableView().getItems().get(getIndex());
-                    confirmDelete(b, loadCurrentPage);
+                    confirmDelete(b, () -> { if (refreshAllRef[0] != null) refreshAllRef[0].run(); });
                 });
 
                 cancelBtn.setOnAction(e -> {
                     Booking b = getTableView().getItems().get(getIndex());
                     Alert alert = new Alert(Alert.AlertType.CONFIRMATION);
                     alert.setTitle("Xác nhận hủy đặt phòng");
-                    String idInfo = b.id != null ? "ID: #" + b.id : "";
-                    alert.setHeaderText("Hủy lượt đặt phòng " + idInfo + "?");
-                    alert.setContentText("Bạn có chắc chắn muốn hủy đặt phòng này không?");
+                    String idInfo = b.id != null ? "STT: #" + b.id : "";
+                    String rInfo = b.room != null && b.room.number != null ? " (Phòng " + b.room.number + ")" : "";
+                    alert.setHeaderText("Hủy lượt đặt phòng " + idInfo + rInfo + "?");
+                    alert.setContentText("Bạn có chắc chắn muốn hủy đặt phòng này không?\nPhòng sẽ tự động chuyển về trạng thái 'Trống'.");
                     Util.applyTheme(alert);
                     alert.showAndWait().filter(bt -> bt == ButtonType.OK).ifPresent(bt -> {
-                        Util.runAsync(() -> ApiService.cancelBooking(b.id), res -> loadCurrentPage.run());
+                        Util.runAsync(() -> ApiService.cancelBooking(b.id), res -> {
+                            if (refreshAllRef[0] != null) refreshAllRef[0].run();
+                        });
                     });
                 });
 
                 serviceBtn.setOnAction(e -> {
                     Booking b = getTableView().getItems().get(getIndex());
-                    BookingServiceDetailsView.openAddDialog(b.id, loadCurrentPage);
+                    BookingServiceDetailsView.openAddDialog(b.id, () -> { if (refreshAllRef[0] != null) refreshAllRef[0].run(); });
                 });
             }
 
@@ -629,17 +647,25 @@ public class BookingsView {
                 masterData.setAll(list);
                 updateKpi.run();
             });
+            Util.runAsync(ApiService::rooms, rooms -> {
+                loadedRooms.clear();
+                if (rooms != null) {
+                    loadedRooms.addAll(rooms);
+                }
+            });
         };
+        refreshAllRef[0] = refreshAll;
         refreshAll.run();
 
         refreshBtn.setOnAction(e -> {
             search.clear();
             statusFilter.setValue("Tất cả trạng thái");
-            sortOrder.setValue("ID giảm dần");
+            sortOrder.setValue("STT giảm dần");
             refreshAll.run();
         });
 
         topAddBtn.setOnAction(e -> openAddDialog(refreshAll));
+        topCheckInBtn.setOnAction(e -> openQuickCheckInDialog(refreshAll));
 
         container.getChildren().addAll(headerRow, kpiGrid, toolbar, table, paginationBar);
         root.setCenter(container);
@@ -774,14 +800,19 @@ public class BookingsView {
         DatePicker checkOut = new DatePicker(LocalDate.now().plusDays(1));
         checkIn.setPrefWidth(200);
         checkOut.setPrefWidth(200);
+        checkIn.valueProperty().addListener((obs, oldV, newV) -> {
+            if (newV != null && (checkOut.getValue() == null || checkOut.getValue().isBefore(newV))) {
+                checkOut.setValue(newV.plusDays(1));
+            }
+        });
 
         Spinner<Integer> guestsSpinner = new Spinner<>(1, 10, 1);
         guestsSpinner.setEditable(true);
         guestsSpinner.setPrefWidth(120);
 
-        CheckBox checkInNow = new CheckBox("Nhận phòng ngay (Khách làm thủ tục Check-in trực tiếp)");
-        checkInNow.setSelected(true);
-        checkInNow.setStyle("-fx-text-fill: #F59E0B; -fx-font-weight: 700;");
+        Label pmsRuleNote = new Label("📌 Đơn mới sẽ tạo ở trạng thái 'Đã đặt trước' (chưa có Ngày nhận thực tế). Ngày nhận thực tế chỉ được ghi nhận khi nhân viên bấm nút 'Nhận phòng'.");
+        pmsRuleNote.setWrapText(true);
+        pmsRuleNote.setStyle("-fx-background-color: rgba(56, 189, 248, 0.12); -fx-text-fill: #38BDF8; -fx-border-color: rgba(56, 189, 248, 0.4); -fx-border-radius: 7; -fx-background-radius: 7; -fx-padding: 8 12; -fx-font-size: 12px; -fx-font-weight: 600;");
 
         TextArea notesArea = new TextArea();
         notesArea.setPromptText("Ghi chú đặc biệt (yêu cầu phòng tầng cao, giường phụ...)");
@@ -792,13 +823,13 @@ public class BookingsView {
                 existingBox,
                 newBox,
                 labeledBox("PHÒNG TRỐNG (*)", roomBox),
-                new HBox(12, labeledBox("NGÀY NHẬN (*)", checkIn), labeledBox("NGÀY TRẢ DỰ KIẾN (*)", checkOut),
+                new HBox(12, labeledBox("NGÀY NHẬN DỰ KIẾN (*)", checkIn), labeledBox("NGÀY TRẢ DỰ KIẾN (*)", checkOut),
                         labeledBox("SỐ KHÁCH (*)", guestsSpinner)),
-                checkInNow,
+                pmsRuleNote,
                 labeledBox("GHI CHÚ", notesArea));
         form.setPadding(new Insets(18));
         form.setPrefWidth(600);
-        dialog.getDialogPane().setContent(form);
+        Util.setScrollableContent(dialog, form, 560);
         dialog.getDialogPane().getButtonTypes().addAll(ButtonType.CANCEL, ButtonType.OK);
 
         Button okBtn = (Button) dialog.getDialogPane().lookupButton(ButtonType.OK);
@@ -823,8 +854,16 @@ public class BookingsView {
                     Util.error("Không thể đặt phòng! Phòng " + selRoom.number + " hiện đang bảo trì.");
                     return null;
                 }
-                if (checkInNow.isSelected() && !"TRONG".equals(rStatus)) {
-                    Util.error("Không thể nhận phòng ngay! Phòng " + selRoom.number + " chưa sẵn sàng (phải ở trạng thái trống).");
+                if ("DANG_O".equals(rStatus)) {
+                    Util.error("Không thể đặt phòng! Phòng " + selRoom.number + " hiện đang có khách lưu trú.");
+                    return null;
+                }
+                if ("DAT_TRUOC".equals(rStatus)) {
+                    Util.error("Không thể đặt phòng! Phòng " + selRoom.number + " hiện đang ở trạng thái Đặt trước.");
+                    return null;
+                }
+                if (!"TRONG".equals(rStatus)) {
+                    Util.error("Không thể đặt phòng! Chỉ các phòng ở trạng thái 'Trống' mới được phép đặt.");
                     return null;
                 }
 
@@ -854,12 +893,17 @@ public class BookingsView {
                 }
 
                 if (checkIn.getValue() == null || checkOut.getValue() == null) {
-                    Util.error("Vui lòng chọn ngày nhận và ngày trả phòng.");
+                    Util.error("Vui lòng chọn ngày nhận dự kiến và ngày trả dự kiến.");
+                    return null;
+                }
+
+                if (checkIn.getValue().isBefore(LocalDate.now())) {
+                    Util.error("Ngày nhận phòng dự kiến không được nhỏ hơn ngày hôm nay (" + LocalDate.now().format(DateTimeFormatter.ofPattern("dd/MM/yyyy")) + ").");
                     return null;
                 }
 
                 if (checkOut.getValue().isBefore(checkIn.getValue())) {
-                    Util.error("Ngày trả phòng dự kiến phải bằng hoặc sau ngày nhận phòng.");
+                    Util.error("Ngày trả phòng dự kiến phải bằng hoặc sau ngày nhận phòng dự kiến.");
                     return null;
                 }
 
@@ -879,11 +923,10 @@ public class BookingsView {
                 final String outStr = checkOut.getValue().toString();
                 final Integer guests = guestsSpinner.getValue();
                 final String notes = notesArea.getText().trim();
-                final boolean isNow = checkInNow.isSelected();
 
                 Util.runAsync(() -> ApiService.createBooking(
                         finalCustomerId, finalName, finalPhone, finalCccd,
-                        roomId, inStr, outStr, guests, notes, isNow), b -> reload.run());
+                        roomId, inStr, outStr, guests, notes, false), b -> reload.run());
             }
             return null;
         });
@@ -893,7 +936,7 @@ public class BookingsView {
     private static void confirmDelete(Booking b, Runnable reload) {
         Alert alert = new Alert(Alert.AlertType.CONFIRMATION);
         alert.setTitle("Xác nhận xóa đặt phòng");
-        String idInfo = b.id != null ? "ID: #" + b.id : "";
+        String idInfo = b.id != null ? "STT: #" + b.id : "";
         alert.setHeaderText("Xác nhận xóa đơn đặt phòng " + idInfo + "?");
         alert.setContentText("Bạn có chắc chắn muốn xóa đơn đặt phòng này không? Dữ liệu đã xóa sẽ không thể phục hồi.");
         Util.applyTheme(alert);
@@ -974,7 +1017,7 @@ public class BookingsView {
                 labeledBox("GHI CHÚ", notesArea));
         form.setPadding(new Insets(20));
         form.setPrefWidth(640);
-        dialog.getDialogPane().setContent(form);
+        Util.setScrollableContent(dialog, form, 540);
         dialog.getDialogPane().getButtonTypes().addAll(ButtonType.CANCEL, ButtonType.OK);
 
         Button okBtn = (Button) dialog.getDialogPane().lookupButton(ButtonType.OK);
@@ -1042,8 +1085,21 @@ public class BookingsView {
 
                 if ("DANG_O".equals(stKey) && !"DANG_O".equalsIgnoreCase(existing.status) && selRoomEdit != null) {
                     String rStat = selRoomEdit.status != null ? selRoomEdit.status.toUpperCase() : "";
-                    if (!"TRONG".equals(rStat)) {
-                        Util.error("Không thể chuyển sang trạng thái Đang lưu trú! Phòng " + selRoomEdit.number + " chưa sẵn sàng (phải ở trạng thái trống).");
+                    boolean sameRoomReserved = existing.room != null && selRoomEdit.id != null
+                            && existing.room.id != null && existing.room.id.equals(selRoomEdit.id)
+                            && "DAT_TRUOC".equals(rStat)
+                            && ("DAT_TRUOC".equalsIgnoreCase(existing.status) || "CHO_XAC_NHAN".equalsIgnoreCase(existing.status));
+                    if (!"TRONG".equals(rStat) && !sameRoomReserved) {
+                        Util.error("Không thể chuyển sang trạng thái Đang lưu trú! Phòng " + selRoomEdit.number + " chưa sẵn sàng.");
+                        return null;
+                    }
+                }
+                if ("DAT_TRUOC".equals(stKey) && selRoomEdit != null) {
+                    boolean sameRoom = existing.room != null && selRoomEdit.id != null
+                            && existing.room.id != null && existing.room.id.equals(selRoomEdit.id);
+                    String rStat = selRoomEdit.status != null ? selRoomEdit.status.toUpperCase() : "";
+                    if (!sameRoom && !"TRONG".equals(rStat)) {
+                        Util.error("Không thể chuyển sang phòng " + selRoomEdit.number + " vì phòng không ở trạng thái Trống!");
                         return null;
                     }
                 }
@@ -1057,7 +1113,120 @@ public class BookingsView {
         dialog.showAndWait();
     }
 
-    private static void openCheckInDialog(Booking existing, Runnable reload) {
+    private static void openQuickCheckInDialog(Runnable reload) {
+        Dialog<Void> dialog = new Dialog<>();
+        dialog.setTitle("Nhận phòng nhanh (Check-in)");
+        dialog.setHeaderText("Chọn đơn đặt trước cần làm thủ tục nhận phòng hôm nay");
+        dialog.getDialogPane().getStylesheets().add(
+                BookingsView.class.getResource("/com/lotusstay/javafx/theme.css").toExternalForm());
+
+        ComboBox<Booking> bookingBox = new ComboBox<>();
+        bookingBox.setPromptText("— Chọn đơn đặt phòng ở trạng thái Đã đặt trước —");
+        bookingBox.setMaxWidth(Double.MAX_VALUE);
+
+        Label emptyHint = new Label();
+        emptyHint.setWrapText(true);
+        emptyHint.setVisible(false);
+        emptyHint.setManaged(false);
+        emptyHint.setStyle("-fx-text-fill: #FBBF24; -fx-font-size: 12px; -fx-font-weight: 700;");
+
+        LocalDateTime now = LocalDateTime.now();
+        TextField actualInField = new TextField(now.format(DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm:ss")));
+        actualInField.setDisable(true);
+        actualInField.setPrefWidth(220);
+        actualInField.setStyle("-fx-font-size: 14px; -fx-font-weight: 800; -fx-text-fill: #34D399; -fx-background-color: #0E2520; -fx-border-color: #059669; -fx-border-radius: 6; -fx-background-radius: 6; -fx-padding: 8 12; -fx-opacity: 1.0;");
+
+        DatePicker checkOutPicker = new DatePicker(now.toLocalDate().plusDays(1));
+        checkOutPicker.setPrefWidth(220);
+
+        TextArea notesArea = new TextArea();
+        notesArea.setPromptText("Ghi chú khi nhận phòng (giấy tờ, tiền cọc, yêu cầu riêng...)");
+        notesArea.setPrefRowCount(2);
+
+        bookingBox.setOnAction(e -> {
+            Booking b = bookingBox.getValue();
+            if (b != null) {
+                LocalDate plannedOut = parseDateSafe(b.checkOutPlanned);
+                if (plannedOut == null || plannedOut.isBefore(now.toLocalDate())) {
+                    plannedOut = now.toLocalDate().plusDays(1);
+                }
+                checkOutPicker.setValue(plannedOut);
+                notesArea.setText(b.notes != null ? b.notes : "");
+            }
+        });
+
+        Util.runAsync(ApiService::bookings, all -> {
+            List<Booking> reservedList = all.stream()
+                    .filter(b -> "DAT_TRUOC".equalsIgnoreCase(b.status) || "CHO_XAC_NHAN".equalsIgnoreCase(b.status))
+                    .toList();
+            bookingBox.getItems().setAll(reservedList);
+            if (!reservedList.isEmpty()) {
+                bookingBox.setValue(reservedList.get(0));
+                bookingBox.fireEvent(new javafx.event.ActionEvent());
+                emptyHint.setVisible(false);
+                emptyHint.setManaged(false);
+            } else {
+                emptyHint.setText("ℹ️ Hiện không có đơn đặt trước nào đang chờ nhận phòng.");
+                emptyHint.setVisible(true);
+                emptyHint.setManaged(true);
+            }
+        });
+
+        VBox form = new VBox(12,
+                labeledBox("ĐƠN ĐẶT PHÒNG CHỜ NHẬN (*)", bookingBox),
+                emptyHint,
+                new HBox(12,
+                        labeledBox("NGÀY NHẬN THỰC TẾ (HÔM NAY)", actualInField),
+                        labeledBox("NGÀY TRẢ DỰ KIẾN (TÙY CHỈNH *)", checkOutPicker)),
+                labeledBox("GHI CHÚ KHI NHẬN PHÒNG", notesArea));
+        form.setPadding(new Insets(18));
+        form.setPrefWidth(560);
+        Util.setScrollableContent(dialog, form, 540);
+        dialog.getDialogPane().getButtonTypes().addAll(ButtonType.CANCEL, ButtonType.OK);
+
+        Button submitBtn = (Button) dialog.getDialogPane().lookupButton(ButtonType.OK);
+        submitBtn.setText("Xác nhận nhận phòng");
+        submitBtn.getStyleClass().add("btn-gold");
+        Button cancelBtn = (Button) dialog.getDialogPane().lookupButton(ButtonType.CANCEL);
+        if (cancelBtn != null) cancelBtn.setText("Hủy bỏ");
+
+        dialog.setResultConverter(bt -> {
+            if (bt == ButtonType.OK) {
+                Booking sel = bookingBox.getValue();
+                if (sel == null || sel.id == null) {
+                    Util.error("Vui lòng chọn đơn đặt phòng cần nhận.");
+                    return null;
+                }
+                if (sel.room != null) {
+                    String rStat = sel.room.status != null ? sel.room.status.toUpperCase() : "";
+                    if ("BAO_TRI".equals(rStat) || "DANG_BAO_TRI".equals(rStat)) {
+                        Util.error("Không thể nhận phòng! Phòng " + sel.room.number + " hiện đang bảo trì.");
+                        return null;
+                    }
+                    if ("DANG_DON".equals(rStat)) {
+                        Util.error("Không thể nhận phòng! Phòng " + sel.room.number + " đang dọn dẹp, chưa sẵn sàng.");
+                        return null;
+                    }
+                    if ("DANG_O".equals(rStat)) {
+                        Util.error("Không thể nhận phòng! Phòng " + sel.room.number + " hiện đang có khách lưu trú.");
+                        return null;
+                    }
+                }
+                if (checkOutPicker.getValue() == null || checkOutPicker.getValue().isBefore(now.toLocalDate())) {
+                    Util.error("Ngày trả phòng phải bằng hoặc sau ngày nhận phòng hôm nay (" + now.toLocalDate().format(DateTimeFormatter.ofPattern("dd/MM/yyyy")) + ").");
+                    return null;
+                }
+                String notes = notesArea.getText() != null ? notesArea.getText().trim() : "";
+                Util.runAsync(() -> ApiService.checkInBooking(sel.id, now, checkOutPicker.getValue(), notes),
+                        res -> reload.run());
+            }
+            return null;
+        });
+
+        dialog.showAndWait();
+    }
+
+    public static void openCheckInDialog(Booking existing, Runnable reload) {
         Dialog<Void> dialog = new Dialog<>();
         dialog.setTitle("Xác nhận nhận phòng & Bàn giao phòng");
         String rNum = (existing.room != null && existing.room.number != null) ? "Phòng " + existing.room.number : "";
@@ -1121,14 +1290,14 @@ public class BookingsView {
                 labeledBox("KHÁCH HÀNG (Cố định)", customerField),
                 labeledBox("PHÒNG LƯU TRÚ (Cố định)", roomField),
                 new HBox(12,
-                        labeledBox("NGÀY NHẬN PHÒNG THỰC TẾ (*)", actualInField),
-                        labeledBox("NGÀY TRẢ THỰC TẾ (*)", actualOutPicker),
+                        labeledBox("NGÀY NHẬN PHÒNG THỰC TẾ (HÔM NAY)", actualInField),
+                        labeledBox("NGÀY TRẢ PHÒNG (TÙY CHỈNH *)", actualOutPicker),
                         labeledBox("SỐ KHÁCH (Cố định)", guestsSpinner)),
                 labeledBox("TRẠNG THÁI MỚI", statusField),
                 labeledBox("GHI CHÚ KHI NHẬN PHÒNG", notesArea));
         form.setPadding(new Insets(20));
         form.setPrefWidth(640);
-        dialog.getDialogPane().setContent(form);
+        Util.setScrollableContent(dialog, form, 540);
         dialog.getDialogPane().getButtonTypes().addAll(ButtonType.CANCEL, ButtonType.OK);
 
         Button submitBtn = (Button) dialog.getDialogPane().lookupButton(ButtonType.OK);
@@ -1145,21 +1314,18 @@ public class BookingsView {
         dialog.setResultConverter(bt -> {
             if (bt == ButtonType.OK) {
                 if (actualOutPicker.getValue() == null) {
-                    Util.error("Vui lòng chọn ngày trả thực tế.");
+                    Util.error("Vui lòng chọn ngày trả phòng.");
                     return null;
                 }
                 if (actualOutPicker.getValue().isBefore(now.toLocalDate())) {
-                    Util.error("Ngày trả thực tế phải bằng hoặc sau ngày nhận phòng hôm nay (" + now.toLocalDate().format(DateTimeFormatter.ofPattern("dd/MM/yyyy")) + ").");
+                    Util.error("Ngày trả phòng phải bằng hoặc sau ngày nhận phòng hôm nay (" + now.toLocalDate().format(DateTimeFormatter.ofPattern("dd/MM/yyyy")) + ").");
                     return null;
                 }
 
                 String notes = notesArea.getText() != null ? notesArea.getText().trim() : "";
 
                 Util.runAsync(() -> ApiService.checkInBooking(existing.id, now, actualOutPicker.getValue(), notes),
-                        res -> {
-                            Util.success("Nhận phòng " + (res.room != null ? res.room.number : (existing.room != null ? existing.room.number : "")) + " thành công!");
-                            reload.run();
-                        });
+                        res -> reload.run());
             }
             return null;
         });
@@ -1184,8 +1350,9 @@ public class BookingsView {
 
     private static VBox labeledBox(String label, javafx.scene.Node field) {
         Label l = new Label(label);
+        l.getStyleClass().add("form-label");
         l.setStyle(
-                "-fx-font-family: 'Inter', sans-serif; -fx-font-size: 12px; -fx-font-weight: 800; -fx-text-fill: #E2E8F0;");
+                "-fx-font-family: 'Segoe UI', 'Inter', sans-serif; -fx-font-size: 13.5px; -fx-font-weight: 700; -fx-text-fill: #E2E8F0;");
         l.setMinSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
         l.setWrapText(false);
         return new VBox(5, l, field);

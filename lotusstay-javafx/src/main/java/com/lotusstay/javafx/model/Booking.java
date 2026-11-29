@@ -32,4 +32,20 @@ public class Booking {
             default -> "badge-neutral";
         };
     }
+
+    @Override
+    public String toString() {
+        String c = (code != null && !code.isBlank()) ? code
+                : (id != null ? String.format("DP%03d", id) : "DP");
+        String r = (room != null && room.number != null && !room.number.isBlank())
+                ? "P" + room.number
+                : "Chưa gán phòng";
+        String cust = (customer != null && customer.fullName != null && !customer.fullName.isBlank())
+                ? customer.fullName
+                : "Khách vãng lai";
+        String phone = (customer != null && customer.phone != null && !customer.phone.isBlank())
+                ? " (" + customer.phone + ")"
+                : "";
+        return c + " · " + r + " — " + cust + phone + " [" + statusLabel() + "]";
+    }
 }

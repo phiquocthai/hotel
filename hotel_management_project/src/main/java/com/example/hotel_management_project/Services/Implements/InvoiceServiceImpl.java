@@ -86,6 +86,19 @@ public class InvoiceServiceImpl implements InvoiceService {
         Booking booking = bookingRepo.findByIdWithDetails(request.getBookingId())
                 .orElseThrow(() -> new CustomException(ErrorCode.BOOKING_NOT_FOUND));
 
+        if (booking.getStatus() == BookingStatus.DA_HUY) {
+            throw new CustomException(ErrorCode.INVOICE_BOOKING_CANCELLED);
+        }
+        if (booking.getStatus() == BookingStatus.DAT_TRUOC) {
+            throw new CustomException(ErrorCode.INVOICE_BOOKING_NOT_CHECKED_IN);
+        }
+
+        boolean hasActiveInvoice = invoiceRepo.findByBookingIdOrderByCreatedAtDesc(booking.getId()).stream()
+                .anyMatch(i -> i.getPaymentStatus() != PaymentStatus.DA_HUY);
+        if (hasActiveInvoice) {
+            throw new CustomException(ErrorCode.INVOICE_BOOKING_ALREADY_EXISTS);
+        }
+
         Promotion promotion = null;
         if (request.getPromotionId() != null) {
             promotion = promotionRepo.findById(request.getPromotionId()).orElse(null);
@@ -108,6 +121,7 @@ public class InvoiceServiceImpl implements InvoiceService {
             }
             roomAmount = basePrice.multiply(BigDecimal.valueOf(nights));
         }
+        roomAmount = roomAmount.max(BigDecimal.ZERO);
 
         // 2. Tính tiền dịch vụ
         BigDecimal serviceAmount = request.getServiceAmount();
@@ -121,17 +135,21 @@ public class InvoiceServiceImpl implements InvoiceService {
                     })
                     .reduce(BigDecimal.ZERO, BigDecimal::add);
         }
+        serviceAmount = serviceAmount.max(BigDecimal.ZERO);
 
         // 3. Tiền phạt / phụ thu
-        BigDecimal penaltyAmount = request.getPenaltyAmount() != null ? request.getPenaltyAmount() : BigDecimal.ZERO;
+        BigDecimal penaltyAmount = request.getPenaltyAmount() != null ? request.getPenaltyAmount().max(BigDecimal.ZERO) : BigDecimal.ZERO;
 
         // 4. Giảm giá
         BigDecimal discountAmount = request.getDiscountAmount();
         if (discountAmount == null) {
+            LocalDate today = LocalDate.now();
             if (promotion != null) {
-                if (promotion.getEndDate() != null && promotion.getEndDate().isBefore(LocalDate.now())) {
+                if (promotion.getEndDate() != null && promotion.getEndDate().isBefore(today)) {
                     promotion.setActive(false);
                     promotionRepo.save(promotion);
+                    promotion = null;
+                } else if (promotion.getStartDate() != null && promotion.getStartDate().isAfter(today)) {
                     promotion = null;
                 }
             }
@@ -147,12 +165,14 @@ public class InvoiceServiceImpl implements InvoiceService {
                 discountAmount = BigDecimal.ZERO;
             }
         }
-        discountAmount = discountAmount.min(roomAmount.add(serviceAmount).add(penaltyAmount));
+        discountAmount = discountAmount.max(BigDecimal.ZERO).min(roomAmount.add(serviceAmount).add(penaltyAmount));
 
         // 5. Tổng tiền & Nhân viên lập hóa đơn
         BigDecimal totalAmount = request.getTotalAmount();
         if (totalAmount == null) {
             totalAmount = roomAmount.add(serviceAmount).add(penaltyAmount).subtract(discountAmount).max(BigDecimal.ZERO);
+        } else {
+            totalAmount = totalAmount.max(BigDecimal.ZERO);
         }
 
         Staff staff = resolveStaff(request.getStaffId());
@@ -166,45 +186,52 @@ public class InvoiceServiceImpl implements InvoiceService {
                 .penaltyAmount(penaltyAmount)
                 .discountAmount(discountAmount)
                 .totalAmount(totalAmount)
-                .paymentStatus(PaymentStatus.CHUA_THANH_TOAN)
+                .paymentStatus(totalAmount.compareTo(BigDecimal.ZERO) == 0 ? PaymentStatus.DA_THANH_TOAN : PaymentStatus.CHUA_THANH_TOAN)
                 .payments(new ArrayList<>())
                 .build();
 
         invoice = invoiceRepo.save(invoice);
 
-        // 6. Xử lý thanh toán nếu có phương thức thanh toán
-        if (request.getPaymentMethodId() != null) {
-            PaymentMethod pm = paymentMethodRepo.findById(request.getPaymentMethodId())
-                    .orElseThrow(() -> new CustomException(ErrorCode.PAYMENT_METHOD_NOT_FOUND));
+        // 6. Xử lý thanh toán nếu có phương thức thanh toán & số tiền > 0
+        if (request.getPaymentMethodId() != null && totalAmount.compareTo(BigDecimal.ZERO) > 0) {
+            BigDecimal requestedPay = request.getPaymentAmount() != null ? request.getPaymentAmount() : totalAmount;
+            if (requestedPay.compareTo(BigDecimal.ZERO) > 0) {
+                PaymentMethod pm = paymentMethodRepo.findById(request.getPaymentMethodId())
+                        .orElseThrow(() -> new CustomException(ErrorCode.PAYMENT_METHOD_NOT_FOUND));
 
-            BigDecimal payAmount = request.getPaymentAmount() != null ? request.getPaymentAmount() : totalAmount;
-            Payment payment = Payment.builder()
-                    .invoice(invoice)
-                    .paymentMethod(pm)
-                    .amount(payAmount)
-                    .transactionCode(request.getTransactionCode())
-                    .status(TransactionStatus.THANH_CONG)
-                    .paymentTime(LocalDateTime.now())
-                    .build();
+                BigDecimal effectivePay = requestedPay.min(totalAmount);
+                String payNote = (request.getNote() != null && !request.getNote().isBlank())
+                        ? request.getNote().trim()
+                        : (effectivePay.compareTo(totalAmount) >= 0 ? "Thanh toán đủ khi lập hóa đơn" : "Thanh toán một phần khi lập hóa đơn");
 
-            payment = paymentRepo.save(payment);
-            invoice.getPayments().add(payment);
+                Payment payment = Payment.builder()
+                        .invoice(invoice)
+                        .paymentMethod(pm)
+                        .staff(staff)
+                        .amount(effectivePay)
+                        .transactionCode(request.getTransactionCode() != null ? request.getTransactionCode().trim() : null)
+                        .note(payNote)
+                        .status(TransactionStatus.THANH_CONG)
+                        .paymentTime(LocalDateTime.now())
+                        .build();
 
-            if (payAmount.compareTo(totalAmount) >= 0) {
-                invoice.setPaymentStatus(PaymentStatus.DA_THANH_TOAN);
-            } else if (payAmount.compareTo(BigDecimal.ZERO) > 0) {
-                invoice.setPaymentStatus(PaymentStatus.THANH_TOAN_MOT_PHAN);
-            } else {
-                invoice.setPaymentStatus(PaymentStatus.CHUA_THANH_TOAN);
+                payment = paymentRepo.save(payment);
+                invoice.getPayments().add(payment);
+
+                if (effectivePay.compareTo(totalAmount) >= 0) {
+                    invoice.setPaymentStatus(PaymentStatus.DA_THANH_TOAN);
+                } else {
+                    invoice.setPaymentStatus(PaymentStatus.THANH_TOAN_MOT_PHAN);
+                }
+                invoice = invoiceRepo.save(invoice);
             }
-            invoice = invoiceRepo.save(invoice);
         } else if (request.getPaymentStatus() != null) {
             invoice.setPaymentStatus(request.getPaymentStatus());
             invoice = invoiceRepo.save(invoice);
         }
 
         // 7. Xử lý trả phòng nếu được yêu cầu
-        if (performCheckOut) {
+        if (performCheckOut && booking.getStatus() != BookingStatus.DA_TRA) {
             booking.setStatus(BookingStatus.DA_TRA);
             if (booking.getActualCheckOutTime() == null) {
                 booking.setActualCheckOutTime(LocalDateTime.now());
@@ -263,10 +290,15 @@ public class InvoiceServiceImpl implements InvoiceService {
 
     @Override
     public InvoiceResponse getInvoiceByBookingId(Long bookingId) {
-        Invoice invoice = invoiceRepo.findByBookingId(bookingId)
-                .orElseThrow(() -> new CustomException(ErrorCode.INVOICE_NOT_FOUND));
-
-        return getInvoiceById(invoice.getId());
+        List<Invoice> list = invoiceRepo.findByBookingIdOrderByCreatedAtDesc(bookingId);
+        if (list == null || list.isEmpty()) {
+            throw new CustomException(ErrorCode.INVOICE_NOT_FOUND);
+        }
+        Invoice selected = list.stream()
+                .filter(i -> i.getPaymentStatus() != PaymentStatus.DA_HUY)
+                .findFirst()
+                .orElse(list.get(0));
+        return getInvoiceById(selected.getId());
     }
 
     @Override
@@ -370,9 +402,31 @@ public class InvoiceServiceImpl implements InvoiceService {
         if (invoice.getPaymentStatus() == PaymentStatus.DA_HUY) {
             throw new CustomException(ErrorCode.INVOICE_ALREADY_CANCELLED);
         }
+        if (invoice.getPaymentStatus() == PaymentStatus.DA_THANH_TOAN) {
+            throw new CustomException(ErrorCode.INVOICE_ALREADY_PAID);
+        }
+        if (paymentRequest.getAmount() == null || paymentRequest.getAmount().compareTo(BigDecimal.ZERO) <= 0) {
+            throw new CustomException(ErrorCode.PAYMENT_INVALID_AMOUNT);
+        }
 
         PaymentMethod pm = paymentMethodRepo.findById(paymentRequest.getPaymentMethodId())
                 .orElseThrow(() -> new CustomException(ErrorCode.PAYMENT_METHOD_NOT_FOUND));
+
+        List<Payment> existingPayments = paymentRepo.findByInvoiceIdWithMethod(invoiceId);
+        BigDecimal alreadyPaid = existingPayments.stream()
+                .filter(p -> p.getStatus() == TransactionStatus.THANH_CONG && p.getAmount() != null)
+                .map(Payment::getAmount)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+
+        BigDecimal totalAmount = invoice.getTotalAmount() != null ? invoice.getTotalAmount() : BigDecimal.ZERO;
+        BigDecimal remaining = totalAmount.subtract(alreadyPaid).max(BigDecimal.ZERO);
+        if (remaining.compareTo(BigDecimal.ZERO) <= 0) {
+            invoice.setPaymentStatus(PaymentStatus.DA_THANH_TOAN);
+            invoiceRepo.save(invoice);
+            throw new CustomException(ErrorCode.INVOICE_ALREADY_PAID);
+        }
+
+        BigDecimal effectiveAmount = paymentRequest.getAmount().min(remaining);
 
         Staff staff = resolveStaff(paymentRequest.getStaffId());
         if (staff == null && invoice.getStaff() != null) {
@@ -382,9 +436,9 @@ public class InvoiceServiceImpl implements InvoiceService {
         Payment payment = Payment.builder()
                 .invoice(invoice)
                 .paymentMethod(pm)
-                .amount(paymentRequest.getAmount())
-                .transactionCode(paymentRequest.getTransactionCode())
-                .note(paymentRequest.getNote())
+                .amount(effectiveAmount)
+                .transactionCode(paymentRequest.getTransactionCode() != null ? paymentRequest.getTransactionCode().trim() : null)
+                .note(paymentRequest.getNote() != null ? paymentRequest.getNote().trim() : null)
                 .staff(staff)
                 .status(paymentRequest.getStatus() != null ? paymentRequest.getStatus() : TransactionStatus.THANH_CONG)
                 .paymentTime(paymentRequest.getPaymentTime() != null ? paymentRequest.getPaymentTime() : LocalDateTime.now())
@@ -392,14 +446,9 @@ public class InvoiceServiceImpl implements InvoiceService {
 
         payment = paymentRepo.save(payment);
 
-        // Tính lại tổng số tiền đã thanh toán thành công
-        List<Payment> allPayments = paymentRepo.findByInvoiceIdWithMethod(invoiceId);
-        BigDecimal totalPaid = allPayments.stream()
-                .filter(p -> p.getStatus() == TransactionStatus.THANH_CONG && p.getAmount() != null)
-                .map(Payment::getAmount)
-                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        BigDecimal totalPaid = alreadyPaid.add(payment.getStatus() == TransactionStatus.THANH_CONG ? effectiveAmount : BigDecimal.ZERO);
 
-        if (totalPaid.compareTo(invoice.getTotalAmount()) >= 0) {
+        if (totalPaid.compareTo(totalAmount) >= 0) {
             invoice.setPaymentStatus(PaymentStatus.DA_THANH_TOAN);
         } else if (totalPaid.compareTo(BigDecimal.ZERO) > 0) {
             invoice.setPaymentStatus(PaymentStatus.THANH_TOAN_MOT_PHAN);
@@ -407,6 +456,22 @@ public class InvoiceServiceImpl implements InvoiceService {
             invoice.setPaymentStatus(PaymentStatus.CHUA_THANH_TOAN);
         }
         invoiceRepo.save(invoice);
+
+        // Tùy chọn đồng thời trả phòng nếu khách đang lưu trú
+        if (Boolean.TRUE.equals(paymentRequest.getAutoCheckOut()) && invoice.getBooking() != null) {
+            Booking booking = invoice.getBooking();
+            if (booking.getStatus() == BookingStatus.DANG_O || booking.getStatus() == BookingStatus.DAT_TRUOC) {
+                booking.setStatus(BookingStatus.DA_TRA);
+                if (booking.getActualCheckOutTime() == null) {
+                    booking.setActualCheckOutTime(LocalDateTime.now());
+                }
+                if (booking.getRoom() != null && booking.getRoom().getStatus() != RoomStatus.DANG_BAO_TRI) {
+                    booking.getRoom().setStatus(RoomStatus.DANG_DON);
+                    roomRepo.save(booking.getRoom());
+                }
+                bookingRepo.save(booking);
+            }
+        }
 
         return paymentConverter.toResponse(payment);
     }

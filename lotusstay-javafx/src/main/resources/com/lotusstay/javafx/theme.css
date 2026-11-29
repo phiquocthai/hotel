@@ -41,8 +41,8 @@
     -fx-primary-hover:               #FBBF24;
     -fx-primary-active:              #D97706;
 
-    -fx-font-family:                 "Inter", "Segoe UI", sans-serif;
-    -fx-font-size:                   13.5px;
+    -fx-font-family:                 "Segoe UI", "Inter", sans-serif;
+    -fx-font-size:                   14px;
     -fx-background-color:            #0A0D14;
 }
 
@@ -256,14 +256,14 @@
 
 .form-label {
     -fx-text-fill: #E2E8F0;
-    -fx-font-size: 13px;
+    -fx-font-size: 13.5px;
     -fx-font-weight: 700;
-    -fx-font-family: "Inter", sans-serif;
+    -fx-font-family: "Segoe UI", "Inter", sans-serif;
 }
 
 .label, .text {
     -fx-text-fill: #FFFFFF;
-    -fx-font-family: "Inter", sans-serif;
+    -fx-font-family: "Segoe UI", "Inter", sans-serif;
 }
 
 .hint-text {
@@ -550,36 +550,45 @@
 
 /* ── 8. FORM INPUTS & CONTROLS ───────────────────────────────────────────── */
 .text-field, .password-field, .text-area {
-    -fx-background-color: #1A2230;
+    -fx-background-color: #161E2B;
     -fx-text-fill: #FFFFFF;
     -fx-prompt-text-fill: #64748B;
     -fx-background-radius: 8;
-    -fx-border-color: #2D3748;
-    -fx-border-width: 1;
+    -fx-border-color: rgba(56, 189, 248, 0.28);
+    -fx-border-width: 1.2;
     -fx-border-radius: 8;
-    -fx-padding: 9 12;
+    -fx-padding: 8 12;
     -fx-font-size: 13.5px;
+}
+
+.text-field:hover, .password-field:hover, .text-area:hover {
+    -fx-border-color: rgba(56, 189, 248, 0.55);
 }
 
 .text-field:focused, .password-field:focused, .text-area:focused {
     -fx-border-color: #F59E0B;
-    -fx-effect: dropshadow(gaussian, rgba(245, 158, 11, 0.25), 6, 0, 0, 0);
+    -fx-effect: dropshadow(gaussian, rgba(245, 158, 11, 0.28), 7, 0, 0, 0);
 }
 
 .combo-box {
-    -fx-background-color: #1A2230;
+    -fx-background-color: #161E2B;
     -fx-text-fill: #FFFFFF;
     -fx-background-radius: 8;
-    -fx-border-color: #2D3748;
-    -fx-border-width: 1;
+    -fx-border-color: rgba(168, 85, 247, 0.35);
+    -fx-border-width: 1.2;
     -fx-border-radius: 8;
     -fx-padding: 2 4;
     -fx-font-size: 13.5px;
     -fx-text-overrun: clip;
 }
 
+.combo-box:hover {
+    -fx-border-color: rgba(56, 189, 248, 0.65);
+}
+
 .combo-box:focused {
     -fx-border-color: #F59E0B;
+    -fx-effect: dropshadow(gaussian, rgba(245, 158, 11, 0.28), 7, 0, 0, 0);
 }
 
 .combo-box .list-cell {
@@ -613,38 +622,38 @@
 
 /* ── 9. MODAL DIALOGS ────────────────────────────────────────────────────── */
 .dialog-pane {
-    -fx-background-color: #141A23;
-    -fx-border-color: #2D3748;
-    -fx-border-width: 1;
+    -fx-background-color: #111722;
+    -fx-border-color: linear-gradient(to bottom right, rgba(245, 158, 11, 0.72), rgba(56, 189, 248, 0.6));
+    -fx-border-width: 1.5;
     -fx-border-radius: 12;
     -fx-background-radius: 12;
-    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.65), 28, 0, 0, 10);
+    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.72), 28, 0, 0, 10);
     -fx-padding: 0;
 }
 
 .dialog-pane .header-panel {
-    -fx-background-color: #10151E;
-    -fx-border-color: transparent transparent #1E2532 transparent;
-    -fx-border-width: 0 0 1 0;
+    -fx-background-color: #0E131D;
+    -fx-border-color: transparent transparent rgba(245, 158, 11, 0.3) transparent;
+    -fx-border-width: 0 0 1.2 0;
     -fx-border-radius: 12 12 0 0;
     -fx-background-radius: 12 12 0 0;
-    -fx-padding: 18 24;
+    -fx-padding: 14 22;
 }
 
 .dialog-pane .header-panel .label {
     -fx-font-family: "Montserrat", sans-serif;
     -fx-text-fill: #FFFFFF;
-    -fx-font-size: 17px;
+    -fx-font-size: 16.5px;
     -fx-font-weight: 800;
 }
 
 .dialog-pane .button-bar {
-    -fx-background-color: #10151E;
-    -fx-border-color: #1E2532 transparent transparent transparent;
-    -fx-border-width: 1 0 0 0;
+    -fx-background-color: #0E131D;
+    -fx-border-color: rgba(56, 189, 248, 0.25) transparent transparent transparent;
+    -fx-border-width: 1.2 0 0 0;
     -fx-border-radius: 0 0 12 12;
     -fx-background-radius: 0 0 12 12;
-    -fx-padding: 14 24;
+    -fx-padding: 12 22;
 }
 
 .dialog-pane .button-bar .button {
@@ -675,6 +684,27 @@
     -fx-font-family: "Inter", sans-serif;
     -fx-font-size: 13.5px;
     -fx-padding: 16 24;
+}
+
+.dialog-pane .scroll-pane,
+.dialog-pane .scroll-pane > .viewport {
+    -fx-background-color: transparent;
+    -fx-background: transparent;
+    -fx-border-color: transparent;
+}
+
+.dialog-pane .scroll-bar:vertical {
+    -fx-pref-width: 10px;
+    -fx-background-color: transparent;
+}
+
+.dialog-pane .scroll-bar:vertical .thumb {
+    -fx-background-color: #475569;
+    -fx-background-radius: 6;
+}
+
+.dialog-pane .scroll-bar:vertical .thumb:hover {
+    -fx-background-color: #F59E0B;
 }
 
 /* ── 10. DASHBOARD HERO & KPI CARDS ──────────────────────────────────────── */
@@ -760,6 +790,10 @@
     -fx-border-color: #212936 #212936 #212936 #10B981;
 }
 
+.room-diagram-card.status-dat_truoc {
+    -fx-border-color: #212936 #212936 #212936 #38BDF8;
+}
+
 .room-diagram-card.status-dang_o {
     -fx-border-color: #212936 #212936 #212936 #8B5CF6;
 }
@@ -803,6 +837,12 @@
     -fx-border-color: rgba(16, 185, 129, 0.35);
 }
 
+.badge-dark-dat_truoc {
+    -fx-background-color: rgba(56, 189, 248, 0.16);
+    -fx-text-fill: #38BDF8;
+    -fx-border-color: rgba(56, 189, 248, 0.35);
+}
+
 .badge-dark-dang_o {
     -fx-background-color: rgba(139, 92, 246, 0.16);
     -fx-text-fill: #C4B5FD;
@@ -843,7 +883,7 @@
     -fx-font-family: "Inter", "Segoe UI", sans-serif;
 }
 
-/* ── 16. SLIDER & TEXT FIELD PREMIUM STYLING ────────────────────────────── */
+/* ── 16. SLIDER STYLING ──────────────────────────────────────────────────── */
 .slider .track {
     -fx-background-color: #1E293B;
     -fx-background-radius: 4px;
@@ -863,22 +903,4 @@
     -fx-background-color: #FBBF24;
     -fx-scale-x: 1.15;
     -fx-scale-y: 1.15;
-}
-
-.text-field {
-    -fx-background-color: #141A23;
-    -fx-border-color: #2D3748;
-    -fx-border-width: 1px;
-    -fx-border-radius: 6px;
-    -fx-background-radius: 6px;
-    -fx-text-fill: #FFFFFF;
-    -fx-prompt-text-fill: #94A3B8;
-    -fx-padding: 7 12;
-    -fx-font-family: 'Inter', sans-serif;
-    -fx-font-size: 13px;
-}
-
-.text-field:focused {
-    -fx-border-color: #F59E0B;
-    -fx-effect: dropshadow(gaussian, rgba(245, 158, 11, 0.25), 5, 0, 0, 1);
 }

@@ -51,10 +51,10 @@ public class AiServiceImpl implements AiService {
                     """ + realtimeContext + """
                     
                     YÊU CẦU TRẢ LỜI:
-                    - Trả lời bằng tiếng Việt, thân thiện, chuyên nghiệp, xưng 'LotusStay AI' hoặc 'Em/Tôi', gọi khách là 'Quý khách' hoặc 'Anh/Chị'.
-                    - Chỉ sử dụng các thông tin chính xác từ dữ liệu phía trên để trả lời về tình trạng phòng, giá, dịch vụ, khuyến mãi, tài khoản thanh toán.
-                    - Định dạng câu trả lời gọn gàng, dùng bullet point, in đậm tiêu đề.
-                    - Nếu khách hỏi câu hỏi chung hoặc chào hỏi, hãy chào đón nồng nhiệt và gợi ý các tính năng hỗ trợ.
+                    - Trả lời bằng tiếng Việt, thân thiện, chuyên nghiệp, xưng 'LotusStay AI' hoặc 'Em/Tôi', gọi người dùng là 'Quý khách' hoặc 'Anh/Chị'.
+                    - Chỉ sử dụng các thông tin chính xác từ dữ liệu phía trên để trả lời về: hóa đơn, công nợ chưa thu tiền, doanh thu, đơn đặt phòng đang ở/đặt trước, tình trạng phòng, giá phòng, dịch vụ, khuyến mãi, phương thức thanh toán, khách hàng và nhân sự.
+                    - Định dạng câu trả lời gọn gàng, dùng bullet point, in đậm tiêu đề và các con số quan trọng.
+                    - Nếu người dùng hỏi câu hỏi chung hoặc chào hỏi, hãy chào đón nồng nhiệt và gợi ý các tính năng tra cứu hỗ trợ.
                     """;
 
             final String convId = conversationId;

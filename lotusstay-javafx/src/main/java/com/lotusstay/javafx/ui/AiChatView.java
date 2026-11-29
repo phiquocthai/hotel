@@ -65,7 +65,7 @@ public class AiChatView {
 
         titleWithBadge.getChildren().addAll(title, onlineBadge);
 
-        Label subtitle = new Label("Tích hợp Spring AI ChatClient & ChatMemory: Tự động truy xuất phòng trống, biểu phí, dịch vụ và chính sách khách sạn.");
+        Label subtitle = new Label("Tích hợp Spring AI ChatClient & ChatMemory: Truy xuất hóa đơn chưa thu, đặt phòng, doanh thu, phòng trống, dịch vụ & chính sách.");
         subtitle.setStyle("-fx-font-family: 'Inter', sans-serif; -fx-font-size: 12px; -fx-text-fill: #8C9CB2;");
         titleBox.getChildren().addAll(titleWithBadge, subtitle);
 
@@ -81,7 +81,7 @@ public class AiChatView {
         headerRow.getChildren().addAll(avatarBadge, titleBox, headerSpacer, newChatBtn);
 
         // Quick Suggestion Chips (Gợi ý câu hỏi nhanh)
-        HBox chipsRow = new HBox(8);
+        FlowPane chipsRow = new FlowPane(8, 8);
         chipsRow.setAlignment(Pos.CENTER_LEFT);
 
         Label chipTitle = new Label("Gợi ý nhanh:");
@@ -89,12 +89,12 @@ public class AiChatView {
         chipsRow.getChildren().add(chipTitle);
 
         String[] quickPrompts = {
+                "Hóa đơn nào chưa thu tiền?",
+                "Đơn đặt phòng đang ở & đặt trước?",
+                "Thống kê doanh thu & công nợ?",
                 "Tình trạng phòng hôm nay?",
                 "Bảng giá các loại phòng?",
-                "Các dịch vụ khách sạn có gì?",
-                "Khuyến mãi đang áp dụng?",
-                "Phương thức thanh toán & STK?",
-                "Quy định nhận và trả phòng?"
+                "Phương thức thanh toán & STK?"
         };
 
         for (String prompt : quickPrompts) {
