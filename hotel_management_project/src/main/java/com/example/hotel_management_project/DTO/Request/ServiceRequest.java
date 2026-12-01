@@ -25,8 +25,5 @@ public class ServiceRequest {
     @DecimalMin(value = "0.0", inclusive = false, message = "Giá dịch vụ phải lớn hơn 0")
     private BigDecimal price;
 
-    @Size(max = 255, message = "Đường dẫn hình ảnh không được vượt quá 255 ký tự")
-    private String imagePath;
-
     private Boolean active;
 }

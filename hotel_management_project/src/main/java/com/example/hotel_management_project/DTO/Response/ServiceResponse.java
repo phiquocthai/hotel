@@ -16,7 +16,6 @@ public class ServiceResponse {
     private Long id;
     private String name;
     private BigDecimal price;
-    private String imagePath;
     private Boolean active;
     private LocalDateTime createdAt;
     private LocalDateTime modifiedAt;

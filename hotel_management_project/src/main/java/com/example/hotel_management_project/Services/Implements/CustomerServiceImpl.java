@@ -9,15 +9,21 @@ import com.example.hotel_management_project.Repository.CustomerRepo;
 import com.example.hotel_management_project.Services.CustomerService;
 import com.example.hotel_management_project.DTO.CustomException;
 import com.example.hotel_management_project.Models.Enums.ErrorCode;
+import com.example.hotel_management_project.Utils.ImageStorageUtil;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
+import java.util.Objects;
 import java.util.stream.Collectors;
 
 @Service
 public class CustomerServiceImpl implements CustomerService {
+
+    private static final String IMAGE_FOLDER = "customers";
+    private static final String IMAGE_URL_PREFIX = "/api/customer/images/";
 
     private final CustomerRepo customerRepo;
     private final CustomerConverter customerConverter;
@@ -47,8 +53,12 @@ public class CustomerServiceImpl implements CustomerService {
             throw new CustomException(ErrorCode.CUSTOMER_EXISTED);
         }
 
+        String oldImagePath = existingCustomer.getImagePath();
         customerConverter.updateEntity(request, existingCustomer);
         existingCustomer = customerRepo.save(existingCustomer);
+        if (oldImagePath != null && !Objects.equals(oldImagePath, existingCustomer.getImagePath())) {
+            ImageStorageUtil.deleteLocalImageIfExists(oldImagePath, IMAGE_FOLDER, IMAGE_URL_PREFIX);
+        }
         return customerConverter.toCustomerResponse(existingCustomer);
     }
 
@@ -102,5 +112,24 @@ public class CustomerServiceImpl implements CustomerService {
                 .orElseThrow(() -> new CustomException(ErrorCode.CUSTOMER_NOT_FOUND));
         customer.setActive(false);
         customerRepo.save(customer);
+    }
+
+    @Override
+    public String uploadCustomerImage(MultipartFile file) {
+        return ImageStorageUtil.saveImage(file, IMAGE_FOLDER, IMAGE_URL_PREFIX, "khách hàng");
+    }
+
+    @Override
+    public CustomerResponse uploadCustomerImage(Long id, MultipartFile file) {
+        Customer customer = customerRepo.findById(id)
+                .orElseThrow(() -> new CustomException(ErrorCode.CUSTOMER_NOT_FOUND));
+        String oldImagePath = customer.getImagePath();
+        String imageUrl = uploadCustomerImage(file);
+        customer.setImagePath(imageUrl);
+        customer = customerRepo.save(customer);
+        if (oldImagePath != null && !Objects.equals(oldImagePath, imageUrl)) {
+            ImageStorageUtil.deleteLocalImageIfExists(oldImagePath, IMAGE_FOLDER, IMAGE_URL_PREFIX);
+        }
+        return customerConverter.toCustomerResponse(customer);
     }
 }

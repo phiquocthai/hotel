@@ -158,7 +158,6 @@ CREATE TABLE `dich_vu` (
   `ma_dich_vu` bigint NOT NULL AUTO_INCREMENT,
   `ten_dich_vu` varchar(100) NOT NULL,
   `don_gia` decimal(12,0) NOT NULL,
-  `duong_dan_anh` varchar(255) DEFAULT NULL,
   `dang_hoat_dong` tinyint(1) NOT NULL DEFAULT '1',
   `ngay_tao` datetime DEFAULT CURRENT_TIMESTAMP,
   `ngay_sua` datetime DEFAULT NULL,
@@ -172,7 +171,7 @@ CREATE TABLE `dich_vu` (
 
 LOCK TABLES `dich_vu` WRITE;
 /*!40000 ALTER TABLE `dich_vu` DISABLE KEYS */;
-INSERT INTO `dich_vu` VALUES (1,'Giặt ủi quần áo',50000,'images/giat-ui.jpg',1,'2026-10-26 02:25:48',NULL),(2,'Dịch vụ đưa đón sân bay',250000,'images/dua-don-san-bay.jpg',1,'2026-10-26 02:25:48',NULL),(3,'Ăn sáng tại phòng',100000,'images/an-sang.jpg',1,'2026-10-26 02:25:48',NULL),(4,'Thuê xe máy',150000,'images/thue-xe-may.jpg',1,'2026-10-26 02:25:48',NULL),(5,'Dịch vụ spa và massage',300000,'images/spa-massage.jpg',1,'2026-10-26 02:25:48',NULL);
+INSERT INTO `dich_vu` VALUES (1,'Giặt ủi quần áo',50000,1,'2026-10-26 02:25:48',NULL),(2,'Dịch vụ đưa đón sân bay',250000,1,'2026-10-26 02:25:48',NULL),(3,'Ăn sáng tại phòng',100000,1,'2026-10-26 02:25:48',NULL),(4,'Thuê xe máy',150000,1,'2026-10-26 02:25:48',NULL),(5,'Dịch vụ spa và massage',300000,1,'2026-10-26 02:25:48',NULL);
 /*!40000 ALTER TABLE `dich_vu` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -245,7 +244,7 @@ CREATE TABLE `khach_hang` (
 
 LOCK TABLES `khach_hang` WRITE;
 /*!40000 ALTER TABLE `khach_hang` DISABLE KEYS */;
-INSERT INTO `khach_hang` VALUES (1,'Nguyễn Văn An','079201000001','an.nguyen@gmail.com','0901111111',NULL,1,'2026-10-26 02:25:48',NULL),(2,'Trần Thị Bình','079201000002','binh.tran@gmail.com','0902222222',NULL,1,'2026-10-26 02:25:48',NULL),(3,'Lê Hoàng Nam','079201000003','nam.le@gmail.com','0903333333',NULL,1,'2026-10-26 02:25:48',NULL),(4,'Phạm Thị Hoa','079201000004','hoa.pham@gmail.com','0904444444',NULL,1,'2026-10-26 02:25:48',NULL),(5,'Đỗ Minh Tuấn','079201000005','tuan.do@gmail.com','0905555555',NULL,1,'2026-10-26 02:25:48',NULL),(6,'Võ Ngọc Lan','079201000006','lan.vo@gmail.com','0906666666',NULL,1,'2026-10-26 02:25:48',NULL),(7,'Bùi Quốc Huy','079201000007','huy.bui@gmail.com','0907777777',NULL,1,'2026-10-26 02:25:48',NULL),(8,'Đặng Thùy Linh','079201000008','linh.dang@gmail.com','0908888888',NULL,1,'2026-10-26 02:25:48',NULL),(9,'Hồ Thanh Phong','079201000009','phong.ho@gmail.com','0909999999',NULL,1,'2026-10-26 02:25:48',NULL),(10,'Ngô Mỹ Duyên','079201000010','duyen.ngo@gmail.com','0910000000',NULL,1,'2026-10-26 02:25:48',NULL);
+INSERT INTO `khach_hang` VALUES (1,'Nguyễn Văn An','079201000001','an.nguyen@gmail.com','0901111111','/api/customer/images/1796137201944_b1bfa6db.jpg',1,'2026-10-26 02:25:48',NULL),(2,'Trần Thị Bình','079201000002','binh.tran@gmail.com','0902222222','/api/customer/images/1796137216286_c5a3c2c7.jpg',1,'2026-10-26 02:25:48',NULL),(3,'Lê Hoàng Nam','079201000003','nam.le@gmail.com','0903333333','/api/customer/images/1796137307800_7eadf91b.jpg',1,'2026-10-26 02:25:48',NULL),(4,'Phạm Thị Hoa','079201000004','hoa.pham@gmail.com','0904444444','/api/customer/images/1796137317594_510769c7.jpg',1,'2026-10-26 02:25:48',NULL),(5,'Đỗ Minh Tuấn','079201000005','tuan.do@gmail.com','0905555555',NULL,1,'2026-10-26 02:25:48',NULL),(6,'Võ Ngọc Lan','079201000006','lan.vo@gmail.com','0906666666','/api/customer/images/1796137264604_de5e03ca.jpg',1,'2026-10-26 02:25:48',NULL),(7,'Bùi Quốc Huy','079201000007','huy.bui@gmail.com','0907777777','/api/customer/images/1796138733890_507db5f8.jpg',1,'2026-10-26 02:25:48',NULL),(8,'Đặng Thùy Linh','079201000008','linh.dang@gmail.com','0908888888','/api/customer/images/1796138720668_d33cc6ea.jpg',1,'2026-10-26 02:25:48',NULL),(9,'Hồ Thanh Phong','079201000009','phong.ho@gmail.com','0909999999','/api/customer/images/1796138754077_ce0bb1e4.jpg',1,'2026-10-26 02:25:48',NULL),(10,'Ngô Mỹ Duyên','079201000010','duyen.ngo@gmail.com','0910000000','/api/customer/images/1796138902402_1cd25f7c.jpg',1,'2026-10-26 02:25:48',NULL);
 /*!40000 ALTER TABLE `khach_hang` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -309,7 +308,7 @@ CREATE TABLE `loai_phong` (
 
 LOCK TABLES `loai_phong` WRITE;
 /*!40000 ALTER TABLE `loai_phong` DISABLE KEYS */;
-INSERT INTO `loai_phong` VALUES (1,'Single',450000,1,'images/single.jpg',1,'2026-10-26 02:25:47',NULL),(2,'Double',650000,2,'images/double.jpg',1,'2026-10-26 02:25:47',NULL),(3,'Family',950000,4,'images/family.jpg',1,'2026-10-26 02:25:47',NULL),(4,'Deluxe',1200000,3,'images/deluxe.jpg',1,'2026-10-26 02:25:47',NULL),(5,'VIP',1800000,4,'images/vip.jpg',1,'2026-10-26 02:25:47',NULL);
+INSERT INTO `loai_phong` VALUES (1,'Single',450000,1,'/api/room-type/images/1796130536894_7c141413.jpg',1,'2026-10-26 02:25:47',NULL),(2,'Double',650000,2,'/api/room-type/images/1796132057695_8d821e02.jpg',1,'2026-10-26 02:25:47',NULL),(3,'Family',950000,4,'/api/room-type/images/1796132135911_8a011487.jpg',1,'2026-10-26 02:25:47',NULL),(4,'Deluxe',1200000,3,'/api/room-type/images/1796130599958_be89b5c7.jpg',1,'2026-10-26 02:25:47',NULL),(5,'VIP',1800000,4,'/api/room-type/images/1796130612401_73fb4b6d.jpg',1,'2026-10-26 02:25:47',NULL);
 /*!40000 ALTER TABLE `loai_phong` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -342,7 +341,7 @@ CREATE TABLE `nhan_vien` (
 
 LOCK TABLES `nhan_vien` WRITE;
 /*!40000 ALTER TABLE `nhan_vien` DISABLE KEYS */;
-INSERT INTO `nhan_vien` VALUES (1,'quocthai_admin','quocthai.admin@hotel.vn','$2a$10$4iDZeSoVuS7C74JYJkcyiet5clIbH1ahf6xj6HpsjrOUiPfR68K3O','0901234567','Phí Quốc Thái','ADMIN','/api/staff/images/1794823355875_058459e8.png',1),(2,'thimai_mgr','thimai.mgr@hotel.vn','$2a$10$4iDZeSoVuS7C74JYJkcyiet5clIbH1ahf6xj6HpsjrOUiPfR68K3O','0912345678','Nguyễn Thị Mai','MANAGER','/api/staff/images/1794823386051_5b2f7139.jpg',1),(3,'vanhung_rec','vanhung.rec@hotel.vn','$2a$10$4iDZeSoVuS7C74JYJkcyiet5clIbH1ahf6xj6HpsjrOUiPfR68K3O','0923456789','Trần Văn Hùng','RECEPTION','/api/staff/images/1794823413715_9807d206.jpg',1),(4,'thithao_rec','thithao.rec@hotel.vn','$2a$10$4iDZeSoVuS7C74JYJkcyiet5clIbH1ahf6xj6HpsjrOUiPfR68K3O','0934567890','Lê Thị Thảo','RECEPTION','',1),(5,'manager_01','mgr01@hotel.vn','$2a$10$GIjcI0lkO35MfwoDO/dlmOr73S1IqgFseQ7ezL.iVYJmrVzo39oRm','0900000001','Lê Văn Quản','MANAGER',NULL,1),(6,'manager_02','mgr02@hotel.vn','$2a$10$GIjcI0lkO35MfwoDO/dlmOr73S1IqgFseQ7ezL.iVYJmrVzo39oRm','0900000002','Nguyễn Thị Lý','MANAGER',NULL,1),(7,'manager_03','mgr03@hotel.vn','$2a$10$GIjcI0lkO35MfwoDO/dlmOr73S1IqgFseQ7ezL.iVYJmrVzo39oRm','0900000003','Trần Đình Trọng','MANAGER','/api/staff/images/1794823453126_37e34bd8.jpg',1),(8,'staff_01','reception01@hotel.vn','$2a$10$gvUXqdWvrKBg4fNU9dvZ9upqcTf71ateKiu.US6C0TTUUUL4L1J86','0900000004','Phạm Xuân Staff','RECEPTION',NULL,1),(9,'staff_02','reception02@hotel.vn','$2a$10$gvUXqdWvrKBg4fNU9dvZ9upqcTf71ateKiu.US6C0TTUUUL4L1J86','0900000005','Đỗ Minh Tân','RECEPTION',NULL,1),(10,'staff_03','reception03@hotel.vn','$2a$10$gvUXqdWvrKBg4fNU9dvZ9upqcTf71ateKiu.US6C0TTUUUL4L1J86','0900000006','Vũ Ngọc Hân','RECEPTION',NULL,1),(11,'staff_04','reception04@hotel.vn','$2a$10$gvUXqdWvrKBg4fNU9dvZ9upqcTf71ateKiu.US6C0TTUUUL4L1J86','0900000007','Hoàng Kim Hữu','RECEPTION',NULL,1),(12,'staff_05','reception05@hotel.vn','$2a$10$gvUXqdWvrKBg4fNU9dvZ9upqcTf71ateKiu.US6C0TTUUUL4L1J86','0900000008','Ngô Thanh Vân','RECEPTION',NULL,1),(13,'staff_06','reception06@hotel.vn','$2a$10$gvUXqdWvrKBg4fNU9dvZ9upqcTf71ateKiu.US6C0TTUUUL4L1J86','0900000009','Lý Hải Nhai','RECEPTION',NULL,1),(14,'staff_07','reception07@hotel.vn','$2a$10$gvUXqdWvrKBg4fNU9dvZ9upqcTf71ateKiu.US6C0TTUUUL4L1J86','0900000010','Trịnh Quốc Bảo','RECEPTION',NULL,1),(15,'staff_huong','nguyenvanmaihuong@gmail.com','$2a$10$C6jS8VUkp.Kkdhtv.Jx0u.Ympek7ZZRdfKLmZdknqiqnjc/HBB6cW','0912131415','Nguyễn Văn Mai Hương','RECEPTION',NULL,1);
+INSERT INTO `nhan_vien` VALUES (1,'quocthai_admin','quocthai.admin@hotel.vn','$2a$10$4iDZeSoVuS7C74JYJkcyiet5clIbH1ahf6xj6HpsjrOUiPfR68K3O','0901234567','Phí Quốc Thái','ADMIN','/api/staff/images/1794823355875_058459e8.png',1),(2,'thimai_mgr','thimai.mgr@hotel.vn','$2a$10$4iDZeSoVuS7C74JYJkcyiet5clIbH1ahf6xj6HpsjrOUiPfR68K3O','0912345678','Nguyễn Thị Mai','MANAGER','/api/staff/images/1794823386051_5b2f7139.jpg',1),(3,'vanhung_rec','vanhung.rec@hotel.vn','$2a$10$4iDZeSoVuS7C74JYJkcyiet5clIbH1ahf6xj6HpsjrOUiPfR68K3O','0923456789','Trần Văn Hùng','RECEPTION','/api/staff/images/1794823413715_9807d206.jpg',1),(4,'thithao_rec','thithao.rec@hotel.vn','$2a$10$4iDZeSoVuS7C74JYJkcyiet5clIbH1ahf6xj6HpsjrOUiPfR68K3O','0934567890','Lê Thị Thảo','RECEPTION','/api/staff/images/1796136446682_1b17b481.jpg',1),(5,'manager_01','mgr01@hotel.vn','$2a$10$GIjcI0lkO35MfwoDO/dlmOr73S1IqgFseQ7ezL.iVYJmrVzo39oRm','0900000001','Lê Văn Quản','MANAGER','/api/staff/images/1796136478306_0546e21f.jpg',1),(6,'manager_02','mgr02@hotel.vn','$2a$10$GIjcI0lkO35MfwoDO/dlmOr73S1IqgFseQ7ezL.iVYJmrVzo39oRm','0900000002','Nguyễn Thị Lý','MANAGER','/api/staff/images/1796136554041_ae80fffe.jpg',1),(7,'manager_03','mgr03@hotel.vn','$2a$10$GIjcI0lkO35MfwoDO/dlmOr73S1IqgFseQ7ezL.iVYJmrVzo39oRm','0900000003','Trần Đình Trọng','MANAGER','/api/staff/images/1794823453126_37e34bd8.jpg',1),(8,'staff_01','reception01@hotel.vn','$2a$10$gvUXqdWvrKBg4fNU9dvZ9upqcTf71ateKiu.US6C0TTUUUL4L1J86','0900000004','Phạm Xuân Staff','RECEPTION','/api/staff/images/1796136578868_818df336.jpg',1),(9,'staff_02','reception02@hotel.vn','$2a$10$gvUXqdWvrKBg4fNU9dvZ9upqcTf71ateKiu.US6C0TTUUUL4L1J86','0900000005','Đỗ Minh Tân','RECEPTION','/api/staff/images/1796136632575_f1fe3c6d.jpg',1),(10,'staff_03','reception03@hotel.vn','$2a$10$gvUXqdWvrKBg4fNU9dvZ9upqcTf71ateKiu.US6C0TTUUUL4L1J86','0900000006','Vũ Ngọc Hân','RECEPTION','/api/staff/images/1796136649270_46032cb6.jpg',1),(11,'staff_04','reception04@hotel.vn','$2a$10$gvUXqdWvrKBg4fNU9dvZ9upqcTf71ateKiu.US6C0TTUUUL4L1J86','0900000007','Hoàng Kim Hữu','RECEPTION',NULL,1),(12,'staff_05','reception05@hotel.vn','$2a$10$gvUXqdWvrKBg4fNU9dvZ9upqcTf71ateKiu.US6C0TTUUUL4L1J86','0900000008','Ngô Thanh Vân','RECEPTION',NULL,1),(13,'staff_06','reception06@hotel.vn','$2a$10$gvUXqdWvrKBg4fNU9dvZ9upqcTf71ateKiu.US6C0TTUUUL4L1J86','0900000009','Lý Hải Nhai','RECEPTION',NULL,1),(14,'staff_07','reception07@hotel.vn','$2a$10$gvUXqdWvrKBg4fNU9dvZ9upqcTf71ateKiu.US6C0TTUUUL4L1J86','0900000010','Trịnh Quốc Bảo','RECEPTION',NULL,1),(15,'staff_huong','nguyenvanmaihuong@gmail.com','$2a$10$C6jS8VUkp.Kkdhtv.Jx0u.Ympek7ZZRdfKLmZdknqiqnjc/HBB6cW','0912131415','Nguyễn Văn Mai Hương','RECEPTION',NULL,1);
 /*!40000 ALTER TABLE `nhan_vien` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -441,7 +440,7 @@ CREATE TABLE `phuong_thuc_thanh_toan` (
 
 LOCK TABLES `phuong_thuc_thanh_toan` WRITE;
 /*!40000 ALTER TABLE `phuong_thuc_thanh_toan` DISABLE KEYS */;
-INSERT INTO `phuong_thuc_thanh_toan` VALUES (1,'Tiền mặt',NULL,NULL,NULL,NULL,1,NULL,'2026-10-26 02:25:48',NULL),(2,'Ví MoMo',NULL,NULL,NULL,NULL,1,NULL,'2026-10-26 02:25:48',NULL),(3,'Chuyển khoản ngân hàng','images/qr-ngan-hang.png','Vietcombank','0123456789','KHACH SAN ABC',1,NULL,'2026-10-26 02:25:48',NULL);
+INSERT INTO `phuong_thuc_thanh_toan` VALUES (1,'Tiền mặt',NULL,NULL,NULL,NULL,1,NULL,'2026-10-26 02:25:48',NULL),(2,'Ví MoMo','/api/payment-methods/images/1796139171110_b8fff373.jpg','','0901234567','KHACH SAN LOTUSSTAY',1,'','2026-10-26 02:25:48',NULL),(3,'Chuyển khoản ngân hàng','/api/payment-methods/images/1796132441035_b13b6ae6.jpg','Vietcombank','0123456789','KHACH SAN ABC',1,'','2026-10-26 02:25:48',NULL);
 /*!40000 ALTER TABLE `phuong_thuc_thanh_toan` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -490,4 +489,4 @@ UNLOCK TABLES;
 /*!40101 SET COLLATION_CONNECTION=@OLD_COLLATION_CONNECTION */;
 /*!40111 SET SQL_NOTES=@OLD_SQL_NOTES */;
 
--- Dump completed on 2026-12-01 19:32:36
+-- Dump completed on 2026-12-01 22:35:55

@@ -29,9 +29,6 @@ public class Service extends BaseEntity {
     @Column(name = "don_gia", nullable = false, precision = 12, scale = 0)
     private BigDecimal price;
 
-    @Column(name = "duong_dan_anh", length = 255)
-    private String imagePath;
-
     @Column(name = "dang_hoat_dong", nullable = false)
     @Builder.Default
     private Boolean active = true;

@@ -103,6 +103,27 @@ public class CustomersView {
                 reloadPageRef[0].run();
         });
 
+        TableColumn<Customer, Void> imageCol = new TableColumn<>("Ảnh");
+        imageCol.setMinWidth(92);
+        imageCol.setPrefWidth(104);
+        imageCol.setSortable(false);
+        imageCol.setCellFactory(col -> new TableCell<>() {
+            @Override
+            protected void updateItem(Void item, boolean empty) {
+                super.updateItem(item, empty);
+                if (empty || getIndex() < 0 || getIndex() >= getTableView().getItems().size()) {
+                    setGraphic(null);
+                    setText(null);
+                    return;
+                }
+                Customer c = getTableView().getItems().get(getIndex());
+                String title = "Ảnh khách hàng — " + (c.fullName != null && !c.fullName.isBlank() ? c.fullName : ("#" + c.id));
+                setGraphic(Util.createImageThumbnail(c.imagePath, 76, 44, "—", title, "Chưa có ảnh khách hàng"));
+                setContentDisplay(ContentDisplay.GRAPHIC_ONLY);
+                setAlignment(Pos.CENTER);
+            }
+        });
+
         TableColumn<Customer, String> nameCol = new TableColumn<>("Họ và tên");
         nameCol.setMinWidth(195);
         nameCol.setPrefWidth(225);
@@ -130,12 +151,36 @@ public class CustomersView {
                 d.getValue().phone != null && !d.getValue().phone.isBlank() ? d.getValue().phone : "—"));
         phoneCol.setStyle("-fx-font-weight: 500;");
 
+        TableColumn<Customer, String> statusCol = new TableColumn<>("Trạng thái");
+        statusCol.setMinWidth(145);
+        statusCol.setPrefWidth(155);
+        statusCol.setCellValueFactory(d -> new SimpleStringProperty(
+                d.getValue().active ? "Đang hoạt động" : "Ngưng hoạt động"));
+        statusCol.setCellFactory(col -> new TableCell<>() {
+            @Override
+            protected void updateItem(String item, boolean empty) {
+                super.updateItem(item, empty);
+                if (empty || item == null) {
+                    setGraphic(null);
+                    setText(null);
+                } else {
+                    boolean act = "Đang hoạt động".equalsIgnoreCase(item);
+                    Label badge = new Label(item);
+                    badge.getStyleClass().addAll("badge", act ? "badge-trong" : "badge-bao_tri");
+                    badge.setStyle("-fx-font-size: 12px; -fx-font-weight: 800; -fx-padding: 4 12;");
+                    setGraphic(badge);
+                    setContentDisplay(ContentDisplay.GRAPHIC_ONLY);
+                    setAlignment(Pos.CENTER_LEFT);
+                }
+            }
+        });
+
         // 4. Thao tác: Sửa, Xóa (Khớp giao diện)
         TableColumn<Customer, Void> actionCol = new TableColumn<>("Thao tác");
         actionCol.setMinWidth(160);
         actionCol.setPrefWidth(170);
 
-        table.getColumns().addAll(idCol, nameCol, cccdCol, emailCol, phoneCol, actionCol);
+        table.getColumns().addAll(idCol, imageCol, nameCol, cccdCol, emailCol, phoneCol, statusCol, actionCol);
 
         // 5. Thanh phân trang Footer (Khớp chuẩn backend & ảnh mẫu)
         HBox paginationBar = new HBox(16);
@@ -395,6 +440,13 @@ public class CustomersView {
         gp.setHgap(12);
         gp.setVgap(12);
         gp.setPadding(new Insets(20));
+        gp.setPrefWidth(460);
+
+        Util.ImageUploadField imageField = Util.createImageUploadField(
+                "Ảnh khách hàng / CCCD (tùy chọn):",
+                isEdit ? existing.imagePath : null,
+                isEdit && existing.fullName != null ? "Ảnh khách hàng — " + existing.fullName : "Ảnh khách hàng",
+                "Chưa có ảnh");
 
         int row = 0;
         if (isEdit) {
@@ -411,8 +463,9 @@ public class CustomersView {
         gp.add(email, 1, row++);
         gp.add(new Label("Số CCCD:"), 0, row);
         gp.add(cccd, 1, row++);
+        gp.add(imageField.getContainer(), 0, row++, 2, 1);
 
-        dialog.getDialogPane().setContent(gp);
+        Util.setScrollableContent(dialog, gp, 540);
         ButtonType saveBtn = new ButtonType(isEdit ? "Cập nhật" : "Lưu", ButtonBar.ButtonData.OK_DONE);
         dialog.getDialogPane().getButtonTypes().addAll(saveBtn, ButtonType.CANCEL);
 
@@ -429,12 +482,15 @@ public class CustomersView {
                 }
 
                 if (isEdit) {
-                    Util.runAsync(
-                            () -> ApiService.updateCustomer(existing.id, null, fullName, phoneVal, emailVal, cccdVal),
-                            c -> reload.run());
+                    Util.runAsync(() -> {
+                        String imgPath = imageField.resolveFinalImagePath(ApiService::uploadCustomerImage);
+                        return ApiService.updateCustomer(existing.id, null, fullName, phoneVal, emailVal, cccdVal, imgPath);
+                    }, c -> reload.run());
                 } else {
-                    Util.runAsync(() -> ApiService.createCustomer(fullName, phoneVal, emailVal, cccdVal),
-                            c -> reload.run());
+                    Util.runAsync(() -> {
+                        String imgPath = imageField.resolveFinalImagePath(ApiService::uploadCustomerImage);
+                        return ApiService.createCustomer(null, fullName, phoneVal, emailVal, cccdVal, imgPath);
+                    }, c -> reload.run());
                 }
             }
             return null;

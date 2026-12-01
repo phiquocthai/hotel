@@ -367,13 +367,13 @@ public class ServicesView {
         TextField price = new TextField(isEdit && existing.price != null ? existing.price.toPlainString() : "50000");
         price.setPromptText("Đơn giá (VNĐ)");
 
-        VBox form = new VBox(10,
+        VBox form = new VBox(12,
                 labeledBox("Tên dịch vụ (*)", name),
-                labeledBox("Đơn giá (don_gia) (*)", price));
+                labeledBox("Đơn giá (VNĐ) (*)", price));
         form.setPadding(new Insets(16));
         form.setPrefWidth(420);
 
-        dialog.getDialogPane().setContent(form);
+        Util.setScrollableContent(dialog, form, 420);
         dialog.getDialogPane().getButtonTypes().addAll(ButtonType.CANCEL, ButtonType.OK);
 
         dialog.setResultConverter(bt -> {
@@ -386,10 +386,10 @@ public class ServicesView {
                 BigDecimal priceVal;
                 try {
                     priceVal = new BigDecimal(price.getText().trim());
-                    if (priceVal.compareTo(BigDecimal.ZERO) < 0)
+                    if (priceVal.compareTo(BigDecimal.ZERO) <= 0)
                         throw new IllegalArgumentException();
                 } catch (Exception ex) {
-                    Util.error("Đơn giá phải là số dương hợp lệ.");
+                    Util.error("Đơn giá phải là số dương lớn hơn 0.");
                     return null;
                 }
 

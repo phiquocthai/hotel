@@ -737,7 +737,7 @@ public class ApiService {
                 c.citizenId = n.has("citizenId") ? n.get("citizenId").asText() : "";
                 c.email = n.has("email") ? n.get("email").asText() : "";
                 c.phone = n.has("phoneNumber") ? n.get("phoneNumber").asText() : "";
-                c.imagePath = n.has("imagePath") ? n.get("imagePath").asText() : null;
+                c.imagePath = n.hasNonNull("imagePath") ? n.get("imagePath").asText() : null;
                 c.active = !n.has("active") || n.get("active").asBoolean();
                 list.add(c);
             }
@@ -763,15 +763,23 @@ public class ApiService {
     }
 
     public static Customer createCustomer(String fullName, String phone, String email, String idNumber) {
-        return createCustomer(null, fullName, phone, email, idNumber);
+        return createCustomer(null, fullName, phone, email, idNumber, null);
     }
 
     public static Customer createCustomer(String code, String fullName, String phone, String email, String idNumber) {
+        return createCustomer(code, fullName, phone, email, idNumber, null);
+    }
+
+    public static Customer createCustomer(String code, String fullName, String phone, String email, String idNumber,
+            String imagePath) {
         Map<String, Object> req = new HashMap<>();
         req.put("fullName", fullName);
         req.put("citizenId", idNumber != null && !idNumber.isBlank() ? idNumber : "000000000000");
         req.put("email", email != null && !email.isBlank() ? email : "khachhang@hotel.vn");
         req.put("phoneNumber", phone != null && !phone.isBlank() ? phone : "0900000000");
+        if (imagePath != null && !imagePath.isBlank()) {
+            req.put("imagePath", imagePath.trim());
+        }
 
         ApiResponse<JsonNode> resp = ApiClient.post("/api/customer", req,
                 new TypeReference<ApiResponse<JsonNode>>() {
@@ -782,23 +790,38 @@ public class ApiService {
         c.phone = phone;
         c.email = email;
         c.citizenId = idNumber;
-        if (resp != null && resp.result != null && resp.result.has("id")) {
-            c.id = resp.result.get("id").asLong();
-            c.code = String.format("KH%03d", c.id);
+        c.imagePath = imagePath;
+        c.active = true;
+        if (resp != null && resp.result != null) {
+            JsonNode n = resp.result;
+            if (n.has("id")) {
+                c.id = n.get("id").asLong();
+                c.code = String.format("KH%03d", c.id);
+            }
+            if (n.hasNonNull("imagePath")) {
+                c.imagePath = n.get("imagePath").asText();
+            }
         }
         return c;
     }
 
     public static Customer updateCustomer(Long id, String code, String fullName, String phone, String email,
             String idNumber) {
+        return updateCustomer(id, code, fullName, phone, email, idNumber, null);
+    }
+
+    public static Customer updateCustomer(Long id, String code, String fullName, String phone, String email,
+            String idNumber, String imagePath) {
         Map<String, Object> req = new HashMap<>();
         req.put("fullName", fullName);
         req.put("citizenId", idNumber != null && !idNumber.isBlank() ? idNumber : "000000000000");
         req.put("email", email != null && !email.isBlank() ? email : "khachhang@hotel.vn");
         req.put("phoneNumber", phone != null && !phone.isBlank() ? phone : "0900000000");
+        req.put("imagePath", imagePath != null && !imagePath.isBlank() ? imagePath.trim() : null);
 
-        ApiClient.put("/api/customer/" + id, req, new TypeReference<ApiResponse<JsonNode>>() {
-        });
+        ApiResponse<JsonNode> resp = ApiClient.put("/api/customer/" + id, req,
+                new TypeReference<ApiResponse<JsonNode>>() {
+                });
 
         Customer c = new Customer();
         c.id = id;
@@ -807,7 +830,27 @@ public class ApiService {
         c.phone = phone;
         c.email = email;
         c.citizenId = idNumber;
+        c.imagePath = (resp != null && resp.result != null && resp.result.hasNonNull("imagePath"))
+                ? resp.result.get("imagePath").asText()
+                : imagePath;
         return c;
+    }
+
+    public static String uploadCustomerImage(File file) {
+        if (file == null || !file.exists()) {
+            return null;
+        }
+        ApiResponse<Map<String, String>> resp = ApiClient.uploadFile(
+                "/api/customer/upload-image", file, "file",
+                new TypeReference<ApiResponse<Map<String, String>>>() {
+                });
+        if (resp != null && resp.result != null && resp.result.containsKey("imageUrl")) {
+            return resp.result.get("imageUrl");
+        }
+        throw new ApiClient.ApiException(
+                resp != null && resp.message != null && !resp.message.isBlank()
+                        ? resp.message
+                        : "Không thể tải lên ảnh khách hàng.");
     }
 
     public static void deleteCustomer(Long id) {
@@ -829,7 +872,6 @@ public class ApiService {
             s.code = s.id != null ? String.format("DV%03d", s.id) : "";
             s.name = n.has("name") ? n.get("name").asText() : "";
             s.price = n.has("price") ? new BigDecimal(n.get("price").asText()) : BigDecimal.ZERO;
-            s.imagePath = n.has("imagePath") ? n.get("imagePath").asText() : null;
             s.active = !n.has("active") || n.get("active").asBoolean();
             list.add(s);
         }
@@ -879,7 +921,6 @@ public class ApiService {
                 s.code = s.id != null ? String.format("DV%03d", s.id) : "";
                 s.name = n.has("name") ? n.get("name").asText() : "";
                 s.price = n.has("price") ? new BigDecimal(n.get("price").asText()) : BigDecimal.ZERO;
-                s.imagePath = n.has("imagePath") ? n.get("imagePath").asText() : null;
                 s.active = !n.has("active") || n.get("active").asBoolean();
                 list.add(s);
             }
@@ -905,6 +946,7 @@ public class ApiService {
         ServiceItem s = new ServiceItem();
         s.name = name;
         s.price = price;
+        s.active = true;
         if (resp != null && resp.result != null && resp.result.has("id")) {
             s.id = resp.result.get("id").asLong();
             s.code = String.format("DV%03d", s.id);
@@ -918,14 +960,16 @@ public class ApiService {
         req.put("price", price);
         req.put("active", true);
 
-        ApiClient.put("/api/services/" + id, req, new TypeReference<ApiResponse<JsonNode>>() {
-        });
+        ApiClient.put("/api/services/" + id, req,
+                new TypeReference<ApiResponse<JsonNode>>() {
+                });
 
         ServiceItem s = new ServiceItem();
         s.id = id;
         s.code = code != null && !code.isBlank() ? code : String.format("DV%03d", id);
         s.name = name;
         s.price = price;
+        s.active = true;
         return s;
     }
 

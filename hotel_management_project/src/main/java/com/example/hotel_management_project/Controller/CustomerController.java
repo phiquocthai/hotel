@@ -5,13 +5,18 @@ import com.example.hotel_management_project.DTO.Response.ApiResponse;
 import com.example.hotel_management_project.DTO.Response.CustomerResponse;
 import com.example.hotel_management_project.DTO.Response.PageResponse;
 import com.example.hotel_management_project.Services.CustomerService;
+import com.example.hotel_management_project.Utils.ImageStorageUtil;
 import jakarta.validation.Valid;
+import org.springframework.core.io.Resource;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
+import java.util.Map;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 
 @RestController
 @RequestMapping("/api/customer")
@@ -74,5 +79,30 @@ public class CustomerController {
         ApiResponse apiResponse = new ApiResponse();
         apiResponse.setMessage("Xóa khách hàng thành công");
         return ResponseEntity.ok(apiResponse);
+    }
+
+    @PostMapping(value = "/upload-image", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ResponseEntity<ApiResponse> uploadCustomerImage(@RequestParam("file") MultipartFile file) {
+        String imageUrl = customerService.uploadCustomerImage(file);
+        ApiResponse apiResponse = new ApiResponse();
+        apiResponse.setMessage("Tải ảnh khách hàng thành công");
+        apiResponse.setResult(Map.of("imageUrl", imageUrl));
+        return ResponseEntity.ok(apiResponse);
+    }
+
+    @PostMapping(value = "/{id}/image", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ResponseEntity<ApiResponse> uploadCustomerImageForId(
+            @PathVariable Long id,
+            @RequestParam("file") MultipartFile file) {
+        CustomerResponse response = customerService.uploadCustomerImage(id, file);
+        ApiResponse apiResponse = new ApiResponse();
+        apiResponse.setMessage("Cập nhật ảnh khách hàng thành công");
+        apiResponse.setResult(response);
+        return ResponseEntity.ok(apiResponse);
+    }
+
+    @GetMapping("/images/{fileName:.+}")
+    public ResponseEntity<Resource> serveCustomerImage(@PathVariable String fileName) {
+        return ImageStorageUtil.serveImage(fileName, "customers");
     }
 }

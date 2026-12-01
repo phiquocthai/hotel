@@ -62,7 +62,7 @@ public class WebSecurityConfig {
         http.authorizeHttpRequests(auth -> auth
                 // 1. Endpoint công khai (Public)
                 .requestMatchers("/api/auth/**", "/auth/**", "/error").permitAll()
-                .requestMatchers("/api/staff/images/**", "/api/payment-methods/images/**", "/api/room-type/images/**", "/uploads/**").permitAll()
+                .requestMatchers("/api/staff/images/**", "/api/payment-methods/images/**", "/api/room-type/images/**", "/api/customer/images/**", "/uploads/**").permitAll()
 
                 // 2. Phân quyền ADMIN (Quản lý loại phòng, Quản lý khuyến mãi, Quản lý phương thức thanh toán)
                 .requestMatchers(HttpMethod.POST, "/api/room-type/**").hasRole("ADMIN")

@@ -31,7 +31,6 @@ public class ServicesMapper {
     public void updateEntity(ServiceRequest request, Service entity) {
         entity.setName(request.getName());
         entity.setPrice(request.getPrice());
-        entity.setImagePath(request.getImagePath());
         if (request.getActive() != null) {
             entity.setActive(request.getActive());
         }

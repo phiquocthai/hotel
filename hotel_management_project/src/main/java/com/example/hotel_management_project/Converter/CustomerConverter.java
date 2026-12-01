@@ -3,6 +3,7 @@ package com.example.hotel_management_project.Converter;
 import com.example.hotel_management_project.DTO.Request.CustomerRequest;
 import com.example.hotel_management_project.DTO.Response.CustomerResponse;
 import com.example.hotel_management_project.Models.Entity.Customer;
+import com.example.hotel_management_project.Utils.ImageStorageUtil;
 import org.modelmapper.ModelMapper;
 import org.springframework.stereotype.Component;
 
@@ -17,6 +18,7 @@ public class CustomerConverter {
 
     public Customer toCustomerEntity(CustomerRequest customerRequest) {
         Customer customerEntity = modelMapper.map(customerRequest, Customer.class);
+        customerEntity.setImagePath(ImageStorageUtil.normalizeImagePath(customerRequest.getImagePath()));
         return customerEntity;
     }
 
@@ -29,6 +31,6 @@ public class CustomerConverter {
         entity.setCitizenId(request.getCitizenId());
         entity.setEmail(request.getEmail());
         entity.setPhoneNumber(request.getPhoneNumber());
-        entity.setImagePath(request.getImagePath());
+        entity.setImagePath(ImageStorageUtil.normalizeImagePath(request.getImagePath()));
     }
 }

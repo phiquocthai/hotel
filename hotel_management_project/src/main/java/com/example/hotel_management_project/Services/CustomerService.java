@@ -4,6 +4,7 @@ import com.example.hotel_management_project.DTO.Request.CustomerRequest;
 import com.example.hotel_management_project.DTO.Response.CustomerResponse;
 import com.example.hotel_management_project.DTO.Response.PageResponse;
 import org.springframework.data.domain.Pageable;
+import org.springframework.web.multipart.MultipartFile;
 
 public interface CustomerService {
     CustomerResponse createCustomer(CustomerRequest request);
@@ -12,4 +13,7 @@ public interface CustomerService {
     PageResponse<CustomerResponse> getCustomer(Pageable pageable, CustomerRequest request);
     PageResponse<CustomerResponse> getAllCustomers(Pageable pageable);
     void deleteCustomer(Long id);
+
+    String uploadCustomerImage(MultipartFile file);
+    CustomerResponse uploadCustomerImage(Long id, MultipartFile file);
 }
