@@ -46,8 +46,4 @@ public class Payment extends BaseEntity {
 
     @Column(name = "ghi_chu", length = 255)
     private String note;
-
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "ma_nhan_vien")
-    private Staff staff;
 }

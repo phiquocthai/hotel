@@ -6,12 +6,22 @@ import com.example.hotel_management_project.DTO.Response.PageResponse;
 import com.example.hotel_management_project.DTO.Response.RoomTypeResponse;
 import com.example.hotel_management_project.Services.RoomTypeService;
 import jakarta.validation.Valid;
+import org.springframework.core.io.Resource;
+import org.springframework.core.io.UrlResource;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
+
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.util.HashMap;
+import java.util.Map;
 
 @RestController
 @RequestMapping("/api/room-type")
@@ -88,5 +98,64 @@ public class RoomTypeController {
         ApiResponse apiResponse = new ApiResponse();
         apiResponse.setMessage("Xóa loại phòng thành công");
         return ResponseEntity.ok(apiResponse);
+    }
+
+    @PostMapping(value = "/upload-image", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ResponseEntity<ApiResponse<Map<String, String>>> uploadRoomTypeImage(@RequestParam("file") MultipartFile file) {
+        String imageUrl = roomTypeService.uploadRoomTypeImage(file);
+        ApiResponse<Map<String, String>> apiResponse = new ApiResponse<>();
+        apiResponse.setMessage("Tải lên ảnh loại phòng thành công");
+        Map<String, String> result = new HashMap<>();
+        result.put("imageUrl", imageUrl);
+        apiResponse.setResult(result);
+        return ResponseEntity.ok(apiResponse);
+    }
+
+    @PostMapping(value = "/{id}/image", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ResponseEntity<ApiResponse<RoomTypeResponse>> uploadRoomTypeImage(@PathVariable Long id,
+                                                                             @RequestParam("file") MultipartFile file) {
+        RoomTypeResponse response = roomTypeService.uploadRoomTypeImage(id, file);
+        ApiResponse<RoomTypeResponse> apiResponse = new ApiResponse<>();
+        apiResponse.setMessage("Cập nhật ảnh loại phòng thành công");
+        apiResponse.setResult(response);
+        return ResponseEntity.ok(apiResponse);
+    }
+
+    @GetMapping("/images/{fileName:.+}")
+    public ResponseEntity<Resource> getImage(@PathVariable String fileName) {
+        try {
+            Path primaryDir = Paths.get("uploads", "room_types").toAbsolutePath().normalize();
+            Path filePath = primaryDir.resolve(fileName).normalize();
+            if (!filePath.startsWith(primaryDir)) {
+                return ResponseEntity.badRequest().build();
+            }
+            Resource resource = new UrlResource(filePath.toUri());
+            if (!resource.exists() || !resource.isReadable()) {
+                Path altDir = Paths.get("hotel_management_project", "uploads", "room_types").toAbsolutePath().normalize();
+                Path altPath = altDir.resolve(fileName).normalize();
+                if (!altPath.startsWith(altDir)) {
+                    return ResponseEntity.badRequest().build();
+                }
+                Resource altResource = new UrlResource(altPath.toUri());
+                if (altResource.exists() && altResource.isReadable()) {
+                    resource = altResource;
+                    filePath = altPath;
+                } else {
+                    return ResponseEntity.notFound().build();
+                }
+            }
+
+            String contentType = Files.probeContentType(filePath);
+            if (contentType == null) {
+                contentType = "application/octet-stream";
+            }
+
+            return ResponseEntity.ok()
+                    .contentType(MediaType.parseMediaType(contentType))
+                    .header(HttpHeaders.CONTENT_DISPOSITION, "inline; filename=\"" + resource.getFilename() + "\"")
+                    .body(resource);
+        } catch (Exception e) {
+            return ResponseEntity.internalServerError().build();
+        }
     }
 }

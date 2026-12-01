@@ -103,6 +103,9 @@ public class DashboardServiceImpl implements DashboardService {
         int unpaidInvoicesCount = 0;
 
         for (Invoice inv : allInvoices) {
+            if (inv.getPaymentStatus() == PaymentStatus.DA_HUY) {
+                continue;
+            }
             BigDecimal total = inv.getTotalAmount() != null ? inv.getTotalAmount() : BigDecimal.ZERO;
             BigDecimal paid = invoicePaidMap.getOrDefault(inv.getId(), BigDecimal.ZERO);
             BigDecimal remaining = total.subtract(paid).max(BigDecimal.ZERO);
@@ -204,6 +207,9 @@ public class DashboardServiceImpl implements DashboardService {
         BigDecimal totalRoomRevenue = BigDecimal.ZERO;
 
         for (Invoice inv : allInvoices) {
+            if (inv.getPaymentStatus() == PaymentStatus.DA_HUY) {
+                continue;
+            }
             if (inv.getBooking() != null && inv.getBooking().getRoom() != null
                     && inv.getBooking().getRoom().getRoomType() != null) {
                 String rtName = inv.getBooking().getRoom().getRoomType().getName();

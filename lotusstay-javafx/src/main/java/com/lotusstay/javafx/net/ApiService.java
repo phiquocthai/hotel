@@ -90,7 +90,8 @@ public class ApiService {
         DashboardStats s = new DashboardStats();
 
         // 1. KPI Cards
-        s.todayRevenue = n.hasNonNull("todayRevenue") ? new BigDecimal(n.get("todayRevenue").asText()) : BigDecimal.ZERO;
+        s.todayRevenue = n.hasNonNull("todayRevenue") ? new BigDecimal(n.get("todayRevenue").asText())
+                : BigDecimal.ZERO;
         s.revenueGrowthPercent = n.hasNonNull("revenueGrowthPercent") ? n.get("revenueGrowthPercent").asDouble() : 0.0;
         s.todayInvoiceCount = n.hasNonNull("todayInvoiceCount") ? n.get("todayInvoiceCount").asLong() : 0L;
 
@@ -99,7 +100,8 @@ public class ApiService {
             for (JsonNode pt : n.get("todaySparkline")) {
                 spark.add(pt.asDouble());
             }
-            if (!spark.isEmpty()) s.todaySparkline = spark;
+            if (!spark.isEmpty())
+                s.todaySparkline = spark;
         }
 
         s.occupancyRate = n.hasNonNull("occupancyRate") ? n.get("occupancyRate").asInt() : 0;
@@ -110,7 +112,8 @@ public class ApiService {
         s.cleaningRooms = n.hasNonNull("cleaningRooms") ? n.get("cleaningRooms").asLong() : 0L;
         s.maintenanceRooms = n.hasNonNull("maintenanceRooms") ? n.get("maintenanceRooms").asLong() : 0L;
 
-        s.pendingReceivables = n.hasNonNull("pendingReceivables") ? new BigDecimal(n.get("pendingReceivables").asText()) : BigDecimal.ZERO;
+        s.pendingReceivables = n.hasNonNull("pendingReceivables") ? new BigDecimal(n.get("pendingReceivables").asText())
+                : BigDecimal.ZERO;
         s.unpaidInvoicesCount = n.hasNonNull("unpaidInvoicesCount") ? n.get("unpaidInvoicesCount").asInt() : 0;
 
         s.upcomingCheckouts = n.hasNonNull("upcomingCheckouts") ? n.get("upcomingCheckouts").asInt() : 0;
@@ -119,20 +122,26 @@ public class ApiService {
 
         // 2. AI Insight
         s.aiInsightTitle = n.hasNonNull("aiInsightTitle") ? n.get("aiInsightTitle").asText() : "Nhận định hôm nay";
-        s.aiInsightSub = n.hasNonNull("aiInsightSub") ? n.get("aiInsightSub").asText() : "Trợ lý đọc dữ liệu phòng, hóa đơn và thanh toán để nêu việc cần chú ý";
-        s.aiInsightContent = n.hasNonNull("aiInsightContent") ? n.get("aiInsightContent").asText() : "Bấm \"Phân tích\" để AI tóm tắt việc cần xử lý, doanh thu, công nợ và cơ hội.";
+        s.aiInsightSub = n.hasNonNull("aiInsightSub") ? n.get("aiInsightSub").asText()
+                : "Trợ lý đọc dữ liệu phòng, hóa đơn và thanh toán để nêu việc cần chú ý";
+        s.aiInsightContent = n.hasNonNull("aiInsightContent") ? n.get("aiInsightContent").asText()
+                : "Bấm \"Phân tích\" để AI tóm tắt việc cần xử lý, doanh thu, công nợ và cơ hội.";
 
         if (n.has("aiInsightBulletPoints") && n.get("aiInsightBulletPoints").isArray()) {
             List<String> bullets = new ArrayList<>();
             for (JsonNode b : n.get("aiInsightBulletPoints")) {
                 bullets.add(b.asText());
             }
-            if (!bullets.isEmpty()) s.aiInsightBulletPoints = bullets;
+            if (!bullets.isEmpty())
+                s.aiInsightBulletPoints = bullets;
         }
 
         // 3. Doanh thu 7 ngày
-        s.revenue7DaysTotal = n.hasNonNull("revenue7DaysTotal") ? new BigDecimal(n.get("revenue7DaysTotal").asText()) : BigDecimal.ZERO;
-        s.revenue7DaysAverage = n.hasNonNull("revenue7DaysAverage") ? new BigDecimal(n.get("revenue7DaysAverage").asText()) : BigDecimal.ZERO;
+        s.revenue7DaysTotal = n.hasNonNull("revenue7DaysTotal") ? new BigDecimal(n.get("revenue7DaysTotal").asText())
+                : BigDecimal.ZERO;
+        s.revenue7DaysAverage = n.hasNonNull("revenue7DaysAverage")
+                ? new BigDecimal(n.get("revenue7DaysAverage").asText())
+                : BigDecimal.ZERO;
 
         if (n.has("dailyRevenues") && n.get("dailyRevenues").isArray()) {
             List<DashboardStats.DailyRevenueItem> daily = new ArrayList<>();
@@ -233,7 +242,8 @@ public class ApiService {
         long reserved = roomList.stream().filter(r -> "DAT_TRUOC".equalsIgnoreCase(r.status)).count();
         long available = roomList.stream().filter(r -> "TRONG".equalsIgnoreCase(r.status)).count();
         long cleaning = roomList.stream().filter(r -> "DANG_DON".equalsIgnoreCase(r.status)).count();
-        long maintenance = roomList.stream().filter(r -> "BAO_TRI".equalsIgnoreCase(r.status) || "DANG_BAO_TRI".equalsIgnoreCase(r.status)).count();
+        long maintenance = roomList.stream()
+                .filter(r -> "BAO_TRI".equalsIgnoreCase(r.status) || "DANG_BAO_TRI".equalsIgnoreCase(r.status)).count();
 
         s.totalRooms = roomList.size();
         s.occupiedRooms = occupied;
@@ -248,6 +258,9 @@ public class ApiService {
         BigDecimal pending = BigDecimal.ZERO;
         int unpaidCount = 0;
         for (Invoice inv : invList) {
+            if ("DA_HUY".equalsIgnoreCase(inv.paymentStatus)) {
+                continue;
+            }
             BigDecimal rem = inv.remainingAmount != null ? inv.remainingAmount : BigDecimal.ZERO;
             if (rem.compareTo(BigDecimal.ZERO) > 0 || !"DA_THANH_TOAN".equalsIgnoreCase(inv.paymentStatus)) {
                 pending = pending.add(rem);
@@ -260,9 +273,11 @@ public class ApiService {
         List<DashboardStats.RecentInvoiceItem> recents = new ArrayList<>();
         for (int i = 0; i < Math.min(10, invList.size()); i++) {
             Invoice inv = invList.get(i);
-            String cName = inv.customer != null && inv.customer.fullName != null ? inv.customer.fullName : "Khách vãng lai";
+            String cName = inv.customer != null && inv.customer.fullName != null ? inv.customer.fullName
+                    : "Khách vãng lai";
             String rNum = inv.room != null && inv.room.number != null ? inv.room.number : "—";
-            recents.add(new DashboardStats.RecentInvoiceItem(cName, rNum, Util.money(inv.total), inv.paymentStatus, inv.paymentStatusLabel(), inv.createdAt != null ? inv.createdAt : inv.issuedDate));
+            recents.add(new DashboardStats.RecentInvoiceItem(cName, rNum, Util.money(inv.total), inv.paymentStatus,
+                    inv.paymentStatusLabel(), inv.createdAt != null ? inv.createdAt : inv.issuedDate));
         }
         s.recentInvoices = recents;
 
@@ -291,7 +306,7 @@ public class ApiService {
                 g1 = n.get("maxGuests").asInt();
             }
             rt.maxGuests = g1;
-            rt.imagePath = n.has("imagePath") ? n.get("imagePath").asText() : null;
+            rt.imagePath = n.hasNonNull("imagePath") ? n.get("imagePath").asText() : null;
             rt.active = !n.has("active") || n.get("active").asBoolean();
             list.add(rt);
         }
@@ -350,7 +365,7 @@ public class ApiService {
                     g2 = n.get("maxGuests").asInt();
                 }
                 rt.maxGuests = g2;
-                rt.imagePath = n.has("imagePath") ? n.get("imagePath").asText() : null;
+                rt.imagePath = n.hasNonNull("imagePath") ? n.get("imagePath").asText() : null;
                 rt.active = !n.has("active") || n.get("active").asBoolean();
                 list.add(rt);
             }
@@ -360,14 +375,22 @@ public class ApiService {
     }
 
     public static RoomType createRoomType(String name, BigDecimal price, Integer maxGuests) {
-        return createRoomType(null, name, price, maxGuests);
+        return createRoomType(null, name, price, maxGuests, null);
     }
 
     public static RoomType createRoomType(String code, String name, BigDecimal price, Integer maxGuests) {
+        return createRoomType(code, name, price, maxGuests, null);
+    }
+
+    public static RoomType createRoomType(String code, String name, BigDecimal price, Integer maxGuests,
+            String imagePath) {
         Map<String, Object> req = new HashMap<>();
         req.put("name", name);
         req.put("basePrice", price);
         req.put("maxOccupancy", maxGuests == null ? 2 : maxGuests);
+        if (imagePath != null && !imagePath.isBlank()) {
+            req.put("imagePath", imagePath.trim());
+        }
 
         ApiResponse<JsonNode> resp = ApiClient.post("/api/room-type", req,
                 new TypeReference<ApiResponse<JsonNode>>() {
@@ -380,26 +403,85 @@ public class ApiService {
             rt.name = n.has("name") ? n.get("name").asText() : name;
             rt.basePrice = n.has("basePrice") ? new BigDecimal(n.get("basePrice").asText()) : price;
             rt.maxGuests = n.has("maxOccupancy") ? n.get("maxOccupancy").asInt() : maxGuests;
+            rt.imagePath = n.hasNonNull("imagePath") ? n.get("imagePath").asText() : imagePath;
         }
         return rt;
     }
 
     public static RoomType updateRoomType(Long id, String code, String name, BigDecimal price, Integer maxGuests) {
+        return updateRoomType(id, code, name, price, maxGuests, null);
+    }
+
+    public static RoomType updateRoomType(Long id, String code, String name, BigDecimal price, Integer maxGuests,
+            String imagePath) {
         Map<String, Object> req = new HashMap<>();
         req.put("name", name);
         req.put("basePrice", price);
         req.put("maxOccupancy", maxGuests == null ? 2 : maxGuests);
+        if (imagePath != null) {
+            req.put("imagePath", imagePath.trim());
+        }
 
         ApiResponse<JsonNode> resp = ApiClient.put("/api/room-type/" + id, req,
                 new TypeReference<ApiResponse<JsonNode>>() {
                 });
         RoomType rt = new RoomType();
-        rt.id = id;
-        rt.code = code != null && !code.isBlank() ? code : String.format("LP%02d", id);
-        rt.name = name;
-        rt.basePrice = price;
-        rt.maxGuests = maxGuests;
+        if (resp != null && resp.result != null) {
+            JsonNode n = resp.result;
+            rt.id = n.has("id") ? n.get("id").asLong() : id;
+            rt.code = rt.id != null ? String.format("LP%02d", rt.id) : (code != null ? code : "LP01");
+            rt.name = n.has("name") ? n.get("name").asText() : name;
+            rt.basePrice = n.has("basePrice") ? new BigDecimal(n.get("basePrice").asText()) : price;
+            rt.maxGuests = n.has("maxOccupancy") ? n.get("maxOccupancy").asInt() : maxGuests;
+            rt.imagePath = n.hasNonNull("imagePath") ? n.get("imagePath").asText() : imagePath;
+        } else {
+            rt.id = id;
+            rt.code = code != null && !code.isBlank() ? code : String.format("LP%02d", id);
+            rt.name = name;
+            rt.basePrice = price;
+            rt.maxGuests = maxGuests;
+            rt.imagePath = imagePath;
+        }
         return rt;
+    }
+
+    public static String uploadRoomTypeImage(File file) {
+        if (file == null || !file.exists()) {
+            return null;
+        }
+        ApiResponse<Map<String, String>> resp = ApiClient.uploadFile(
+                "/api/room-type/upload-image", file, "file",
+                new TypeReference<ApiResponse<Map<String, String>>>() {
+                });
+        if (resp != null && resp.result != null && resp.result.containsKey("imageUrl")) {
+            return resp.result.get("imageUrl");
+        }
+        throw new ApiClient.ApiException(
+                resp != null && resp.message != null && !resp.message.isBlank()
+                        ? resp.message
+                        : "Không thể tải lên ảnh loại phòng.");
+    }
+
+    public static RoomType uploadRoomTypeImage(Long roomTypeId, File file) {
+        if (roomTypeId == null || file == null || !file.exists()) {
+            return null;
+        }
+        ApiResponse<JsonNode> resp = ApiClient.uploadFile(
+                "/api/room-type/" + roomTypeId + "/image", file, "file",
+                new TypeReference<ApiResponse<JsonNode>>() {
+                });
+        if (resp != null && resp.result != null) {
+            JsonNode n = resp.result;
+            RoomType rt = new RoomType();
+            rt.id = n.has("id") ? n.get("id").asLong() : roomTypeId;
+            rt.code = rt.id != null ? String.format("LP%02d", rt.id) : "";
+            rt.name = n.hasNonNull("name") ? n.get("name").asText() : "";
+            rt.basePrice = n.hasNonNull("basePrice") ? new BigDecimal(n.get("basePrice").asText()) : BigDecimal.ZERO;
+            rt.maxGuests = n.hasNonNull("maxOccupancy") ? n.get("maxOccupancy").asInt() : 2;
+            rt.imagePath = n.hasNonNull("imagePath") ? n.get("imagePath").asText() : null;
+            return rt;
+        }
+        return null;
     }
 
     public static void deleteRoomType(Long id) {
@@ -429,7 +511,7 @@ public class ApiService {
         r.floor = n.has("floor") ? n.get("floor").asInt() : 1;
         r.status = mapBackendRoomStatus(n.has("status") ? n.get("status").asText() : "Trống");
         r.notes = n.has("note") ? n.get("note").asText() : "";
-        r.imagePath = n.has("imagePath") ? n.get("imagePath").asText() : null;
+        r.imagePath = n.hasNonNull("imagePath") ? n.get("imagePath").asText() : null;
         r.active = !n.has("active") || n.get("active").asBoolean();
 
         RoomType rt = new RoomType();
@@ -912,7 +994,8 @@ public class ApiService {
         if (active != null) {
             sb.append("&active=").append(active);
         }
-        if (status != null && !status.isBlank() && !"Tất cả trạng thái".equalsIgnoreCase(status) && !"ALL".equalsIgnoreCase(status)) {
+        if (status != null && !status.isBlank() && !"Tất cả trạng thái".equalsIgnoreCase(status)
+                && !"ALL".equalsIgnoreCase(status)) {
             sb.append("&status=").append(URLEncoder.encode(status.trim(), StandardCharsets.UTF_8));
         }
 
@@ -2063,13 +2146,16 @@ public class ApiService {
         return b;
     }
 
-    public static Booking checkInBooking(Long bookingId, LocalDateTime actualCheckInTime, LocalDate actualCheckOutDate, String note) {
+    public static Booking checkInBooking(Long bookingId, LocalDateTime actualCheckInTime, LocalDate actualCheckOutDate,
+            String note) {
         Map<String, Object> req = new HashMap<>();
         req.put("bookingId", bookingId);
         if (actualCheckInTime != null) {
-            req.put("actualCheckInTime", actualCheckInTime.format(DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss")));
+            req.put("actualCheckInTime",
+                    actualCheckInTime.format(DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss")));
         } else {
-            req.put("actualCheckInTime", LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss")));
+            req.put("actualCheckInTime",
+                    LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss")));
         }
         if (actualCheckOutDate != null) {
             req.put("actualCheckOutDate", actualCheckOutDate.toString());
@@ -2836,7 +2922,7 @@ public class ApiService {
     }
 
     // =========================================================================
-    //  AI ASSISTANT CHAT
+    // AI ASSISTANT CHAT
     // =========================================================================
 
     public static ApiResponse<JsonNode> sendAiChat(String message, String conversationId) {
@@ -2846,7 +2932,8 @@ public class ApiService {
             if (conversationId != null && !conversationId.isBlank()) {
                 body.put("conversationId", conversationId);
             }
-            return ApiClient.post("/api/ai/chat", body, new TypeReference<ApiResponse<JsonNode>>() {});
+            return ApiClient.post("/api/ai/chat", body, new TypeReference<ApiResponse<JsonNode>>() {
+            });
         } catch (Exception ex) {
             System.err.println("sendAiChat failed: " + ex.getMessage());
             ApiResponse<JsonNode> err = new ApiResponse<>();
@@ -2856,7 +2943,8 @@ public class ApiService {
     }
 
     public static void clearAiChat(String conversationId) {
-        if (conversationId == null || conversationId.isBlank()) return;
+        if (conversationId == null || conversationId.isBlank())
+            return;
         try {
             ApiClient.delete("/api/ai/chat/" + conversationId);
         } catch (Exception ex) {

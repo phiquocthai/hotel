@@ -207,7 +207,6 @@ public class InvoiceServiceImpl implements InvoiceService {
                 Payment payment = Payment.builder()
                         .invoice(invoice)
                         .paymentMethod(pm)
-                        .staff(staff)
                         .amount(effectivePay)
                         .transactionCode(request.getTransactionCode() != null ? request.getTransactionCode().trim() : null)
                         .note(payNote)
@@ -276,6 +275,7 @@ public class InvoiceServiceImpl implements InvoiceService {
     }
 
     @Override
+    @Transactional
     public InvoiceResponse getInvoiceById(Long id) {
         Invoice invoice = invoiceRepo.findByIdWithDetails(id)
                 .orElseThrow(() -> new CustomException(ErrorCode.INVOICE_NOT_FOUND));
@@ -302,6 +302,7 @@ public class InvoiceServiceImpl implements InvoiceService {
     }
 
     @Override
+    @Transactional
     public PageResponse<InvoiceResponse> getAllInvoices(Pageable pageable) {
         Page<Invoice> page = invoiceRepo.findAllWithDetails(pageable);
         List<InvoiceResponse> content = page.getContent().stream()
@@ -324,6 +325,7 @@ public class InvoiceServiceImpl implements InvoiceService {
     }
 
     @Override
+    @Transactional
     public PageResponse<InvoiceResponse> searchInvoices(String keyword, String statusStr,
                                                         LocalDate fromDate, LocalDate toDate,
                                                         Pageable pageable) {
@@ -364,6 +366,7 @@ public class InvoiceServiceImpl implements InvoiceService {
     }
 
     @Override
+    @Transactional
     public List<InvoiceResponse> getAllInvoicesList() {
         return invoiceRepo.findAllWithDetailsList().stream()
                 .map(i -> {
@@ -431,6 +434,8 @@ public class InvoiceServiceImpl implements InvoiceService {
         Staff staff = resolveStaff(paymentRequest.getStaffId());
         if (staff == null && invoice.getStaff() != null) {
             staff = invoice.getStaff();
+        } else if (staff != null && invoice.getStaff() == null) {
+            invoice.setStaff(staff);
         }
 
         Payment payment = Payment.builder()
@@ -439,7 +444,6 @@ public class InvoiceServiceImpl implements InvoiceService {
                 .amount(effectiveAmount)
                 .transactionCode(paymentRequest.getTransactionCode() != null ? paymentRequest.getTransactionCode().trim() : null)
                 .note(paymentRequest.getNote() != null ? paymentRequest.getNote().trim() : null)
-                .staff(staff)
                 .status(paymentRequest.getStatus() != null ? paymentRequest.getStatus() : TransactionStatus.THANH_CONG)
                 .paymentTime(paymentRequest.getPaymentTime() != null ? paymentRequest.getPaymentTime() : LocalDateTime.now())
                 .build();

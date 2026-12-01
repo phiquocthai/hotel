@@ -37,16 +37,15 @@ public class PaymentConverter {
 
         if (entity.getInvoice() != null) {
             response.setInvoiceId(entity.getInvoice().getId());
+            if (entity.getInvoice().getStaff() != null) {
+                response.setStaffId(entity.getInvoice().getStaff().getId());
+                response.setStaffName(entity.getInvoice().getStaff().getFullName());
+            }
         }
 
         if (entity.getPaymentMethod() != null) {
             response.setPaymentMethodId(entity.getPaymentMethod().getId());
             response.setPaymentMethodName(entity.getPaymentMethod().getName());
-        }
-
-        if (entity.getStaff() != null) {
-            response.setStaffId(entity.getStaff().getId());
-            response.setStaffName(entity.getStaff().getFullName());
         }
 
         return response;

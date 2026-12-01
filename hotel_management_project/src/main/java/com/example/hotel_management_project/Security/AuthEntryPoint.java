@@ -23,8 +23,7 @@ public class AuthEntryPoint implements AuthenticationEntryPoint {
     @Override
     public void commence(HttpServletRequest request, HttpServletResponse response, AuthenticationException authException)
             throws IOException, ServletException {
-        logger.error("Unauthorized error: {}", authException.getMessage());
-        System.out.println(authException);
+        logger.warn("Unauthorized error on {}: {}", request.getServletPath(), authException.getMessage());
 //        HTTP/1.1 200 OK
 //        Content-Type: application/json
 //

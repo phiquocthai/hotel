@@ -17,6 +17,9 @@ public class RoomTypeConverter {
 
     public RoomType toRoomTypeEntity(RoomTypeRequest roomTypeRequest) {
         RoomType roomTypeEntity = modelMapper.map(roomTypeRequest, RoomType.class);
+        if (roomTypeEntity != null) {
+            roomTypeEntity.setImagePath(normalizeImagePath(roomTypeRequest.getImagePath()));
+        }
         return roomTypeEntity;
     }
 
@@ -32,6 +35,14 @@ public class RoomTypeConverter {
         entity.setName(request.getName());
         entity.setBasePrice(request.getBasePrice());
         entity.setMaxOccupancy(request.getMaxOccupancy());
-        entity.setImagePath(request.getImagePath());
+        entity.setImagePath(normalizeImagePath(request.getImagePath()));
+    }
+
+    private String normalizeImagePath(String imagePath) {
+        if (imagePath == null) {
+            return null;
+        }
+        String trimmed = imagePath.trim();
+        return trimmed.isEmpty() ? null : trimmed;
     }
 }

@@ -79,14 +79,6 @@ public class InvoiceConverter {
 
         // Thông tin nhân viên lập hóa đơn
         Staff staff = entity.getStaff();
-        if (staff == null && entity.getPayments() != null) {
-            for (Payment p : entity.getPayments()) {
-                if (p.getStaff() != null) {
-                    staff = p.getStaff();
-                    break;
-                }
-            }
-        }
         if (staff != null) {
             response.setStaffId(staff.getId());
             response.setStaffName(staff.getFullName());

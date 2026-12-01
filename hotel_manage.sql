@@ -134,7 +134,7 @@ CREATE TABLE `dat_phong` (
   KEY `ma_phong` (`ma_phong`),
   CONSTRAINT `dat_phong_ibfk_1` FOREIGN KEY (`ma_khach_hang`) REFERENCES `khach_hang` (`ma_khach_hang`),
   CONSTRAINT `dat_phong_ibfk_2` FOREIGN KEY (`ma_phong`) REFERENCES `phong` (`ma_phong`)
-) ENGINE=InnoDB AUTO_INCREMENT=11 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=14 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -143,7 +143,7 @@ CREATE TABLE `dat_phong` (
 
 LOCK TABLES `dat_phong` WRITE;
 /*!40000 ALTER TABLE `dat_phong` DISABLE KEYS */;
-INSERT INTO `dat_phong` VALUES (1,1,1,'2026-10-20','2026-10-22','2026-10-20 14:00:00',NULL,1,'Khách lưu trú 2 ngày','DANG_O','2026-10-26 02:25:48',NULL),(2,2,2,'2026-10-21','2026-10-23','2026-10-21 14:10:00',NULL,2,'Khách nhận phòng đúng giờ','DANG_O','2026-10-26 02:25:48',NULL),(3,3,3,'2026-10-22','2026-10-25','2026-10-22 14:00:00',NULL,4,'Gia đình lưu trú 3 ngày','DANG_O','2026-10-26 02:25:48',NULL),(4,4,4,'2026-10-23','2026-10-25',NULL,NULL,2,'Khách đặt trước','DAT_TRUOC','2026-10-26 02:25:48',NULL),(5,5,5,'2026-10-24','2026-10-27','2026-11-05 15:35:37',NULL,3,'Khách đặt phòng VIP','DANG_O','2026-10-26 02:25:48',NULL),(6,6,6,'2026-10-18','2026-10-20','2026-10-18 14:00:00','2026-10-20 11:00:00',1,'Khách đã trả phòng','DA_TRA','2026-10-26 02:25:48',NULL),(7,7,7,'2026-10-19','2026-10-21','2026-10-19 14:00:00','2026-10-21 10:30:00',2,'Khách đã hoàn tất lưu trú','DA_TRA','2026-10-26 02:25:48',NULL),(8,8,8,'2026-10-25','2026-10-27',NULL,NULL,2,'Khách đã hủy đặt phòng','DA_HUY','2026-10-26 02:25:48',NULL),(9,9,9,'2026-10-26','2026-10-29',NULL,NULL,3,'Khách đặt phòng cho chuyến công tác','DAT_TRUOC','2026-10-26 02:25:48',NULL),(10,10,10,'2026-10-27','2026-10-30','2026-11-05 15:24:55',NULL,4,'Khách đặt phòng gia đình','DANG_O','2026-10-26 02:25:48',NULL);
+INSERT INTO `dat_phong` VALUES (1,1,1,'2026-10-20','2026-10-22','2026-10-20 14:00:00','2026-11-14 12:46:08',1,'Khách lưu trú 2 ngày | [Hệ thống] Đã đến ngày trả phòng (2026-10-22), tự động hoàn tất lưu trú và chuyển trạng thái phòng sang Đang dọn.','DA_TRA','2026-10-26 02:25:48',NULL),(2,2,2,'2026-10-21','2026-10-23','2026-10-21 14:10:00','2026-11-14 12:46:08',2,'Khách nhận phòng đúng giờ | [Hệ thống] Đã đến ngày trả phòng (2026-10-23), tự động hoàn tất lưu trú và chuyển trạng thái phòng sang Đang dọn.','DA_TRA','2026-10-26 02:25:48',NULL),(3,3,3,'2026-10-22','2026-10-25','2026-10-22 14:00:00','2026-11-14 12:46:08',4,'Gia đình lưu trú 3 ngày | [Hệ thống] Đã đến ngày trả phòng (2026-10-25), tự động hoàn tất lưu trú và chuyển trạng thái phòng sang Đang dọn.','DA_TRA','2026-10-26 02:25:48',NULL),(4,4,4,'2026-10-23','2026-10-25',NULL,NULL,2,'Khách đặt trước | [Hệ thống] Tự động hủy đơn do khách không đến nhận phòng sau 5 tiếng quy định.','DA_HUY','2026-10-26 02:25:48',NULL),(5,5,5,'2026-10-24','2026-10-27','2026-11-05 15:35:37','2026-11-14 12:46:08',3,'Khách đặt phòng VIP | [Hệ thống] Đã đến ngày trả phòng (2026-10-27), tự động hoàn tất lưu trú và chuyển trạng thái phòng sang Đang dọn.','DA_TRA','2026-10-26 02:25:48',NULL),(6,6,6,'2026-10-18','2026-10-20','2026-10-18 14:00:00','2026-10-20 11:00:00',1,'Khách đã trả phòng','DA_TRA','2026-10-26 02:25:48',NULL),(7,7,7,'2026-10-19','2026-10-21','2026-10-19 14:00:00','2026-10-21 10:30:00',2,'Khách đã hoàn tất lưu trú','DA_TRA','2026-10-26 02:25:48',NULL),(8,8,8,'2026-10-25','2026-10-27',NULL,NULL,2,'Khách đã hủy đặt phòng','DA_HUY','2026-10-26 02:25:48',NULL),(9,9,9,'2026-10-26','2026-10-29',NULL,NULL,3,'Khách đặt phòng cho chuyến công tác | [Hệ thống] Tự động hủy đơn do khách không đến nhận phòng sau 5 tiếng quy định.','DA_HUY','2026-10-26 02:25:48',NULL),(10,10,10,'2026-10-27','2026-10-30','2026-11-05 15:24:55','2026-11-14 12:46:08',4,'Khách đặt phòng gia đình | [Hệ thống] Đã đến ngày trả phòng (2026-10-30), tự động hoàn tất lưu trú và chuyển trạng thái phòng sang Đang dọn.','DA_TRA','2026-10-26 02:25:48',NULL),(13,3,7,'2026-12-02','2026-12-15',NULL,NULL,1,'','DAT_TRUOC',NULL,NULL);
 /*!40000 ALTER TABLE `dat_phong` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -212,7 +212,7 @@ CREATE TABLE `hoa_don` (
 
 LOCK TABLES `hoa_don` WRITE;
 /*!40000 ALTER TABLE `hoa_don` DISABLE KEYS */;
-INSERT INTO `hoa_don` VALUES (1,1,1,900000,200000,0,90000,1010000,'THANH_TOAN_MOT_PHAN','2026-10-26 02:25:48',NULL,3),(2,2,2,1300000,250000,0,195000,1355000,'DA_THANH_TOAN','2026-10-26 02:25:48',NULL,3),(3,3,3,2850000,300000,0,570000,2580000,'CHUA_THANH_TOAN','2026-10-26 02:25:48',NULL,3),(4,4,4,2400000,150000,0,600000,1950000,'CHUA_THANH_TOAN','2026-10-26 02:25:48',NULL,4),(5,5,5,5400000,300000,0,1620000,4080000,'DA_THANH_TOAN','2026-10-26 02:25:48',NULL,4),(6,6,6,900000,100000,50000,50000,1000000,'DA_THANH_TOAN','2026-10-26 02:25:48',NULL,4),(7,7,7,1300000,150000,0,100000,1350000,'DA_THANH_TOAN','2026-10-26 02:25:48',NULL,1),(8,8,8,1900000,0,0,200000,1700000,'CHUA_THANH_TOAN','2026-10-26 02:25:48',NULL,1),(9,9,9,3600000,250000,0,300000,3550000,'CHUA_THANH_TOAN','2026-10-26 02:25:48',NULL,1),(10,10,10,5400000,300000,0,300000,5400000,'DA_THANH_TOAN','2026-10-26 02:25:48',NULL,1);
+INSERT INTO `hoa_don` VALUES (1,1,1,900000,200000,0,90000,1010000,'THANH_TOAN_MOT_PHAN','2026-10-26 02:25:48',NULL,3),(2,2,2,1300000,250000,0,195000,1355000,'DA_THANH_TOAN','2026-10-26 02:25:48',NULL,4),(3,3,3,2850000,300000,0,570000,2580000,'CHUA_THANH_TOAN','2026-10-26 02:25:48',NULL,1),(4,4,4,2400000,150000,0,600000,1950000,'CHUA_THANH_TOAN','2026-10-26 02:25:48',NULL,3),(5,5,5,5400000,300000,0,1620000,4080000,'DA_THANH_TOAN','2026-10-26 02:25:48',NULL,4),(6,6,6,900000,100000,50000,50000,1000000,'DA_THANH_TOAN','2026-10-26 02:25:48',NULL,1),(7,7,7,1300000,150000,0,100000,1350000,'DA_THANH_TOAN','2026-10-26 02:25:48',NULL,3),(8,8,8,1900000,0,0,200000,1700000,'CHUA_THANH_TOAN','2026-10-26 02:25:48',NULL,4),(9,9,9,3600000,250000,0,300000,3550000,'CHUA_THANH_TOAN','2026-10-26 02:25:48',NULL,1),(10,10,10,5400000,300000,0,300000,5400000,'DA_THANH_TOAN','2026-10-26 02:25:48',NULL,3);
 /*!40000 ALTER TABLE `hoa_don` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -278,7 +278,7 @@ CREATE TABLE `khuyen_mai` (
 
 LOCK TABLES `khuyen_mai` WRITE;
 /*!40000 ALTER TABLE `khuyen_mai` DISABLE KEYS */;
-INSERT INTO `khuyen_mai` VALUES (1,'WELCOME10','Chào mừng khách hàng mới','PHAN_TRAM',10,'2026-01-01','2027-12-31',1,'2026-10-26 02:25:48',NULL),(2,'SUMMER15','Ưu đãi mùa hè','PHAN_TRAM',15,'2026-05-01','2026-08-31',1,'2026-10-26 02:25:48',NULL),(3,'WEEKEND20','Ưu đãi cuối tuần','PHAN_TRAM',20,'2026-01-01','2027-12-31',1,'2026-10-26 02:25:48',NULL),(4,'HOLIDAY25','Ưu đãi ngày lễ','PHAN_TRAM',25,'2026-01-01','2027-12-31',1,'2026-10-26 02:25:48',NULL),(5,'VIP30','Ưu đãi khách hàng VIP','PHAN_TRAM',30,'2026-01-01','2027-12-31',1,'2026-10-26 02:25:48',NULL),(6,'OFF50000','Giảm trực tiếp 50.000 đồng','SO_TIEN',50000,'2026-01-01','2027-12-31',1,'2026-10-26 02:25:48',NULL),(7,'OFF100000','Giảm trực tiếp 100.000 đồng','SO_TIEN',100000,'2026-01-01','2027-12-31',1,'2026-10-26 02:25:48',NULL),(8,'OFF200000','Giảm trực tiếp 200.000 đồng','SO_TIEN',200000,'2026-01-01','2027-12-31',1,'2026-10-26 02:25:48',NULL),(9,'EARLYBIRD','Ưu đãi đặt phòng sớm','PHAN_TRAM',12,'2026-01-01','2027-12-31',1,'2026-10-26 02:25:48',NULL),(10,'LONGSTAY','Ưu đãi khách lưu trú dài ngày','SO_TIEN',300000,'2026-01-01','2027-12-31',1,'2026-10-26 02:25:48',NULL);
+INSERT INTO `khuyen_mai` VALUES (1,'WELCOME10','Chào mừng khách hàng mới','PHAN_TRAM',10,'2026-01-01','2027-12-31',1,'2026-10-26 02:25:48',NULL),(2,'SUMMER15','Ưu đãi mùa hè','PHAN_TRAM',15,'2026-05-01','2026-08-31',0,'2026-10-26 02:25:48',NULL),(3,'WEEKEND20','Ưu đãi cuối tuần','PHAN_TRAM',20,'2026-01-01','2027-12-31',1,'2026-10-26 02:25:48',NULL),(4,'HOLIDAY25','Ưu đãi ngày lễ','PHAN_TRAM',25,'2026-01-01','2027-12-31',1,'2026-10-26 02:25:48',NULL),(5,'VIP30','Ưu đãi khách hàng VIP','PHAN_TRAM',30,'2026-01-01','2027-12-31',1,'2026-10-26 02:25:48',NULL),(6,'OFF50000','Giảm trực tiếp 50.000 đồng','SO_TIEN',50000,'2026-01-01','2027-12-31',1,'2026-10-26 02:25:48',NULL),(7,'OFF100000','Giảm trực tiếp 100.000 đồng','SO_TIEN',100000,'2026-01-01','2027-12-31',1,'2026-10-26 02:25:48',NULL),(8,'OFF200000','Giảm trực tiếp 200.000 đồng','SO_TIEN',200000,'2026-01-01','2027-12-31',1,'2026-10-26 02:25:48',NULL),(9,'EARLYBIRD','Ưu đãi đặt phòng sớm','PHAN_TRAM',12,'2026-01-01','2027-12-31',1,'2026-10-26 02:25:48',NULL),(10,'LONGSTAY','Ưu đãi khách lưu trú dài ngày','SO_TIEN',300000,'2026-01-01','2027-12-31',1,'2026-10-26 02:25:48',NULL);
 /*!40000 ALTER TABLE `khuyen_mai` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -333,7 +333,7 @@ CREATE TABLE `nhan_vien` (
   PRIMARY KEY (`ma_nhan_vien`),
   UNIQUE KEY `ten_dang_nhap` (`ten_dang_nhap`),
   UNIQUE KEY `email` (`email`)
-) ENGINE=InnoDB AUTO_INCREMENT=15 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=16 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -342,7 +342,7 @@ CREATE TABLE `nhan_vien` (
 
 LOCK TABLES `nhan_vien` WRITE;
 /*!40000 ALTER TABLE `nhan_vien` DISABLE KEYS */;
-INSERT INTO `nhan_vien` VALUES (1,'quocthai_admin','quocthai.admin@hotel.vn','$2a$10$4iDZeSoVuS7C74JYJkcyiet5clIbH1ahf6xj6HpsjrOUiPfR68K3O','0901234567','Phí Quốc Thái','ADMIN','/api/staff/images/1793723901923_6ff25477.png',1),(2,'thimai_mgr','thimai.mgr@hotel.vn','$2a$10$4iDZeSoVuS7C74JYJkcyiet5clIbH1ahf6xj6HpsjrOUiPfR68K3O','0912345678','Nguyễn Thị Mai','MANAGER','/api/staff/images/1793723999200_2fefd076.jpg',1),(3,'vanhung_rec','vanhung.rec@hotel.vn','$2a$10$4iDZeSoVuS7C74JYJkcyiet5clIbH1ahf6xj6HpsjrOUiPfR68K3O','0923456789','Trần Văn Hùng','RECEPTION','',1),(4,'thithao_rec','thithao.rec@hotel.vn','$2a$10$4iDZeSoVuS7C74JYJkcyiet5clIbH1ahf6xj6HpsjrOUiPfR68K3O','0934567890','Lê Thị Thảo','RECEPTION','',1),(5,'manager_01','mgr01@hotel.vn','$2a$10$GIjcI0lkO35MfwoDO/dlmOr73S1IqgFseQ7ezL.iVYJmrVzo39oRm','0900000001','Lê Văn Quản','MANAGER',NULL,1),(6,'manager_02','mgr02@hotel.vn','$2a$10$GIjcI0lkO35MfwoDO/dlmOr73S1IqgFseQ7ezL.iVYJmrVzo39oRm','0900000002','Nguyễn Thị Lý','MANAGER',NULL,1),(7,'manager_03','mgr03@hotel.vn','$2a$10$GIjcI0lkO35MfwoDO/dlmOr73S1IqgFseQ7ezL.iVYJmrVzo39oRm','0900000003','Trần Đình Trọng','MANAGER',NULL,1),(8,'staff_01','reception01@hotel.vn','$2a$10$gvUXqdWvrKBg4fNU9dvZ9upqcTf71ateKiu.US6C0TTUUUL4L1J86','0900000004','Phạm Xuân Staff','RECEPTION',NULL,1),(9,'staff_02','reception02@hotel.vn','$2a$10$gvUXqdWvrKBg4fNU9dvZ9upqcTf71ateKiu.US6C0TTUUUL4L1J86','0900000005','Đỗ Minh Tân','RECEPTION',NULL,1),(10,'staff_03','reception03@hotel.vn','$2a$10$gvUXqdWvrKBg4fNU9dvZ9upqcTf71ateKiu.US6C0TTUUUL4L1J86','0900000006','Vũ Ngọc Hân','RECEPTION',NULL,1),(11,'staff_04','reception04@hotel.vn','$2a$10$gvUXqdWvrKBg4fNU9dvZ9upqcTf71ateKiu.US6C0TTUUUL4L1J86','0900000007','Hoàng Kim Hữu','RECEPTION',NULL,1),(12,'staff_05','reception05@hotel.vn','$2a$10$gvUXqdWvrKBg4fNU9dvZ9upqcTf71ateKiu.US6C0TTUUUL4L1J86','0900000008','Ngô Thanh Vân','RECEPTION',NULL,1),(13,'staff_06','reception06@hotel.vn','$2a$10$gvUXqdWvrKBg4fNU9dvZ9upqcTf71ateKiu.US6C0TTUUUL4L1J86','0900000009','Lý Hải Nhai','RECEPTION',NULL,1),(14,'staff_07','reception07@hotel.vn','$2a$10$gvUXqdWvrKBg4fNU9dvZ9upqcTf71ateKiu.US6C0TTUUUL4L1J86','0900000010','Trịnh Quốc Bảo','RECEPTION',NULL,1);
+INSERT INTO `nhan_vien` VALUES (1,'quocthai_admin','quocthai.admin@hotel.vn','$2a$10$4iDZeSoVuS7C74JYJkcyiet5clIbH1ahf6xj6HpsjrOUiPfR68K3O','0901234567','Phí Quốc Thái','ADMIN','/api/staff/images/1794823355875_058459e8.png',1),(2,'thimai_mgr','thimai.mgr@hotel.vn','$2a$10$4iDZeSoVuS7C74JYJkcyiet5clIbH1ahf6xj6HpsjrOUiPfR68K3O','0912345678','Nguyễn Thị Mai','MANAGER','/api/staff/images/1794823386051_5b2f7139.jpg',1),(3,'vanhung_rec','vanhung.rec@hotel.vn','$2a$10$4iDZeSoVuS7C74JYJkcyiet5clIbH1ahf6xj6HpsjrOUiPfR68K3O','0923456789','Trần Văn Hùng','RECEPTION','/api/staff/images/1794823413715_9807d206.jpg',1),(4,'thithao_rec','thithao.rec@hotel.vn','$2a$10$4iDZeSoVuS7C74JYJkcyiet5clIbH1ahf6xj6HpsjrOUiPfR68K3O','0934567890','Lê Thị Thảo','RECEPTION','',1),(5,'manager_01','mgr01@hotel.vn','$2a$10$GIjcI0lkO35MfwoDO/dlmOr73S1IqgFseQ7ezL.iVYJmrVzo39oRm','0900000001','Lê Văn Quản','MANAGER',NULL,1),(6,'manager_02','mgr02@hotel.vn','$2a$10$GIjcI0lkO35MfwoDO/dlmOr73S1IqgFseQ7ezL.iVYJmrVzo39oRm','0900000002','Nguyễn Thị Lý','MANAGER',NULL,1),(7,'manager_03','mgr03@hotel.vn','$2a$10$GIjcI0lkO35MfwoDO/dlmOr73S1IqgFseQ7ezL.iVYJmrVzo39oRm','0900000003','Trần Đình Trọng','MANAGER','/api/staff/images/1794823453126_37e34bd8.jpg',1),(8,'staff_01','reception01@hotel.vn','$2a$10$gvUXqdWvrKBg4fNU9dvZ9upqcTf71ateKiu.US6C0TTUUUL4L1J86','0900000004','Phạm Xuân Staff','RECEPTION',NULL,1),(9,'staff_02','reception02@hotel.vn','$2a$10$gvUXqdWvrKBg4fNU9dvZ9upqcTf71ateKiu.US6C0TTUUUL4L1J86','0900000005','Đỗ Minh Tân','RECEPTION',NULL,1),(10,'staff_03','reception03@hotel.vn','$2a$10$gvUXqdWvrKBg4fNU9dvZ9upqcTf71ateKiu.US6C0TTUUUL4L1J86','0900000006','Vũ Ngọc Hân','RECEPTION',NULL,1),(11,'staff_04','reception04@hotel.vn','$2a$10$gvUXqdWvrKBg4fNU9dvZ9upqcTf71ateKiu.US6C0TTUUUL4L1J86','0900000007','Hoàng Kim Hữu','RECEPTION',NULL,1),(12,'staff_05','reception05@hotel.vn','$2a$10$gvUXqdWvrKBg4fNU9dvZ9upqcTf71ateKiu.US6C0TTUUUL4L1J86','0900000008','Ngô Thanh Vân','RECEPTION',NULL,1),(13,'staff_06','reception06@hotel.vn','$2a$10$gvUXqdWvrKBg4fNU9dvZ9upqcTf71ateKiu.US6C0TTUUUL4L1J86','0900000009','Lý Hải Nhai','RECEPTION',NULL,1),(14,'staff_07','reception07@hotel.vn','$2a$10$gvUXqdWvrKBg4fNU9dvZ9upqcTf71ateKiu.US6C0TTUUUL4L1J86','0900000010','Trịnh Quốc Bảo','RECEPTION',NULL,1),(15,'staff_huong','nguyenvanmaihuong@gmail.com','$2a$10$C6jS8VUkp.Kkdhtv.Jx0u.Ympek7ZZRdfKLmZdknqiqnjc/HBB6cW','0912131415','Nguyễn Văn Mai Hương','RECEPTION',NULL,1);
 /*!40000 ALTER TABLE `nhan_vien` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -409,7 +409,7 @@ CREATE TABLE `phong` (
 
 LOCK TABLES `phong` WRITE;
 /*!40000 ALTER TABLE `phong` DISABLE KEYS */;
-INSERT INTO `phong` VALUES (1,1,'103',1,'TRONG','Phòng Single',1,'2026-10-26 02:25:47',NULL),(2,2,'203',2,'TRONG','Phòng Double có ban công',1,'2026-10-26 02:25:47',NULL),(3,3,'302',3,'TRONG','Phòng Family rộng rãi',1,'2026-10-26 02:25:47',NULL),(4,4,'401',4,'TRONG','Phòng Deluxe view thành phố',1,'2026-10-26 02:25:47',NULL),(5,5,'402',4,'DANG_O','Phòng VIP cao cấp',1,'2026-10-26 02:25:47',NULL),(6,1,'104',1,'DANG_DON','Phòng đang dọn vệ sinh',1,'2026-10-26 02:25:47',NULL),(7,2,'204',2,'DANG_O','Phòng đang có khách lưu trú',1,'2026-10-26 02:25:47',NULL),(8,3,'303',3,'TRONG','Phòng Family dành cho gia đình',1,'2026-10-26 02:25:47',NULL),(9,4,'403',4,'DANG_BAO_TRI','Phòng đang bảo trì',1,'2026-10-26 02:25:47',NULL),(10,5,'404',4,'DANG_O','Phòng VIP có tiện nghi cao cấp',1,'2026-10-26 02:25:47',NULL);
+INSERT INTO `phong` VALUES (1,1,'103',1,'DANG_DON','Phòng Single',1,'2026-10-26 02:25:47',NULL),(2,2,'203',2,'DANG_DON','Phòng Double có ban công',1,'2026-10-26 02:25:47',NULL),(3,3,'302',3,'TRONG','Phòng Family rộng rãi',1,'2026-10-26 02:25:47',NULL),(4,4,'401',4,'TRONG','Phòng Deluxe view thành phố',1,'2026-10-26 02:25:47',NULL),(5,5,'402',4,'DANG_DON','Phòng VIP cao cấp',1,'2026-10-26 02:25:47',NULL),(6,1,'104',1,'DANG_DON','Phòng đang dọn vệ sinh',1,'2026-10-26 02:25:47',NULL),(7,2,'204',2,'DAT_TRUOC','Phòng đang có khách lưu trú',1,'2026-10-26 02:25:47',NULL),(8,3,'303',3,'TRONG','Phòng Family dành cho gia đình',1,'2026-10-26 02:25:47',NULL),(9,4,'403',4,'TRONG','Phòng đang bảo trì',1,'2026-10-26 02:25:47',NULL),(10,5,'404',4,'DANG_DON','Phòng VIP có tiện nghi cao cấp',1,'2026-10-26 02:25:47',NULL);
 /*!40000 ALTER TABLE `phong` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -441,7 +441,7 @@ CREATE TABLE `phuong_thuc_thanh_toan` (
 
 LOCK TABLES `phuong_thuc_thanh_toan` WRITE;
 /*!40000 ALTER TABLE `phuong_thuc_thanh_toan` DISABLE KEYS */;
-INSERT INTO `phuong_thuc_thanh_toan` VALUES (1,'Tiền mặt',NULL,NULL,NULL,NULL,1,NULL,'2026-10-26 02:25:48',NULL),(2,'Ví MoMo',NULL,NULL,NULL,NULL,1,NULL,'2026-10-26 02:25:48',NULL),(3,'Chuyển khoản ngân hàng','images/qr-ngan-hang.png','Vietcombank','0123456789','KHACH SAN ABC',1,'Tài khoản ngân hàng chính thức nhận thanh toán phòng và dịch vụ','2026-10-26 02:25:48',NULL);
+INSERT INTO `phuong_thuc_thanh_toan` VALUES (1,'Tiền mặt',NULL,NULL,NULL,NULL,1,NULL,'2026-10-26 02:25:48',NULL),(2,'Ví MoMo',NULL,NULL,NULL,NULL,1,NULL,'2026-10-26 02:25:48',NULL),(3,'Chuyển khoản ngân hàng','images/qr-ngan-hang.png','Vietcombank','0123456789','KHACH SAN ABC',1,NULL,'2026-10-26 02:25:48',NULL);
 /*!40000 ALTER TABLE `phuong_thuc_thanh_toan` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -461,16 +461,13 @@ CREATE TABLE `thanh_toan` (
   `trang_thai` enum('DANG_XU_LY','THANH_CONG','THAT_BAI') NOT NULL DEFAULT 'DANG_XU_LY',
   `thoi_gian_thanh_toan` datetime DEFAULT NULL,
   `ghi_chu` varchar(255) DEFAULT NULL,
-  `ma_nhan_vien` bigint DEFAULT NULL,
   `ngay_tao` datetime DEFAULT CURRENT_TIMESTAMP,
   `ngay_sua` datetime DEFAULT NULL,
   PRIMARY KEY (`ma_thanh_toan`),
   KEY `idx_tt_hoa_don` (`ma_hoa_don`),
   KEY `idx_tt_phuong_thuc` (`ma_phuong_thuc`),
-  KEY `fk_thanh_toan_nhan_vien` (`ma_nhan_vien`),
   CONSTRAINT `tt_ibfk_1` FOREIGN KEY (`ma_hoa_don`) REFERENCES `hoa_don` (`ma_hoa_don`),
-  CONSTRAINT `tt_ibfk_2` FOREIGN KEY (`ma_phuong_thuc`) REFERENCES `phuong_thuc_thanh_toan` (`ma_phuong_thuc`),
-  CONSTRAINT `fk_thanh_toan_nhan_vien` FOREIGN KEY (`ma_nhan_vien`) REFERENCES `nhan_vien` (`ma_nhan_vien`)
+  CONSTRAINT `tt_ibfk_2` FOREIGN KEY (`ma_phuong_thuc`) REFERENCES `phuong_thuc_thanh_toan` (`ma_phuong_thuc`)
 ) ENGINE=InnoDB AUTO_INCREMENT=11 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
@@ -480,7 +477,7 @@ CREATE TABLE `thanh_toan` (
 
 LOCK TABLES `thanh_toan` WRITE;
 /*!40000 ALTER TABLE `thanh_toan` DISABLE KEYS */;
-INSERT INTO `thanh_toan` VALUES (1,1,1,1000000,NULL,'THANH_CONG','2026-10-22 10:30:00','Đặt cọc trước phòng 101',1,'2026-10-26 02:25:48',NULL),(2,2,2,1500000,'MM202610230001','THANH_CONG','2026-10-23 09:15:00','Thanh toán qua ví MoMo',1,'2026-10-26 02:25:48',NULL),(3,3,3,2000000,'CK202610230002','THANH_CONG','2026-10-23 11:20:00','Chuyển khoản Vietcombank',1,'2026-10-26 02:25:48',NULL),(4,4,1,650000,NULL,'THANH_CONG','2026-10-24 08:00:00','Thu tiền cọc',1,'2026-10-26 02:25:48',NULL),(5,5,2,950000,'MM202610240003','DANG_XU_LY',NULL,'Chờ xác nhận MoMo',1,'2026-10-26 02:25:48',NULL),(6,6,3,1200000,'CK202610240004','THAT_BAI',NULL,'Lỗi giao dịch ngân hàng',1,'2026-10-26 02:25:48',NULL),(7,7,1,1800000,NULL,'THANH_CONG','2026-10-24 14:30:00','Thanh toán toàn bộ tiền mặt',1,'2026-10-26 02:25:48',NULL),(8,8,2,450000,'MM202610250005','THANH_CONG','2026-10-25 10:10:00','Thu cọc',1,'2026-10-26 02:25:48',NULL),(9,9,3,750000,'CK202610250006','DANG_XU_LY',NULL,'Chuyển khoản đang kiểm tra',1,'2026-10-26 02:25:48',NULL),(10,10,1,500000,NULL,'THANH_CONG','2026-10-25 16:00:00','Đặt cọc ban đầu',1,'2026-10-26 02:25:48',NULL);
+INSERT INTO `thanh_toan` VALUES (1,1,1,1000000,NULL,'THANH_CONG','2026-10-22 10:30:00',NULL,'2026-10-26 02:25:48',NULL),(2,2,2,1500000,'MM202610230001','THANH_CONG','2026-10-23 09:15:00',NULL,'2026-10-26 02:25:48',NULL),(3,3,3,2000000,'CK202610230002','THANH_CONG','2026-10-23 11:20:00',NULL,'2026-10-26 02:25:48',NULL),(4,4,1,650000,NULL,'THANH_CONG','2026-10-24 08:00:00',NULL,'2026-10-26 02:25:48',NULL),(5,5,2,950000,'MM202610240003','DANG_XU_LY',NULL,NULL,'2026-10-26 02:25:48',NULL),(6,6,3,1200000,'CK202610240004','THAT_BAI',NULL,NULL,'2026-10-26 02:25:48',NULL),(7,7,1,1800000,NULL,'THANH_CONG','2026-10-24 14:30:00',NULL,'2026-10-26 02:25:48',NULL),(8,8,2,450000,'MM202610250005','THANH_CONG','2026-10-25 10:10:00',NULL,'2026-10-26 02:25:48',NULL),(9,9,3,750000,'CK202610250006','DANG_XU_LY',NULL,NULL,'2026-10-26 02:25:48',NULL),(10,10,1,500000,NULL,'THANH_CONG','2026-10-25 16:00:00',NULL,'2026-10-26 02:25:48',NULL);
 /*!40000 ALTER TABLE `thanh_toan` ENABLE KEYS */;
 UNLOCK TABLES;
 /*!40103 SET TIME_ZONE=@OLD_TIME_ZONE */;
@@ -493,4 +490,4 @@ UNLOCK TABLES;
 /*!40101 SET COLLATION_CONNECTION=@OLD_COLLATION_CONNECTION */;
 /*!40111 SET SQL_NOTES=@OLD_SQL_NOTES */;
 
--- Dump completed on 2026-11-11  9:53:39
+-- Dump completed on 2026-12-01 19:32:36

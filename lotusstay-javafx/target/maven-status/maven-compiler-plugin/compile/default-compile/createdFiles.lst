@@ -83,6 +83,7 @@ com\lotusstay\javafx\net\ApiService$51.class
 com\lotusstay\javafx\ui\InvoicesView$1.class
 com\lotusstay\javafx\net\ApiService$39.class
 com\lotusstay\javafx\ui\WorkShiftView$3.class
+com\lotusstay\javafx\net\ApiService$69.class
 com\lotusstay\javafx\ui\InvoicesView$2.class
 com\lotusstay\javafx\net\ApiService$16.class
 com\lotusstay\javafx\ui\ShiftAssignmentView$4.class
@@ -150,6 +151,7 @@ com\lotusstay\javafx\ui\InvoicesView$5.class
 com\lotusstay\javafx\ui\BookingServiceDetailsView$RoomOption.class
 com\lotusstay\javafx\model\Room.class
 com\lotusstay\javafx\net\ApiService$30.class
+com\lotusstay\javafx\net\ApiService$70.class
 com\lotusstay\javafx\ui\ShiftAssignmentView$10.class
 com\lotusstay\javafx\ui\RoomsView.class
 com\lotusstay\javafx\net\ApiService$63.class

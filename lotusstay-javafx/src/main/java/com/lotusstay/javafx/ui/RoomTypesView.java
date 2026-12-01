@@ -1,18 +1,26 @@
 package com.lotusstay.javafx.ui;
 
 import com.lotusstay.javafx.model.RoomType;
+import com.lotusstay.javafx.net.ApiClient;
 import com.lotusstay.javafx.net.ApiService;
 import com.lotusstay.javafx.net.Session;
+import javafx.beans.property.SimpleObjectProperty;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.collections.transformation.FilteredList;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
+import javafx.scene.Node;
 import javafx.scene.control.*;
+import javafx.scene.image.Image;
+import javafx.scene.image.ImageView;
 import javafx.scene.layout.*;
 import javafx.scene.paint.Color;
+import javafx.scene.shape.Rectangle;
+import javafx.stage.FileChooser;
 
+import java.io.File;
 import java.math.BigDecimal;
 import java.util.List;
 
@@ -160,6 +168,19 @@ public class RoomTypesView {
         nameCol.setCellValueFactory(d -> new SimpleStringProperty(
                 d.getValue().name != null ? d.getValue().name : "—"));
         nameCol.setStyle("-fx-font-weight: 800;");
+
+        TableColumn<RoomType, Node> imageCol = new TableColumn<>("Ảnh");
+        imageCol.setMinWidth(100);
+        imageCol.setPrefWidth(115);
+        imageCol.setSortable(false);
+        imageCol.setCellValueFactory(d -> {
+            RoomType rt = d.getValue();
+            boolean hasImg = rt.imagePath != null && !rt.imagePath.isBlank() && !"null".equalsIgnoreCase(rt.imagePath.trim());
+            return new SimpleObjectProperty<>(
+                    createRoomTypeThumbnail(rt.imagePath, 54, 38, hasImg ? () -> showImagePreviewModal(rt) : null)
+            );
+        });
+        imageCol.setStyle("-fx-alignment: CENTER;");
 
         TableColumn<RoomType, String> priceCol = new TableColumn<>("Giá cơ bản (VNĐ)");
         priceCol.setMinWidth(170);
@@ -356,8 +377,8 @@ public class RoomTypesView {
             }
         });
 
-        // Bỏ cột 'Mã LP' theo yêu cầu, chỉ giữ STT
-        table.getColumns().addAll(idCol, nameCol, priceCol, guestsCol, statusCol, actionCol);
+        // Thứ tự cột: STT -> Ảnh -> Tên loại phòng -> Giá cơ bản -> Số người tối đa -> Trạng thái -> Thao tác
+        table.getColumns().addAll(idCol, imageCol, nameCol, priceCol, guestsCol, statusCol, actionCol);
 
         // Initial load
         doSearch.run();
@@ -396,15 +417,96 @@ public class RoomTypesView {
         TextField maxGuests = new TextField(isEdit && existing.maxGuests != null ? String.valueOf(existing.maxGuests) : "2");
         maxGuests.setPromptText("Số người tối đa (VD: 2, 4)");
 
-        VBox form = new VBox(10,
+        // ── Chọn / Upload ảnh loại phòng ──
+        String existingImage = isEdit && existing.imagePath != null && !"null".equalsIgnoreCase(existing.imagePath.trim())
+                ? existing.imagePath.trim() : "";
+        boolean hasExistingImage = !existingImage.isBlank();
+
+        File[] chosenImageFile = new File[1];
+        boolean[] imageRemoved = new boolean[1];
+
+        StackPane imgPreviewBox = new StackPane();
+        imgPreviewBox.getChildren().add(createRoomTypeThumbnail(existingImage, 112, 76, null));
+
+        Button chooseImgBtn = new Button(hasExistingImage ? "Đổi ảnh" : "Chọn ảnh");
+        chooseImgBtn.getStyleClass().add("btn-outline");
+        chooseImgBtn.setStyle("-fx-font-size: 12px; -fx-padding: 6 14;");
+
+        Button removeImgBtn = new Button("Xóa ảnh");
+        removeImgBtn.getStyleClass().add("btn-danger");
+        removeImgBtn.setStyle("-fx-font-size: 12px; -fx-padding: 6 12;");
+        removeImgBtn.setVisible(hasExistingImage);
+        removeImgBtn.setManaged(hasExistingImage);
+
+        Label imgHint = new Label("Hỗ trợ PNG, JPG, JPEG, WEBP (tối đa 10MB)");
+        imgHint.setStyle("-fx-font-size: 11px; -fx-text-fill: #94A3B8;");
+
+        chooseImgBtn.setOnAction(e -> {
+            FileChooser fc = new FileChooser();
+            fc.setTitle("Chọn ảnh đại diện cho loại phòng");
+            fc.getExtensionFilters().add(new FileChooser.ExtensionFilter(
+                    "File ảnh (*.png, *.jpg, *.jpeg, *.gif, *.webp, *.bmp)",
+                    "*.png", "*.jpg", "*.jpeg", "*.gif", "*.webp", "*.bmp",
+                    "*.PNG", "*.JPG", "*.JPEG", "*.WEBP"
+            ));
+            File f = fc.showOpenDialog(dialog.getDialogPane().getScene().getWindow());
+            if (f != null) {
+                if (f.length() > 10L * 1024 * 1024) {
+                    Util.error("Dung lượng ảnh không được vượt quá 10MB.");
+                    return;
+                }
+                chosenImageFile[0] = f;
+                imageRemoved[0] = false;
+                ImageView iv = new ImageView(new Image(f.toURI().toString(), 224, 152, true, true));
+                iv.setFitWidth(112);
+                iv.setFitHeight(76);
+                iv.setPreserveRatio(false);
+                Rectangle clip = new Rectangle(112, 76);
+                clip.setArcWidth(10);
+                clip.setArcHeight(10);
+                iv.setClip(clip);
+
+                StackPane previewWrap = new StackPane(iv);
+                previewWrap.setMinSize(112, 76);
+                previewWrap.setPrefSize(112, 76);
+                previewWrap.setMaxSize(112, 76);
+                previewWrap.setStyle("-fx-background-color: #0F172A; -fx-border-color: #475569; -fx-border-width: 1; -fx-border-radius: 8; -fx-background-radius: 8;");
+                imgPreviewBox.getChildren().setAll(previewWrap);
+
+                chooseImgBtn.setText("Đổi ảnh");
+                removeImgBtn.setText("Bỏ chọn");
+                removeImgBtn.setVisible(true);
+                removeImgBtn.setManaged(true);
+            }
+        });
+
+        removeImgBtn.setOnAction(e -> {
+            chosenImageFile[0] = null;
+            imageRemoved[0] = true;
+            imgPreviewBox.getChildren().setAll(createRoomTypeThumbnail(null, 112, 76, null));
+            chooseImgBtn.setText("Chọn ảnh");
+            removeImgBtn.setVisible(false);
+            removeImgBtn.setManaged(false);
+        });
+
+        HBox imgBtnRow = new HBox(8, chooseImgBtn, removeImgBtn);
+        imgBtnRow.setAlignment(Pos.CENTER_LEFT);
+        VBox imgActionsCol = new VBox(8, imgBtnRow, imgHint);
+        imgActionsCol.setAlignment(Pos.CENTER_LEFT);
+
+        HBox imgRow = new HBox(14, imgPreviewBox, imgActionsCol);
+        imgRow.setAlignment(Pos.CENTER_LEFT);
+
+        VBox form = new VBox(12,
                 labeledBox("Tên loại phòng (*)", name),
                 labeledBox("Giá cơ bản (VNĐ) (*)", price),
-                labeledBox("Số người tối đa (*)", maxGuests)
+                labeledBox("Số người tối đa (*)", maxGuests),
+                labeledBox("Ảnh minh họa loại phòng", imgRow)
         );
         form.setPadding(new Insets(16));
-        form.setPrefWidth(420);
+        form.setPrefWidth(460);
 
-        dialog.getDialogPane().setContent(form);
+        Util.setScrollableContent(dialog, form, 540);
         dialog.getDialogPane().getButtonTypes().addAll(ButtonType.CANCEL, ButtonType.OK);
 
         dialog.setResultConverter(bt -> {
@@ -414,12 +516,16 @@ public class RoomTypesView {
                     Util.error("Tên loại phòng không được để trống.");
                     return null;
                 }
+                if (nameVal.length() > 50) {
+                    Util.error("Tên loại phòng không được vượt quá 50 ký tự.");
+                    return null;
+                }
                 BigDecimal priceVal;
                 try {
                     priceVal = new BigDecimal(price.getText().trim());
-                    if (priceVal.compareTo(BigDecimal.ZERO) < 0) throw new IllegalArgumentException();
+                    if (priceVal.compareTo(BigDecimal.ZERO) <= 0) throw new IllegalArgumentException();
                 } catch (Exception ex) {
-                    Util.error("Giá cơ bản phải là số dương hợp lệ.");
+                    Util.error("Giá cơ bản phải là số dương lớn hơn 0.");
                     return null;
                 }
                 int maxG;
@@ -435,14 +541,134 @@ public class RoomTypesView {
                 final BigDecimal finalPrice = priceVal;
                 final Integer finalMaxGuests = maxG;
 
-                if (isEdit) {
-                    Util.runAsync(() -> ApiService.updateRoomType(existing.id, codeVal, nameVal, finalPrice, finalMaxGuests), rt -> reload.run());
-                } else {
-                    Util.runAsync(() -> ApiService.createRoomType(codeVal, nameVal, finalPrice, finalMaxGuests), rt -> reload.run());
-                }
+                Util.runAsync(() -> {
+                    String finalImagePath = isEdit ? existingImage : null;
+                    if (chosenImageFile[0] != null) {
+                        finalImagePath = ApiService.uploadRoomTypeImage(chosenImageFile[0]);
+                    } else if (imageRemoved[0]) {
+                        finalImagePath = "";
+                    }
+
+                    if (isEdit) {
+                        return ApiService.updateRoomType(existing.id, codeVal, nameVal, finalPrice, finalMaxGuests, finalImagePath);
+                    } else {
+                        return ApiService.createRoomType(codeVal, nameVal, finalPrice, finalMaxGuests, finalImagePath);
+                    }
+                }, rt -> reload.run());
             }
             return null;
         });
+        dialog.showAndWait();
+    }
+
+    private static String resolveImageUrl(String pathOrUrl) {
+        String fullUrl = pathOrUrl.trim();
+        if (fullUrl.startsWith("http://") || fullUrl.startsWith("https://")) {
+            return fullUrl;
+        }
+        if (fullUrl.startsWith("/")) {
+            return ApiClient.BASE_URL + fullUrl;
+        }
+        File local = new File(fullUrl);
+        if (local.exists()) {
+            return local.toURI().toString();
+        }
+        return ApiClient.BASE_URL + "/" + fullUrl;
+    }
+
+    private static Node createRoomTypeThumbnail(String pathOrUrl, double width, double height, Runnable onClick) {
+        if (pathOrUrl == null || pathOrUrl.isBlank() || "null".equalsIgnoreCase(pathOrUrl.trim())) {
+            StackPane placeholder = new StackPane();
+            placeholder.setMinSize(width, height);
+            placeholder.setPrefSize(width, height);
+            placeholder.setMaxSize(width, height);
+            placeholder.setStyle("-fx-background-color: #1E293B; -fx-border-color: #334155; -fx-border-width: 1; -fx-border-radius: 8; -fx-background-radius: 8;");
+            Label lbl = new Label("—");
+            lbl.setStyle("-fx-text-fill: #64748B; -fx-font-size: 13px; -fx-font-weight: 700;");
+            placeholder.getChildren().add(lbl);
+            return placeholder;
+        }
+
+        try {
+            String fullUrl = resolveImageUrl(pathOrUrl);
+            Image img = new Image(fullUrl, width * 2, height * 2, true, true, true);
+            ImageView iv = new ImageView(img);
+            iv.setFitWidth(width);
+            iv.setFitHeight(height);
+            iv.setPreserveRatio(false);
+
+            Rectangle clip = new Rectangle(width, height);
+            clip.setArcWidth(8);
+            clip.setArcHeight(8);
+            iv.setClip(clip);
+
+            StackPane container = new StackPane(iv);
+            container.setMinSize(width, height);
+            container.setPrefSize(width, height);
+            container.setMaxSize(width, height);
+            container.setStyle("-fx-background-color: #0F172A; -fx-border-color: #475569; -fx-border-width: 1; -fx-border-radius: 8; -fx-background-radius: 8;"
+                    + (onClick != null ? " -fx-cursor: hand;" : ""));
+
+            if (onClick != null) {
+                Tooltip.install(container, new Tooltip("Nhấp để xem ảnh loại phòng kích thước lớn"));
+                container.setOnMouseClicked(e -> onClick.run());
+            }
+
+            img.errorProperty().addListener((obs, oldVal, isError) -> {
+                if (Boolean.TRUE.equals(isError)) {
+                    javafx.application.Platform.runLater(() -> {
+                        container.setStyle("-fx-background-color: #1E293B; -fx-border-color: #334155; -fx-border-width: 1; -fx-border-radius: 8; -fx-background-radius: 8;");
+                        Label errLbl = new Label("Ảnh");
+                        errLbl.setStyle("-fx-text-fill: #94A3B8; -fx-font-size: 11px; -fx-font-weight: 700;");
+                        container.getChildren().setAll(errLbl);
+                    });
+                }
+            });
+
+            return container;
+        } catch (Exception e) {
+            StackPane placeholder = new StackPane(new Label("—"));
+            placeholder.setMinSize(width, height);
+            placeholder.setPrefSize(width, height);
+            return placeholder;
+        }
+    }
+
+    private static void showImagePreviewModal(RoomType rt) {
+        if (rt == null || rt.imagePath == null || rt.imagePath.isBlank() || "null".equalsIgnoreCase(rt.imagePath.trim())) {
+            return;
+        }
+
+        Dialog<Void> dialog = new Dialog<>();
+        dialog.setTitle("Ảnh loại phòng — " + (rt.name != null ? rt.name : ""));
+        dialog.getDialogPane().getStylesheets().add(
+                RoomTypesView.class.getResource("/com/lotusstay/javafx/theme.css").toExternalForm());
+
+        String fullUrl = resolveImageUrl(rt.imagePath);
+        Image img = new Image(fullUrl, 760, 500, true, true, true);
+        ImageView iv = new ImageView(img);
+        iv.setFitWidth(520);
+        iv.setFitHeight(340);
+        iv.setPreserveRatio(true);
+
+        StackPane imgBox = new StackPane(iv);
+        imgBox.setStyle("-fx-background-color: #0F172A; -fx-padding: 12; -fx-background-radius: 12; -fx-border-color: #334155; -fx-border-radius: 12; -fx-border-width: 1.5;");
+        imgBox.setAlignment(Pos.CENTER);
+
+        VBox content = new VBox(12);
+        content.setAlignment(Pos.CENTER);
+        content.setPadding(new Insets(18));
+
+        Label title = new Label(rt.name != null ? rt.name : "Loại phòng");
+        title.setStyle("-fx-font-size: 18px; -fx-font-weight: 800; -fx-text-fill: #F59E0B;");
+
+        int maxG = rt.maxGuests != null ? rt.maxGuests : 2;
+        Label meta = new Label("Giá cơ bản: " + Util.money(rt.basePrice) + " / đêm  •  Tối đa " + maxG + " người");
+        meta.setStyle("-fx-font-size: 13.5px; -fx-font-weight: 700; -fx-text-fill: #38BDF8;");
+
+        content.getChildren().addAll(title, imgBox, meta);
+        dialog.getDialogPane().setContent(content);
+        dialog.getDialogPane().getButtonTypes().add(ButtonType.CLOSE);
         dialog.showAndWait();
     }
 

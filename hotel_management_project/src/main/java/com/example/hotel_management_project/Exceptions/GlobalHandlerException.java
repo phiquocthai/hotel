@@ -37,4 +37,12 @@ public class GlobalHandlerException {
         response.setMessage(errorMessage);
         return ResponseEntity.badRequest().body(response);
     }
+
+    @ExceptionHandler(value = IllegalArgumentException.class)
+    public ResponseEntity<ApiResponse> handleIllegalArgumentException(IllegalArgumentException e) {
+        ApiResponse response = new ApiResponse();
+        response.setCode(400);
+        response.setMessage(e.getMessage());
+        return ResponseEntity.badRequest().body(response);
+    }
 }
