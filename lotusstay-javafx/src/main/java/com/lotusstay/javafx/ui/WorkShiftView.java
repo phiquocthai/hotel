@@ -377,68 +377,84 @@ public class WorkShiftView {
         return root;
     }
 
-    // ── Dialog Thêm ca (Modern Dark Modal) ───────────────────────────────
+    // ── Dialog Thêm / Sửa ca làm việc (Modern Card Modal) ───────────────────
     private static void openAddDialog(Runnable reload) {
+        openShiftDialog(null, reload);
+    }
+
+    private static void openEditDialog(WorkShift ws, Runnable reload) {
+        openShiftDialog(ws, reload);
+    }
+
+    private static void openShiftDialog(WorkShift existing, Runnable reload) {
+        boolean isEdit = existing != null;
         Dialog<Void> dialog = new Dialog<>();
-        dialog.setTitle("LotusStay — Thêm ca làm việc");
+        dialog.setTitle(isEdit ? "LotusStay — Cập nhật ca làm việc" : "LotusStay — Thêm ca làm việc");
         applyTheme(dialog);
+        dialog.getDialogPane().setStyle("-fx-background-color: #0A0D14;");
 
-        TextField nameField = new TextField();
+        HBox banner = Util.createDialogTopBanner(
+                isEdit ? "Chỉnh sửa ca làm việc" : "Thêm ca làm việc mới",
+                isEdit && existing.shiftName != null ? existing.shiftName : "Khung giờ khách sạn",
+                "#F59E0B");
+
+        TextField nameField = new TextField(isEdit && existing.shiftName != null ? existing.shiftName : "");
         nameField.setPromptText("VD: Ca sáng, Ca chiều, Ca đêm...");
-        nameField.setPrefHeight(38);
+        nameField.setStyle("-fx-font-weight: 700;");
 
-        TextField startField = new TextField();
+        TextField startField = new TextField(isEdit && existing.startTime != null ? existing.startTime : "");
         startField.setPromptText("HH:mm (VD: 06:00)");
-        startField.setPrefHeight(38);
+        startField.setStyle("-fx-font-weight: 800; -fx-text-fill: #38BDF8;");
 
-        TextField endField = new TextField();
+        TextField endField = new TextField(isEdit && existing.endTime != null ? existing.endTime : "");
         endField.setPromptText("HH:mm (VD: 14:00)");
-        endField.setPrefHeight(38);
+        endField.setStyle("-fx-font-weight: 800; -fx-text-fill: #A78BFA;");
 
-        VBox modalContent = new VBox(16);
-        modalContent.setPadding(new Insets(24));
-        modalContent.setPrefWidth(480);
-        modalContent.setStyle("-fx-background-color: #141A24;");
+        Label durationLbl = new Label();
+        durationLbl.setStyle("-fx-font-size: 12.5px; -fx-font-weight: 700; -fx-text-fill: #34D399;");
+        Runnable updateDuration = () -> {
+            String s = startField.getText() != null ? startField.getText().trim() : "";
+            String e = endField.getText() != null ? endField.getText().trim() : "";
+            try {
+                java.time.LocalTime st = java.time.LocalTime.parse(s.length() == 5 ? s : s.substring(0, 5));
+                java.time.LocalTime et = java.time.LocalTime.parse(e.length() == 5 ? e : e.substring(0, 5));
+                long mins = java.time.Duration.between(st, et).toMinutes();
+                boolean overnight = mins <= 0;
+                if (overnight) {
+                    mins += 24 * 60;
+                }
+                long hrs = mins / 60;
+                long rem = mins % 60;
+                durationLbl.setText((overnight ? "Ca qua đêm: " : "Thời lượng ca: ")
+                        + hrs + " giờ" + (rem > 0 ? " " + rem + " phút" : "")
+                        + " (" + s + " → " + e + ")");
+            } catch (Exception ex) {
+                durationLbl.setText("Nhập đúng định dạng HH:mm để hệ thống tính thời lượng ca");
+            }
+        };
+        startField.textProperty().addListener((o, ov, nv) -> updateDuration.run());
+        endField.textProperty().addListener((o, ov, nv) -> updateDuration.run());
+        updateDuration.run();
 
-        HBox modalHeader = new HBox(12);
-        modalHeader.setAlignment(Pos.CENTER_LEFT);
+        VBox shiftCard = Util.createSectionCard("THÔNG TIN CA & KHUNG GIỜ", "#F59E0B");
 
-        Label iconBadge = new Label("🕒");
-        iconBadge.setStyle(
-                "-fx-font-size: 20px; -fx-background-color: rgba(245, 158, 11, 0.18); -fx-padding: 8 12; -fx-background-radius: 10;");
+        VBox startBox = Util.labeledField("Giờ bắt đầu (*)", startField);
+        VBox endBox = Util.labeledField("Giờ kết thúc (*)", endField);
+        HBox.setHgrow(startBox, Priority.ALWAYS);
+        HBox.setHgrow(endBox, Priority.ALWAYS);
 
-        VBox titleArea = new VBox(3);
-        Label hTitle = new Label("Thêm ca làm việc mới");
-        hTitle.setStyle(
-                "-fx-font-family: 'Montserrat', sans-serif; -fx-font-size: 18px; -fx-font-weight: 800; -fx-text-fill: #FFFFFF;");
-        Label hSub = new Label("Định nghĩa khung giờ làm việc chuẩn cho khách sạn");
-        hSub.setStyle("-fx-font-family: 'Inter', sans-serif; -fx-font-size: 12.5px; -fx-text-fill: #94A3B8;");
-        titleArea.getChildren().addAll(hTitle, hSub);
-        modalHeader.getChildren().addAll(iconBadge, titleArea);
+        shiftCard.getChildren().addAll(
+                Util.labeledField("Tên ca làm việc (*)", nameField),
+                new HBox(12, startBox, endBox),
+                durationLbl);
 
-        // Form fields
-        VBox formBody = new VBox(12);
-        formBody.getChildren().addAll(
-                buildFormField("Tên ca làm việc (*)", nameField),
-                buildFormField("Giờ bắt đầu (*)", startField),
-                buildFormField("Giờ kết thúc (*)", endField));
+        VBox modalContent = new VBox(12, banner, shiftCard);
+        modalContent.setPadding(new Insets(16, 20, 14, 20));
+        modalContent.setPrefWidth(500);
 
-        modalContent.getChildren().addAll(modalHeader, new Separator(), formBody);
-        dialog.getDialogPane().setContent(modalContent);
+        Util.setScrollableContent(dialog, modalContent, 480);
         dialog.getDialogPane().getButtonTypes().addAll(ButtonType.CANCEL, ButtonType.OK);
-
-        Button okBtn = (Button) dialog.getDialogPane().lookupButton(ButtonType.OK);
-        if (okBtn != null) {
-            okBtn.setText("Lưu ca làm việc");
-            okBtn.getStyleClass().add("btn-gold");
-            okBtn.setStyle(
-                    "-fx-font-family: 'Montserrat', sans-serif; -fx-font-weight: 800; -fx-background-color: #F59E0B; -fx-text-fill: #0A0D14;");
-        }
-        Button cancelBtn = (Button) dialog.getDialogPane().lookupButton(ButtonType.CANCEL);
-        if (cancelBtn != null) {
-            cancelBtn.setText("Hủy bỏ");
-            cancelBtn.setStyle("-fx-text-fill: #94A3B8;");
-        }
+        Util.styleDialogButtons(dialog, isEdit ? "Lưu thay đổi" : "Lưu ca làm việc", "Hủy bỏ");
 
         dialog.setResultConverter(bt -> {
             if (bt == ButtonType.OK) {
@@ -449,93 +465,15 @@ public class WorkShiftView {
                     Util.info("Vui lòng nhập đầy đủ tên ca, giờ bắt đầu và giờ kết thúc.");
                     return null;
                 }
-                Util.runAsync(() -> ApiService.createWorkShift(name, start, end), w -> reload.run());
-            }
-            return null;
-        });
-        dialog.showAndWait();
-    }
-
-    // ── Dialog Sửa ca (Modern Dark Modal) ───────────────────────────────
-    private static void openEditDialog(WorkShift ws, Runnable reload) {
-        Dialog<Void> dialog = new Dialog<>();
-        dialog.setTitle("LotusStay — Cập nhật ca làm việc");
-        applyTheme(dialog);
-
-        TextField nameField = new TextField(ws.shiftName);
-        nameField.setPrefHeight(38);
-        TextField startField = new TextField(ws.startTime);
-        startField.setPrefHeight(38);
-        TextField endField = new TextField(ws.endTime);
-        endField.setPrefHeight(38);
-
-        VBox modalContent = new VBox(16);
-        modalContent.setPadding(new Insets(24));
-        modalContent.setPrefWidth(480);
-        modalContent.setStyle("-fx-background-color: #141A24;");
-
-        HBox modalHeader = new HBox(12);
-        modalHeader.setAlignment(Pos.CENTER_LEFT);
-
-        Label iconBadge = new Label("✏️");
-        iconBadge.setStyle(
-                "-fx-font-size: 20px; -fx-background-color: rgba(245, 158, 11, 0.18); -fx-padding: 8 12; -fx-background-radius: 10;");
-
-        VBox titleArea = new VBox(3);
-        Label hTitle = new Label("Chỉnh sửa ca làm việc");
-        hTitle.setStyle(
-                "-fx-font-family: 'Montserrat', sans-serif; -fx-font-size: 18px; -fx-font-weight: 800; -fx-text-fill: #FFFFFF;");
-        Label hSub = new Label("Thay đổi tên hoặc thời gian làm việc của " + ws.shiftName);
-        hSub.setStyle("-fx-font-family: 'Inter', sans-serif; -fx-font-size: 12.5px; -fx-text-fill: #94A3B8;");
-        titleArea.getChildren().addAll(hTitle, hSub);
-        modalHeader.getChildren().addAll(iconBadge, titleArea);
-
-        VBox formBody = new VBox(12);
-        formBody.getChildren().addAll(
-                buildFormField("Tên ca làm việc (*)", nameField),
-                buildFormField("Giờ bắt đầu (*)", startField),
-                buildFormField("Giờ kết thúc (*)", endField));
-
-        modalContent.getChildren().addAll(modalHeader, new Separator(), formBody);
-        dialog.getDialogPane().setContent(modalContent);
-        dialog.getDialogPane().getButtonTypes().addAll(ButtonType.CANCEL, ButtonType.OK);
-
-        Button okBtn = (Button) dialog.getDialogPane().lookupButton(ButtonType.OK);
-        if (okBtn != null) {
-            okBtn.setText("Lưu thay đổi");
-            okBtn.getStyleClass().add("btn-gold");
-            okBtn.setStyle(
-                    "-fx-font-family: 'Montserrat', sans-serif; -fx-font-weight: 800; -fx-background-color: #F59E0B; -fx-text-fill: #0A0D14;");
-        }
-        Button cancelBtn = (Button) dialog.getDialogPane().lookupButton(ButtonType.CANCEL);
-        if (cancelBtn != null) {
-            cancelBtn.setText("Hủy bỏ");
-            cancelBtn.setStyle("-fx-text-fill: #94A3B8;");
-        }
-
-        dialog.setResultConverter(bt -> {
-            if (bt == ButtonType.OK) {
-                String name = nameField.getText().trim();
-                String start = startField.getText().trim();
-                String end = endField.getText().trim();
-                if (name.isEmpty() || start.isEmpty() || end.isEmpty()) {
-                    Util.info("Vui lòng nhập đầy đủ thông tin.");
-                    return null;
+                if (isEdit) {
+                    Util.runAsync(() -> ApiService.updateWorkShift(existing.id, name, start, end), w -> reload.run());
+                } else {
+                    Util.runAsync(() -> ApiService.createWorkShift(name, start, end), w -> reload.run());
                 }
-                Util.runAsync(() -> ApiService.updateWorkShift(ws.id, name, start, end), w -> reload.run());
             }
             return null;
         });
         dialog.showAndWait();
-    }
-
-    private static VBox buildFormField(String labelText, Control inputControl) {
-        VBox box = new VBox(6);
-        Label label = new Label(labelText);
-        label.setStyle(
-                "-fx-font-family: 'Inter', sans-serif; -fx-font-size: 13px; -fx-font-weight: 700; -fx-text-fill: #E2E8F0;");
-        box.getChildren().addAll(label, inputControl);
-        return box;
     }
 
     private static void applyTheme(Dialog<?> d) {

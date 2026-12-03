@@ -119,7 +119,6 @@ public class RoomTypesView {
         addBtn.getStyleClass().add("btn-gold");
         addBtn.setGraphic(IconUtils.icon("plus", 14, Color.web("#0A0D14")));
         addBtn.setMinWidth(Region.USE_PREF_SIZE);
-        addBtn.setPrefWidth(160);
         addBtn.setVisible(Session.canManageRoomTypes());
         addBtn.setManaged(Session.canManageRoomTypes());
 
@@ -407,15 +406,48 @@ public class RoomTypesView {
         dialog.setTitle(isEdit ? "Cập nhật loại phòng" : "Thêm mới loại phòng");
         dialog.getDialogPane().getStylesheets().add(
                 RoomTypesView.class.getResource("/com/lotusstay/javafx/theme.css").toExternalForm());
+        dialog.getDialogPane().setStyle("-fx-background-color: #0A0D14;");
+
+        HBox banner = Util.createDialogTopBanner(
+                isEdit ? "Cập nhật loại phòng" : "Thêm mới loại phòng",
+                "Danh mục Loại phòng",
+                "#38BDF8");
 
         TextField name = new TextField(isEdit ? existing.name : "");
         name.setPromptText("Tên loại phòng (VD: Phòng Deluxe Suite, tối đa 50 ký tự)");
 
-        TextField price = new TextField(isEdit && existing.basePrice != null ? existing.basePrice.toPlainString() : "500000");
-        price.setPromptText("Giá cơ bản theo ngày (VNĐ)");
+        TextField price = new TextField(isEdit && existing.basePrice != null ? existing.basePrice.stripTrailingZeros().toPlainString() : "500000");
+        price.setPromptText("Giá cơ bản theo đêm (VNĐ)");
+        price.setStyle("-fx-font-weight: 800; -fx-text-fill: #FBBF24;");
 
         TextField maxGuests = new TextField(isEdit && existing.maxGuests != null ? String.valueOf(existing.maxGuests) : "2");
-        maxGuests.setPromptText("Số người tối đa (VD: 2, 4)");
+        maxGuests.setPromptText("VD: 2, 4");
+        maxGuests.setStyle("-fx-font-weight: 800; -fx-text-fill: #38BDF8;");
+
+        Label pricePreviewLbl = new Label();
+        pricePreviewLbl.setStyle("-fx-font-size: 12.5px; -fx-font-weight: 700; -fx-text-fill: #34D399;");
+        Runnable updatePricePreview = () -> {
+            try {
+                String raw = price.getText() != null ? price.getText().trim().replaceAll("[^0-9.]", "") : "";
+                if (!raw.isEmpty()) {
+                    pricePreviewLbl.setText("Giá niêm yết: " + Util.money(new BigDecimal(raw)) + " / đêm");
+                    return;
+                }
+            } catch (Exception ignored) {}
+            pricePreviewLbl.setText("Giá niêm yết: — / đêm");
+        };
+        price.textProperty().addListener((o, ov, nv) -> updatePricePreview.run());
+        updatePricePreview.run();
+
+        VBox infoCard = Util.createSectionCard("1. THÔNG TIN CƠ BẢN & ĐỊNH GIÁ", "#38BDF8");
+        VBox priceBox = labeledBox("Giá cơ bản / đêm (VNĐ) (*)", price);
+        HBox.setHgrow(priceBox, Priority.ALWAYS);
+        VBox guestBox = labeledBox("Số người tối đa (*)", maxGuests);
+        guestBox.setPrefWidth(155);
+        infoCard.getChildren().addAll(
+                labeledBox("Tên loại phòng (*)", name),
+                new HBox(12, priceBox, guestBox),
+                pricePreviewLbl);
 
         // ── Chọn / Upload ảnh loại phòng ──
         String existingImage = isEdit && existing.imagePath != null && !"null".equalsIgnoreCase(existing.imagePath.trim())
@@ -497,17 +529,16 @@ public class RoomTypesView {
         HBox imgRow = new HBox(14, imgPreviewBox, imgActionsCol);
         imgRow.setAlignment(Pos.CENTER_LEFT);
 
-        VBox form = new VBox(12,
-                labeledBox("Tên loại phòng (*)", name),
-                labeledBox("Giá cơ bản (VNĐ) (*)", price),
-                labeledBox("Số người tối đa (*)", maxGuests),
-                labeledBox("Ảnh minh họa loại phòng", imgRow)
-        );
-        form.setPadding(new Insets(16));
-        form.setPrefWidth(460);
+        VBox imageCard = Util.createSectionCard("2. HÌNH ẢNH MINH HỌA LOẠI PHÒNG", "#A78BFA");
+        imageCard.getChildren().add(imgRow);
+
+        VBox form = new VBox(12, banner, infoCard, imageCard);
+        form.setPadding(new Insets(16, 20, 14, 20));
+        form.setPrefWidth(520);
 
         Util.setScrollableContent(dialog, form, 540);
         dialog.getDialogPane().getButtonTypes().addAll(ButtonType.CANCEL, ButtonType.OK);
+        Util.styleDialogButtons(dialog, isEdit ? "Lưu thay đổi" : "Thêm loại phòng", "Hủy bỏ");
 
         dialog.setResultConverter(bt -> {
             if (bt == ButtonType.OK) {

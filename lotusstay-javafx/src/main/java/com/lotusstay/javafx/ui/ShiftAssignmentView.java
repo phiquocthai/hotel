@@ -498,227 +498,75 @@ public class ShiftAssignmentView {
                 "-fx-border-color: #334155; -fx-border-radius: 6;";
     }
 
-    // ── Dialog phân ca mới (Dark Modal) ──────────────────────────────────
+    // ── Dialog Thêm / Sửa phân ca làm việc (Modern Card Modal) ──────────────
     private static void openAddDialog(Runnable reload) {
-        Dialog<Void> dialog = new Dialog<>();
-        dialog.setTitle("LotusStay — Phân ca làm việc");
-        applyTheme(dialog);
-
-        List<Staff> staffList = ApiService.staff();
-        List<WorkShift> shiftList = ApiService.workShifts();
-
-        ComboBox<Staff> staffBox = new ComboBox<>();
-        staffBox.getItems().addAll(staffList);
-        staffBox.setPrefHeight(38);
-        staffBox.setMaxWidth(Double.MAX_VALUE);
-        staffBox.setConverter(new javafx.util.StringConverter<>() {
-            public String toString(Staff s) { return s == null ? "" : s.fullName + " (" + s.username + ")"; }
-            public Staff fromString(String s) { return null; }
-        });
-        if (!staffList.isEmpty()) staffBox.setValue(staffList.get(0));
-
-        ComboBox<WorkShift> shiftBox = new ComboBox<>();
-        shiftBox.getItems().addAll(shiftList);
-        shiftBox.setPrefHeight(38);
-        shiftBox.setMaxWidth(Double.MAX_VALUE);
-        shiftBox.setConverter(new javafx.util.StringConverter<>() {
-            public String toString(WorkShift w) {
-                return w == null ? "" : w.shiftName + (w.startTime != null && w.endTime != null ? " (" + w.startTime + " - " + w.endTime + ")" : "");
-            }
-            public WorkShift fromString(String s) { return null; }
-        });
-        if (!shiftList.isEmpty()) shiftBox.setValue(shiftList.get(0));
-
-        // Trường hiển thị giờ bắt đầu và giờ kết thúc (Chỉ đọc, hiển thị theo ca làm việc đã chọn)
-        TextField startTimeField = new TextField();
-        startTimeField.setEditable(false);
-        startTimeField.setFocusTraversable(false);
-        startTimeField.setPrefHeight(38);
-        startTimeField.setStyle("-fx-background-color: #0B0F17; -fx-text-fill: #38BDF8; -fx-font-weight: 700; " +
-                "-fx-font-size: 13.5px; -fx-border-color: #334155; -fx-border-radius: 6; -fx-background-radius: 6; -fx-opacity: 0.95;");
-
-        TextField endTimeField = new TextField();
-        endTimeField.setEditable(false);
-        endTimeField.setFocusTraversable(false);
-        endTimeField.setPrefHeight(38);
-        endTimeField.setStyle("-fx-background-color: #0B0F17; -fx-text-fill: #A78BFA; -fx-font-weight: 700; " +
-                "-fx-font-size: 13.5px; -fx-border-color: #334155; -fx-border-radius: 6; -fx-background-radius: 6; -fx-opacity: 0.95;");
-
-        Runnable updateTimes = () -> {
-            WorkShift curWs = shiftBox.getValue();
-            if (curWs != null) {
-                startTimeField.setText(curWs.startTime != null && !curWs.startTime.isBlank() ? curWs.startTime : "—");
-                endTimeField.setText(curWs.endTime != null && !curWs.endTime.isBlank() ? curWs.endTime : "—");
-            } else {
-                startTimeField.setText("—");
-                endTimeField.setText("—");
-            }
-        };
-        shiftBox.valueProperty().addListener((obs, oldV, newV) -> updateTimes.run());
-        updateTimes.run();
-
-        // Quick Preset Chips for shifts (Chọn nhanh ca làm)
-        VBox quickShiftBox = new VBox(6);
-        Label quickShiftLabel = new Label("⚡ Chọn nhanh ca làm việc:");
-        quickShiftLabel.setStyle("-fx-font-family: 'Inter', sans-serif; -fx-font-size: 12px; -fx-font-weight: 700; -fx-text-fill: #F59E0B;");
-        FlowPane quickChips = new FlowPane(8, 8);
-        for (WorkShift ws : shiftList) {
-            Button chipBtn = new Button(ws.shiftName);
-            chipBtn.setStyle("-fx-background-color: #1E293B; -fx-text-fill: #E2E8F0; -fx-font-family: 'Inter', sans-serif; " +
-                    "-fx-font-size: 12px; -fx-font-weight: 600; -fx-padding: 5 12; -fx-background-radius: 6; " +
-                    "-fx-border-color: #334155; -fx-border-radius: 6; -fx-cursor: hand;");
-            chipBtn.setOnAction(e -> shiftBox.setValue(ws));
-            quickChips.getChildren().add(chipBtn);
-        }
-        quickShiftBox.getChildren().addAll(quickShiftLabel, quickChips);
-
-        Label timeNote = new Label("🔒 Giờ bắt đầu và kết thúc tự động cập nhật theo ca làm việc, không thể sửa trực tiếp.");
-        timeNote.setStyle("-fx-font-family: 'Inter', sans-serif; -fx-font-size: 11.5px; -fx-text-fill: #94A3B8; -fx-font-style: italic;");
-
-        HBox timeRow = new HBox(12,
-                buildFormField("Giờ bắt đầu (theo ca)", startTimeField),
-                buildFormField("Giờ kết thúc (theo ca)", endTimeField)
-        );
-        HBox.setHgrow(timeRow.getChildren().get(0), Priority.ALWAYS);
-        HBox.setHgrow(timeRow.getChildren().get(1), Priority.ALWAYS);
-        VBox timeSection = new VBox(4, timeRow, timeNote);
-
-        TextField dateField = new TextField();
-        dateField.setPromptText("dd/MM/yyyy (VD: 22/10/2026)");
-        dateField.setPrefHeight(38);
-        dateField.setText(java.time.LocalDate.now().format(DATE_FMT));
-
-        VBox modalContent = new VBox(16);
-        modalContent.setPadding(new Insets(24));
-        modalContent.setPrefWidth(500);
-        modalContent.setStyle("-fx-background-color: #141A24;");
-
-        HBox modalHeader = new HBox(12);
-        modalHeader.setAlignment(Pos.CENTER_LEFT);
-
-        Label iconBadge = new Label("📋");
-        iconBadge.setStyle("-fx-font-size: 20px; -fx-background-color: rgba(245, 158, 11, 0.18); -fx-padding: 8 12; -fx-background-radius: 10;");
-
-        VBox titleArea = new VBox(3);
-        Label hTitle = new Label("Phân ca làm việc mới");
-        hTitle.setStyle("-fx-font-family: 'Montserrat', sans-serif; -fx-font-size: 18px; -fx-font-weight: 800; -fx-text-fill: #FFFFFF;");
-        Label hSub = new Label("Gán ca trực và ngày làm việc cho nhân viên");
-        hSub.setStyle("-fx-font-family: 'Inter', sans-serif; -fx-font-size: 12.5px; -fx-text-fill: #94A3B8;");
-        titleArea.getChildren().addAll(hTitle, hSub);
-        modalHeader.getChildren().addAll(iconBadge, titleArea);
-
-        VBox formBody = new VBox(14);
-        formBody.getChildren().addAll(
-                buildFormField("Nhân viên phụ trách (*)", staffBox),
-                quickShiftBox,
-                buildFormField("Ca làm việc (*)", shiftBox),
-                timeSection,
-                buildFormField("Ngày làm việc (*)", dateField)
-        );
-
-        modalContent.getChildren().addAll(modalHeader, new Separator(), formBody);
-        dialog.getDialogPane().setContent(modalContent);
-        dialog.getDialogPane().getButtonTypes().addAll(ButtonType.CANCEL, ButtonType.OK);
-
-        Button okBtn = (Button) dialog.getDialogPane().lookupButton(ButtonType.OK);
-        if (okBtn != null) {
-            okBtn.setText("Lưu phân ca");
-            okBtn.getStyleClass().add("btn-gold");
-            okBtn.setStyle("-fx-font-family: 'Montserrat', sans-serif; -fx-font-weight: 800; -fx-background-color: #F59E0B; -fx-text-fill: #0A0D14;");
-        }
-        Button cancelBtn = (Button) dialog.getDialogPane().lookupButton(ButtonType.CANCEL);
-        if (cancelBtn != null) {
-            cancelBtn.setText("Hủy bỏ");
-            cancelBtn.setStyle("-fx-text-fill: #94A3B8;");
-        }
-
-        dialog.setResultConverter(bt -> {
-            if (bt == ButtonType.OK) {
-                Staff s = staffBox.getValue();
-                WorkShift w = shiftBox.getValue();
-                String date = dateField.getText().trim();
-                if (s == null || w == null || date.isEmpty()) {
-                    Util.info("Vui lòng chọn đầy đủ nhân viên, ca làm và ngày làm việc.");
-                    return null;
-                }
-                Util.runAsync(() -> ApiService.createShiftAssignment(s.id, w.id, date), sa -> reload.run());
-            }
-            return null;
-        });
-        dialog.showAndWait();
+        openShiftAssignmentDialog(null, reload);
     }
 
-    // ── Dialog Sửa phân ca (Dark Modal: đổi ca làm việc, giờ bắt đầu/kết thúc chỉ hiển thị) ────
     private static void openEditDialog(ShiftAssignment sa, Runnable reload) {
-        Dialog<Void> dialog = new Dialog<>();
-        dialog.setTitle("LotusStay — Sửa phân ca làm việc");
-        applyTheme(dialog);
+        openShiftAssignmentDialog(sa, reload);
+    }
 
-        List<Staff> staffList = ApiService.staff();
-        List<WorkShift> shiftList = ApiService.workShifts();
+    private static void openShiftAssignmentDialog(ShiftAssignment existing, Runnable reload) {
+        boolean isEdit = existing != null;
+        Dialog<Void> dialog = new Dialog<>();
+        dialog.setTitle(isEdit ? "LotusStay — Sửa phân ca làm việc" : "LotusStay — Phân ca làm việc");
+        applyTheme(dialog);
+        dialog.getDialogPane().setStyle("-fx-background-color: #0A0D14;");
+
+        String badgeText = isEdit && existing.id != null ? "Mã phân ca #" + existing.id : "Lịch trực nhân sự";
+        HBox banner = Util.createDialogTopBanner(
+                isEdit ? "Chỉnh sửa phân ca làm việc" : "Phân ca làm việc mới",
+                badgeText,
+                "#38BDF8");
 
         ComboBox<Staff> staffBox = new ComboBox<>();
-        staffBox.getItems().addAll(staffList);
-        staffBox.setPrefHeight(38);
+        staffBox.setPromptText("— Đang tải danh sách nhân viên... —");
         staffBox.setMaxWidth(Double.MAX_VALUE);
         staffBox.setConverter(new javafx.util.StringConverter<>() {
-            public String toString(Staff s) { return s == null ? "" : s.fullName + " (" + s.username + ")"; }
-            public Staff fromString(String s) { return null; }
-        });
-        if (sa.staff != null) {
-            for (Staff s : staffList) {
-                if (sa.staff.id != null && sa.staff.id.equals(s.id)) {
-                    staffBox.setValue(s);
-                    break;
-                } else if (sa.staff.fullName != null && sa.staff.fullName.equalsIgnoreCase(s.fullName)) {
-                    staffBox.setValue(s);
-                    break;
-                }
+            public String toString(Staff s) {
+                return s == null ? "" : s.fullName + " (" + s.username + ")";
             }
-        }
-        if (staffBox.getValue() == null && !staffList.isEmpty()) {
-            staffBox.setValue(staffList.get(0));
-        }
+            public Staff fromString(String s) {
+                return null;
+            }
+        });
+
+        LocalDate initialDate = isEdit && existing.workDate != null
+                ? Util.parseFlexibleDate(existing.workDate)
+                : LocalDate.now();
+        DatePicker datePicker = new DatePicker(initialDate != null ? initialDate : LocalDate.now());
+        Util.applyVnDateFormat(datePicker);
+        datePicker.setMaxWidth(Double.MAX_VALUE);
+
+        VBox staffDateCard = Util.createSectionCard("1. NHÂN VIÊN & NGÀY LÀM VIỆC", "#38BDF8");
+        staffDateCard.getChildren().addAll(
+                Util.labeledField("Nhân viên phụ trách (*)", staffBox),
+                Util.labeledField("Ngày làm việc (*)", datePicker));
 
         ComboBox<WorkShift> shiftBox = new ComboBox<>();
-        shiftBox.getItems().addAll(shiftList);
-        shiftBox.setPrefHeight(38);
+        shiftBox.setPromptText("— Đang tải ca làm việc... —");
         shiftBox.setMaxWidth(Double.MAX_VALUE);
         shiftBox.setConverter(new javafx.util.StringConverter<>() {
             public String toString(WorkShift w) {
-                return w == null ? "" : w.shiftName + (w.startTime != null && w.endTime != null ? " (" + w.startTime + " - " + w.endTime + ")" : "");
+                return w == null ? ""
+                        : w.shiftName + (w.startTime != null && w.endTime != null ? " (" + w.startTime + " - " + w.endTime + ")" : "");
             }
-            public WorkShift fromString(String s) { return null; }
+            public WorkShift fromString(String s) {
+                return null;
+            }
         });
-        if (sa.workShift != null) {
-            for (WorkShift ws : shiftList) {
-                if (sa.workShift.id != null && sa.workShift.id.equals(ws.id)) {
-                    shiftBox.setValue(ws);
-                    break;
-                } else if (sa.workShift.shiftName != null && sa.workShift.shiftName.equalsIgnoreCase(ws.shiftName)) {
-                    shiftBox.setValue(ws);
-                    break;
-                }
-            }
-        }
-        if (shiftBox.getValue() == null && !shiftList.isEmpty()) {
-            shiftBox.setValue(shiftList.get(0));
-        }
 
-        // Trường hiển thị giờ bắt đầu và giờ kết thúc (Chỉ đọc, tự động cập nhật theo ca làm việc đã chọn)
-        TextField startTimeField = new TextField();
+        String lockFieldBase = "-fx-background-color: #0B101A; -fx-border-color: rgba(148, 163, 184, 0.32); -fx-border-radius: 6; -fx-background-radius: 6; -fx-font-weight: 800; -fx-font-size: 13.5px;";
+        TextField startTimeField = new TextField("—");
         startTimeField.setEditable(false);
         startTimeField.setFocusTraversable(false);
-        startTimeField.setPrefHeight(38);
-        startTimeField.setStyle("-fx-background-color: #0B0F17; -fx-text-fill: #38BDF8; -fx-font-weight: 700; " +
-                "-fx-font-size: 13.5px; -fx-border-color: #334155; -fx-border-radius: 6; -fx-background-radius: 6; -fx-opacity: 0.95;");
+        startTimeField.setStyle(lockFieldBase + " -fx-text-fill: #38BDF8;");
 
-        TextField endTimeField = new TextField();
+        TextField endTimeField = new TextField("—");
         endTimeField.setEditable(false);
         endTimeField.setFocusTraversable(false);
-        endTimeField.setPrefHeight(38);
-        endTimeField.setStyle("-fx-background-color: #0B0F17; -fx-text-fill: #A78BFA; -fx-font-weight: 700; " +
-                "-fx-font-size: 13.5px; -fx-border-color: #334155; -fx-border-radius: 6; -fx-background-radius: 6; -fx-opacity: 0.95;");
+        endTimeField.setStyle(lockFieldBase + " -fx-text-fill: #A78BFA;");
 
         Runnable updateTimes = () -> {
             WorkShift curWs = shiftBox.getValue();
@@ -731,106 +579,95 @@ public class ShiftAssignmentView {
             }
         };
         shiftBox.valueProperty().addListener((obs, oldV, newV) -> updateTimes.run());
-        updateTimes.run();
 
-        // Quick Preset Chips for shifts (Cho phép đổi ca làm việc nhanh sang sáng, chiều, tối/đêm...)
-        VBox quickShiftBox = new VBox(6);
         Label quickShiftLabel = new Label("⚡ Chọn nhanh ca làm việc:");
-        quickShiftLabel.setStyle("-fx-font-family: 'Inter', sans-serif; -fx-font-size: 12px; -fx-font-weight: 700; -fx-text-fill: #F59E0B;");
+        quickShiftLabel.setStyle("-fx-font-size: 12px; -fx-font-weight: 700; -fx-text-fill: #F59E0B;");
         FlowPane quickChips = new FlowPane(8, 8);
-        for (WorkShift ws : shiftList) {
-            Button chipBtn = new Button(ws.shiftName);
-            chipBtn.setStyle("-fx-background-color: #1E293B; -fx-text-fill: #E2E8F0; -fx-font-family: 'Inter', sans-serif; " +
-                    "-fx-font-size: 12px; -fx-font-weight: 600; -fx-padding: 5 12; -fx-background-radius: 6; " +
-                    "-fx-border-color: #334155; -fx-border-radius: 6; -fx-cursor: hand;");
-            chipBtn.setOnAction(e -> shiftBox.setValue(ws));
-            quickChips.getChildren().add(chipBtn);
-        }
-        quickShiftBox.getChildren().addAll(quickShiftLabel, quickChips);
+        VBox quickShiftBox = new VBox(6, quickShiftLabel, quickChips);
 
-        Label timeNote = new Label("🔒 Giờ bắt đầu và kết thúc tự động cập nhật theo ca làm việc, không thể sửa trực tiếp.");
-        timeNote.setStyle("-fx-font-family: 'Inter', sans-serif; -fx-font-size: 11.5px; -fx-text-fill: #94A3B8; -fx-font-style: italic;");
+        Label timeNote = new Label("🔒 Giờ bắt đầu và kết thúc tự động lấy theo ca đã chọn.");
+        timeNote.setStyle("-fx-font-size: 11.5px; -fx-text-fill: #94A3B8; -fx-font-style: italic;");
 
-        HBox timeRow = new HBox(12,
-                buildFormField("Giờ bắt đầu (theo ca)", startTimeField),
-                buildFormField("Giờ kết thúc (theo ca)", endTimeField)
-        );
-        HBox.setHgrow(timeRow.getChildren().get(0), Priority.ALWAYS);
-        HBox.setHgrow(timeRow.getChildren().get(1), Priority.ALWAYS);
-        VBox timeSection = new VBox(4, timeRow, timeNote);
+        VBox startBox = Util.labeledField("Giờ bắt đầu (theo ca)", startTimeField);
+        VBox endBox = Util.labeledField("Giờ kết thúc (theo ca)", endTimeField);
+        HBox.setHgrow(startBox, Priority.ALWAYS);
+        HBox.setHgrow(endBox, Priority.ALWAYS);
 
-        TextField dateField = new TextField();
-        dateField.setPromptText("dd/MM/yyyy (VD: 24/10/2026)");
-        dateField.setPrefHeight(38);
-        dateField.setText(sa.workDate != null ? sa.workDate : java.time.LocalDate.now().format(DATE_FMT));
-
-        VBox modalContent = new VBox(16);
-        modalContent.setPadding(new Insets(24));
-        modalContent.setPrefWidth(500);
-        modalContent.setStyle("-fx-background-color: #141A24;");
-
-        HBox modalHeader = new HBox(12);
-        modalHeader.setAlignment(Pos.CENTER_LEFT);
-
-        Label iconBadge = new Label("✏️");
-        iconBadge.setStyle("-fx-font-size: 20px; -fx-background-color: rgba(245, 158, 11, 0.18); -fx-padding: 8 12; -fx-background-radius: 10;");
-
-        VBox titleArea = new VBox(3);
-        Label hTitle = new Label("Chỉnh sửa phân ca làm việc");
-        hTitle.setStyle("-fx-font-family: 'Montserrat', sans-serif; -fx-font-size: 18px; -fx-font-weight: 800; -fx-text-fill: #FFFFFF;");
-        String empName = sa.staff != null ? sa.staff.fullName : "Nhân viên";
-        Label hSub = new Label("Nhân viên: " + empName + " • Mã phân ca: #" + (sa.id != null ? sa.id : "—"));
-        hSub.setStyle("-fx-font-family: 'Inter', sans-serif; -fx-font-size: 12.5px; -fx-text-fill: #94A3B8;");
-        titleArea.getChildren().addAll(hTitle, hSub);
-        modalHeader.getChildren().addAll(iconBadge, titleArea);
-
-        VBox formBody = new VBox(14);
-        formBody.getChildren().addAll(
-                buildFormField("Nhân viên phụ trách (*)", staffBox),
+        VBox shiftCard = Util.createSectionCard("2. CA LÀM VIỆC & KHUNG GIỜ", "#A78BFA");
+        shiftCard.getChildren().addAll(
                 quickShiftBox,
-                buildFormField("Ca làm việc (*)", shiftBox),
-                timeSection,
-                buildFormField("Ngày làm việc (*)", dateField)
-        );
+                Util.labeledField("Ca làm việc (*)", shiftBox),
+                new HBox(12, startBox, endBox),
+                timeNote);
 
-        modalContent.getChildren().addAll(modalHeader, new Separator(), formBody);
-        dialog.getDialogPane().setContent(modalContent);
+        // Tải bất đồng bộ danh sách nhân viên và ca làm việc để không đơ giao diện
+        Util.runAsync(ApiService::staff, staffList -> {
+            staffBox.getItems().setAll(staffList);
+            if (isEdit && existing.staff != null) {
+                for (Staff s : staffList) {
+                    if ((existing.staff.id != null && existing.staff.id.equals(s.id))
+                            || (existing.staff.fullName != null && existing.staff.fullName.equalsIgnoreCase(s.fullName))) {
+                        staffBox.setValue(s);
+                        break;
+                    }
+                }
+            }
+            if (staffBox.getValue() == null && !staffList.isEmpty()) {
+                staffBox.setValue(staffList.get(0));
+            }
+        });
+
+        Util.runAsync(ApiService::workShifts, shiftList -> {
+            shiftBox.getItems().setAll(shiftList);
+            quickChips.getChildren().clear();
+            for (WorkShift ws : shiftList) {
+                Button chipBtn = new Button(ws.shiftName);
+                chipBtn.getStyleClass().add("preset-chip");
+                chipBtn.setOnAction(e -> shiftBox.setValue(ws));
+                quickChips.getChildren().add(chipBtn);
+            }
+            if (isEdit && existing.workShift != null) {
+                for (WorkShift ws : shiftList) {
+                    if ((existing.workShift.id != null && existing.workShift.id.equals(ws.id))
+                            || (existing.workShift.shiftName != null && existing.workShift.shiftName.equalsIgnoreCase(ws.shiftName))) {
+                        shiftBox.setValue(ws);
+                        break;
+                    }
+                }
+            }
+            if (shiftBox.getValue() == null && !shiftList.isEmpty()) {
+                shiftBox.setValue(shiftList.get(0));
+            }
+            updateTimes.run();
+        });
+
+        VBox modalContent = new VBox(12, banner, staffDateCard, shiftCard);
+        modalContent.setPadding(new Insets(16, 20, 14, 20));
+        modalContent.setPrefWidth(540);
+
+        Util.setScrollableContent(dialog, modalContent, 560);
         dialog.getDialogPane().getButtonTypes().addAll(ButtonType.CANCEL, ButtonType.OK);
-
-        Button okBtn = (Button) dialog.getDialogPane().lookupButton(ButtonType.OK);
-        if (okBtn != null) {
-            okBtn.setText("Lưu thay đổi");
-            okBtn.getStyleClass().add("btn-gold");
-            okBtn.setStyle("-fx-font-family: 'Montserrat', sans-serif; -fx-font-weight: 800; -fx-background-color: #F59E0B; -fx-text-fill: #0A0D14;");
-        }
-        Button cancelBtn = (Button) dialog.getDialogPane().lookupButton(ButtonType.CANCEL);
-        if (cancelBtn != null) {
-            cancelBtn.setText("Hủy bỏ");
-            cancelBtn.setStyle("-fx-text-fill: #94A3B8;");
-        }
+        Util.styleDialogButtons(dialog, isEdit ? "Lưu thay đổi" : "Lưu phân ca", "Hủy bỏ");
 
         dialog.setResultConverter(bt -> {
             if (bt == ButtonType.OK) {
                 Staff s = staffBox.getValue();
                 WorkShift w = shiftBox.getValue();
-                String date = dateField.getText().trim();
-                if (s == null || w == null || date.isEmpty()) {
+                LocalDate pickedDate = datePicker.getValue();
+                if (s == null || w == null || pickedDate == null) {
                     Util.info("Vui lòng chọn đầy đủ nhân viên, ca làm và ngày làm việc.");
                     return null;
                 }
-                Util.runAsync(() -> ApiService.updateShiftAssignment(sa.id, s.id, w.id, date), updated -> reload.run());
+                String dateStr = DATE_FMT.format(pickedDate);
+                if (isEdit) {
+                    Util.runAsync(() -> ApiService.updateShiftAssignment(existing.id, s.id, w.id, dateStr), updated -> reload.run());
+                } else {
+                    Util.runAsync(() -> ApiService.createShiftAssignment(s.id, w.id, dateStr), sa -> reload.run());
+                }
             }
             return null;
         });
         dialog.showAndWait();
-    }
-
-    private static VBox buildFormField(String labelText, Control inputControl) {
-        VBox box = new VBox(6);
-        Label label = new Label(labelText);
-        label.setStyle("-fx-font-family: 'Inter', sans-serif; -fx-font-size: 13px; -fx-font-weight: 700; -fx-text-fill: #E2E8F0;");
-        box.getChildren().addAll(label, inputControl);
-        return box;
     }
 
     private static void applyTheme(Dialog<?> d) {

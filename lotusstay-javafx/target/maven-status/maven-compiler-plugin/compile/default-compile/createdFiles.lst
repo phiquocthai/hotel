@@ -3,10 +3,13 @@ com\lotusstay\javafx\ui\AttendanceView$1.class
 com\lotusstay\javafx\net\ApiService$17.class
 com\lotusstay\javafx\ui\PromotionsView$2.class
 com\lotusstay\javafx\ui\Util.class
+com\lotusstay\javafx\ui\Util$1.class
 com\lotusstay\javafx\net\ApiService$6.class
 com\lotusstay\javafx\ui\RoomTypesView.class
 com\lotusstay\javafx\ui\ShiftAssignmentView$1.class
 com\lotusstay\javafx\net\PageResponse.class
+com\lotusstay\javafx\ui\Util$PmsBilling.class
+com\lotusstay\javafx\net\ApiService$72.class
 com\lotusstay\javafx\ui\BookingsView$6.class
 com\lotusstay\javafx\net\ApiService$44.class
 com\lotusstay\javafx\ui\InvoicesView$7.class
@@ -81,6 +84,7 @@ com\lotusstay\javafx\ui\WorkShiftView.class
 com\lotusstay\javafx\net\ApiService$1.class
 com\lotusstay\javafx\ui\RoomTypesView$1.class
 com\lotusstay\javafx\net\ApiService$51.class
+com\lotusstay\javafx\ui\BookingServiceDetailsView$GrabServiceRow.class
 com\lotusstay\javafx\ui\InvoicesView$1.class
 com\lotusstay\javafx\net\ApiService$39.class
 com\lotusstay\javafx\ui\CustomersView$2.class
@@ -90,6 +94,7 @@ com\lotusstay\javafx\ui\InvoicesView$2.class
 com\lotusstay\javafx\net\ApiService$16.class
 com\lotusstay\javafx\ui\ShiftAssignmentView$4.class
 com\lotusstay\javafx\ui\BookingsView$1.class
+com\lotusstay\javafx\ui\BookingServiceDetailsView$QuantityStepper.class
 com\lotusstay\javafx\ui\TaiKhoanView$6.class
 com\lotusstay\javafx\ui\AttendanceView$7.class
 com\lotusstay\javafx\net\ApiService$50.class
@@ -134,7 +139,6 @@ com\lotusstay\javafx\net\ApiService$48.class
 com\lotusstay\javafx\model\DashboardStats$ScheduleEventItem.class
 com\lotusstay\javafx\ui\AttendanceView$3.class
 com\lotusstay\javafx\MainApp.class
-com\lotusstay\javafx\ui\ShiftAssignmentView$11.class
 com\lotusstay\javafx\ui\WorkShiftView$6.class
 com\lotusstay\javafx\net\ApiService$41.class
 com\lotusstay\javafx\model\DashboardStats$RoomTypeRevenueItem.class
@@ -160,7 +164,6 @@ com\lotusstay\javafx\ui\ShiftAssignmentView$10.class
 com\lotusstay\javafx\ui\RoomsView.class
 com\lotusstay\javafx\net\ApiService$63.class
 com\lotusstay\javafx\net\ApiService$13.class
-com\lotusstay\javafx\ui\ShiftAssignmentView$12.class
 com\lotusstay\javafx\net\ApiService$33.class
 com\lotusstay\javafx\ui\PaymentMethodsView.class
 com\lotusstay\javafx\net\ApiResponse.class

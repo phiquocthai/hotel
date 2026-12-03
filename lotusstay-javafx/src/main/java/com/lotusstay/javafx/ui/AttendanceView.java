@@ -555,30 +555,44 @@ public class AttendanceView {
                 "-fx-border-color: #334155; -fx-border-radius: 6;";
     }
 
-    // ── Dialog sửa chấm công (Dark Modal) ─────────────────────────────────
+    // ── Dialog sửa chấm công (Modern Card Modal) ────────────────────────────
     private static void openEditDialog(Attendance att, Runnable reload) {
-        String staffName  = (att.shiftAssignment != null && att.shiftAssignment.staff != null)
+        String staffName = (att.shiftAssignment != null && att.shiftAssignment.staff != null)
                 ? att.shiftAssignment.staff.fullName : "—";
-        String shiftName  = (att.shiftAssignment != null && att.shiftAssignment.workShift != null)
+        String shiftName = (att.shiftAssignment != null && att.shiftAssignment.workShift != null)
                 ? att.shiftAssignment.workShift.shiftName : "—";
-        String workDate   = att.shiftAssignment != null ? formatDisplayDate(att.shiftAssignment.workDate) : "—";
+        String workDate = att.shiftAssignment != null ? formatDisplayDate(att.shiftAssignment.workDate) : "—";
 
         Dialog<Void> dialog = new Dialog<>();
         dialog.setTitle("LotusStay — Cập nhật chấm công");
         applyTheme(dialog);
+        dialog.getDialogPane().setStyle("-fx-background-color: #0A0D14;");
 
-        TextField checkInField  = new TextField(att.checkInTime != null  ? att.checkInTime  : "");
+        HBox banner = Util.createDialogTopBanner(
+                "Cập nhật bảng chấm công",
+                staffName,
+                "#10B981");
+
+        // Card 1: Thông tin nhân viên & ca trực
+        VBox shiftInfoCard = Util.createSectionCard("1. THÔNG TIN NHÂN VIÊN & CA TRỰC", "#38BDF8");
+        Label empLbl = new Label("Nhân viên: " + staffName);
+        empLbl.setStyle("-fx-font-size: 14px; -fx-font-weight: 800; -fx-text-fill: #FFFFFF;");
+        Label shiftDetailLbl = new Label("Ca làm việc: " + shiftName + "  ·  Ngày: " + workDate);
+        shiftDetailLbl.setStyle("-fx-font-size: 12.5px; -fx-font-weight: 700; -fx-text-fill: #FBBF24;");
+        shiftInfoCard.getChildren().addAll(empLbl, shiftDetailLbl);
+
+        // Card 2: Giờ vào/ra & Trạng thái công
+        TextField checkInField = new TextField(att.checkInTime != null ? att.checkInTime : "");
         checkInField.setPromptText("HH:mm (VD: 06:00)");
-        checkInField.setPrefHeight(38);
+        checkInField.setStyle("-fx-font-weight: 800; -fx-text-fill: #34D399;");
 
         TextField checkOutField = new TextField(att.checkOutTime != null ? att.checkOutTime : "");
         checkOutField.setPromptText("HH:mm hoặc để trống");
-        checkOutField.setPrefHeight(38);
+        checkOutField.setStyle("-fx-font-weight: 800; -fx-text-fill: #38BDF8;");
 
         ComboBox<String> statusBox = new ComboBox<>();
         statusBox.getItems().addAll("DU_CONG", "DI_TRE", "VE_SOM", "VANG_MAT");
         statusBox.setValue(att.status != null ? att.status : "DU_CONG");
-        statusBox.setPrefHeight(38);
         statusBox.setMaxWidth(Double.MAX_VALUE);
         statusBox.setConverter(new javafx.util.StringConverter<>() {
             public String toString(String s) {
@@ -595,51 +609,26 @@ public class AttendanceView {
         });
 
         TextField noteField = new TextField(att.note != null ? att.note : "");
-        noteField.setPromptText("Ghi chú chấm công...");
-        noteField.setPrefHeight(38);
+        noteField.setPromptText("Ghi chú chấm công (VD: Xin phép về sớm, đi trễ kẹt xe...)");
 
-        VBox modalContent = new VBox(16);
-        modalContent.setPadding(new Insets(24));
-        modalContent.setPrefWidth(480);
-        modalContent.setStyle("-fx-background-color: #141A24;");
+        VBox ciBox = Util.labeledField("Giờ vào thực tế (*)", checkInField);
+        VBox coBox = Util.labeledField("Giờ ra thực tế", checkOutField);
+        HBox.setHgrow(ciBox, Priority.ALWAYS);
+        HBox.setHgrow(coBox, Priority.ALWAYS);
 
-        HBox modalHeader = new HBox(12);
-        modalHeader.setAlignment(Pos.CENTER_LEFT);
+        VBox attCard = Util.createSectionCard("2. GIỜ VÀO / RA THỰC TẾ & TRẠNG THÁI", "#10B981");
+        attCard.getChildren().addAll(
+                new HBox(12, ciBox, coBox),
+                Util.labeledField("Trạng thái công (*)", statusBox),
+                Util.labeledField("Ghi chú", noteField));
 
-        Label iconBadge = new Label("⏱️");
-        iconBadge.setStyle("-fx-font-size: 20px; -fx-background-color: rgba(245, 158, 11, 0.18); -fx-padding: 8 12; -fx-background-radius: 10;");
+        VBox modalContent = new VBox(12, banner, shiftInfoCard, attCard);
+        modalContent.setPadding(new Insets(16, 20, 14, 20));
+        modalContent.setPrefWidth(500);
 
-        VBox titleArea = new VBox(3);
-        Label hTitle = new Label("Cập nhật: " + staffName);
-        hTitle.setStyle("-fx-font-family: 'Montserrat', sans-serif; -fx-font-size: 18px; -fx-font-weight: 800; -fx-text-fill: #FFFFFF;");
-        Label hSub = new Label(shiftName + " • Ngày: " + workDate);
-        hSub.setStyle("-fx-font-family: 'Inter', sans-serif; -fx-font-size: 13px; -fx-text-fill: #F59E0B; -fx-font-weight: 600;");
-        titleArea.getChildren().addAll(hTitle, hSub);
-        modalHeader.getChildren().addAll(iconBadge, titleArea);
-
-        VBox formBody = new VBox(12);
-        formBody.getChildren().addAll(
-                buildFormField("Giờ vào thực tế (*)", checkInField),
-                buildFormField("Giờ ra thực tế", checkOutField),
-                buildFormField("Trạng thái công (*)", statusBox),
-                buildFormField("Ghi chú", noteField)
-        );
-
-        modalContent.getChildren().addAll(modalHeader, new Separator(), formBody);
-        dialog.getDialogPane().setContent(modalContent);
+        Util.setScrollableContent(dialog, modalContent, 520);
         dialog.getDialogPane().getButtonTypes().addAll(ButtonType.CANCEL, ButtonType.OK);
-
-        Button okBtn = (Button) dialog.getDialogPane().lookupButton(ButtonType.OK);
-        if (okBtn != null) {
-            okBtn.setText("Lưu thay đổi");
-            okBtn.getStyleClass().add("btn-gold");
-            okBtn.setStyle("-fx-font-family: 'Montserrat', sans-serif; -fx-font-weight: 800; -fx-background-color: #F59E0B; -fx-text-fill: #0A0D14;");
-        }
-        Button cancelBtn = (Button) dialog.getDialogPane().lookupButton(ButtonType.CANCEL);
-        if (cancelBtn != null) {
-            cancelBtn.setText("Hủy bỏ");
-            cancelBtn.setStyle("-fx-text-fill: #94A3B8;");
-        }
+        Util.styleDialogButtons(dialog, "Lưu thay đổi", "Hủy bỏ");
 
         dialog.setResultConverter(bt -> {
             if (bt == ButtonType.OK) {

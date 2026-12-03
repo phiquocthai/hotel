@@ -97,8 +97,7 @@ public class StaffView {
         addBtn.getStyleClass().add("btn-gold");
         addBtn.setGraphic(IconUtils.icon("plus", 14, javafx.scene.paint.Color.web("#0A0D14")));
         addBtn.setPrefHeight(38);
-        addBtn.setMinWidth(175);
-        addBtn.setPrefWidth(175);
+        addBtn.setMinWidth(Region.USE_PREF_SIZE);
 
         ComboBox<String> sortOrder = new ComboBox<>();
         sortOrder.getItems().addAll("STT tăng dần", "STT giảm dần");
@@ -412,27 +411,42 @@ public class StaffView {
         return root;
     }
 
-    // ── DIALOG THÊM NHÂN VIÊN ─────────────────────────────────────────────────
+    // ── DIALOG THÊM / SỬA NHÂN VIÊN (CHUẨN CARD HIỆN ĐẠI) ────────────────────
     private static void openAddDialog(Runnable reload) {
+        openStaffDialog(null, reload);
+    }
+
+    private static void openEditDialog(Staff staff, Runnable reload) {
+        openStaffDialog(staff, reload);
+    }
+
+    private static void openStaffDialog(Staff existing, Runnable reload) {
+        boolean isEdit = existing != null;
         Dialog<Void> dialog = new Dialog<>();
-        dialog.setTitle("Thêm nhân viên & Tài khoản mới");
-        dialog.setHeaderText("Tạo hồ sơ nhân viên cùng tài khoản đăng nhập hệ thống");
+        dialog.setTitle(isEdit ? "Cập nhật thông tin nhân viên" : "Thêm nhân viên & Tài khoản mới");
         dialog.getDialogPane().getStylesheets().add(
                 StaffView.class.getResource("/com/lotusstay/javafx/theme.css").toExternalForm());
+        dialog.getDialogPane().setStyle("-fx-background-color: #0A0D14;");
 
-        TextField username = new TextField();
+        HBox banner = Util.createDialogTopBanner(
+                isEdit ? "Cập nhật hồ sơ nhân viên" : "Thêm nhân viên & Tài khoản mới",
+                isEdit && existing.username != null ? "@" + existing.username : "Nhân sự LotusStay",
+                "#38BDF8");
+
+        TextField username = new TextField(isEdit && existing.username != null ? existing.username : "");
         username.setPromptText("Tên đăng nhập (VD: letan04)");
+        username.setStyle("-fx-font-weight: 700; -fx-text-fill: #38BDF8;");
 
         PasswordField password = new PasswordField();
-        password.setPromptText("Mật khẩu ban đầu (mặc định: 123456)");
+        password.setPromptText("Mặc định: 123456 nếu để trống");
 
-        TextField fullName = new TextField();
+        TextField fullName = new TextField(isEdit && existing.fullName != null ? existing.fullName : "");
         fullName.setPromptText("Họ và tên nhân viên (*)");
 
-        TextField email = new TextField();
-        email.setPromptText("Email (VD: letan04@hotel.vn)");
+        TextField email = new TextField(isEdit && existing.email != null ? existing.email : "");
+        email.setPromptText("VD: letan04@hotel.vn");
 
-        TextField phone = new TextField();
+        TextField phone = new TextField(isEdit && existing.phone != null ? existing.phone : "");
         phone.setPromptText("VD: 0901 234 567");
 
         ComboBox<String> roleBox = new ComboBox<>();
@@ -441,178 +455,102 @@ public class StaffView {
         } else {
             roleBox.getItems().addAll("Quản lý (MANAGER)", "Lễ tân (RECEPTION)");
         }
-        roleBox.setValue("Lễ tân (RECEPTION)");
+        roleBox.setValue(isEdit ? roleToBoxValue(existing.role) : "Lễ tân (RECEPTION)");
         roleBox.setMaxWidth(Double.MAX_VALUE);
 
-        GridPane grid = new GridPane();
-        grid.setHgap(12);
-        grid.setVgap(10);
-        grid.setPadding(new Insets(16, 20, 16, 20));
-
-        grid.add(new Label("Tên đăng nhập (*):"), 0, 0);
-        grid.add(username, 1, 0);
-        grid.add(new Label("Mật khẩu:"), 0, 1);
-        grid.add(password, 1, 1);
-        grid.add(new Label("Họ và tên (*):"), 0, 2);
-        grid.add(fullName, 1, 2);
-        grid.add(new Label("Email:"), 0, 3);
-        grid.add(email, 1, 3);
-        grid.add(new Label("Số điện thoại:"), 0, 4);
-        grid.add(phone, 1, 4);
-        grid.add(new Label("Vai trò (*):"), 0, 5);
-        grid.add(roleBox, 1, 5);
-
-        File[] chosenImage = new File[1];
-        StackPane previewBox = createInitialsAvatar(null, 60);
-        Button chooseImgBtn = new Button("Chọn ảnh (PNG, JPG)");
-        chooseImgBtn.getStyleClass().add("btn-outline");
-        chooseImgBtn.setStyle("-fx-font-size: 12px; -fx-padding: 5 12;");
-        Button clearImgBtn = new Button("Bỏ chọn");
-        clearImgBtn.getStyleClass().add("btn-danger");
-        clearImgBtn.setStyle("-fx-font-size: 12px; -fx-padding: 5 10;");
-        clearImgBtn.setVisible(false);
-
-        chooseImgBtn.setOnAction(e -> {
-            FileChooser fc = new FileChooser();
-            fc.setTitle("Chọn ảnh đại diện nhân viên");
-            fc.getExtensionFilters().add(new FileChooser.ExtensionFilter("File ảnh (*.png, *.jpg, *.jpeg, *.gif, *.webp)", "*.png", "*.jpg", "*.jpeg", "*.gif", "*.webp", "*.PNG", "*.JPG", "*.JPEG"));
-            File f = fc.showOpenDialog(dialog.getDialogPane().getScene().getWindow());
-            if (f != null) {
-                chosenImage[0] = f;
-                ImageView iv = new ImageView(new Image(f.toURI().toString(), 60, 60, true, true));
-                iv.setFitWidth(60);
-                iv.setFitHeight(60);
-                javafx.scene.shape.Rectangle clip = new javafx.scene.shape.Rectangle(60, 60);
-                clip.setArcWidth(12);
-                clip.setArcHeight(12);
-                iv.setClip(clip);
-                previewBox.getChildren().setAll(iv);
-                clearImgBtn.setVisible(true);
-            }
-        });
-        clearImgBtn.setOnAction(e -> {
-            chosenImage[0] = null;
-            previewBox.getChildren().setAll(createInitialsAvatar(null, 60));
-            clearImgBtn.setVisible(false);
-        });
-
-        HBox imgRow = new HBox(12, previewBox, new VBox(6, chooseImgBtn, clearImgBtn));
-        imgRow.setAlignment(Pos.CENTER_LEFT);
-        grid.add(new Label("Ảnh đại diện:"), 0, 6);
-        grid.add(imgRow, 1, 6);
-
-        Util.setScrollableContent(dialog, grid, 540);
-        dialog.getDialogPane().getButtonTypes().addAll(ButtonType.CANCEL, ButtonType.OK);
-
-        dialog.setResultConverter(bt -> {
-            if (bt == ButtonType.OK) {
-                String u = username.getText().trim();
-                String p = password.getText().trim();
-                String fn = fullName.getText().trim();
-                String em = email.getText().trim();
-                String ph = phone.getText().trim();
-                String role = roleFromDisplay(roleBox.getValue());
-                String jt = roleDisplay(role);
-
-                if (u.isEmpty() || fn.isEmpty()) {
-                    Util.info("Vui lòng nhập đầy đủ Tên đăng nhập và Họ tên.");
-                    return null;
-                }
-
-                if (chosenImage[0] != null) {
-                    Util.runAsync(() -> {
-                        String imgUrl = ApiService.uploadStaffImage(chosenImage[0]);
-                        return ApiService.createStaff(u, p, fn, em, ph, jt, role, null, imgUrl);
-                    }, s -> reload.run());
-                } else {
-                    Util.runAsync(() -> ApiService.createStaff(u, p, fn, em, ph, jt, role, null, null), s -> reload.run());
-                }
-            }
-            return null;
-        });
-        dialog.showAndWait();
-    }
-
-    // ── DIALOG CẬP NHẬT NHÂN VIÊN ─────────────────────────────────────────────
-    private static void openEditDialog(Staff staff, Runnable reload) {
-        Dialog<Void> dialog = new Dialog<>();
-        dialog.setTitle("Cập nhật thông tin nhân viên");
-        dialog.setHeaderText("Chỉnh sửa nhân viên & tài khoản: @" + staff.username);
-        dialog.getDialogPane().getStylesheets().add(
-                StaffView.class.getResource("/com/lotusstay/javafx/theme.css").toExternalForm());
-
-        TextField username = new TextField(staff.username != null ? staff.username : "");
-        TextField fullName = new TextField(staff.fullName != null ? staff.fullName : "");
-        TextField email = new TextField(staff.email != null ? staff.email : "");
-        TextField phone = new TextField(staff.phone != null ? staff.phone : "");
-
-        ComboBox<String> roleBox = new ComboBox<>();
-        if (Session.isAdmin()) {
-            roleBox.getItems().addAll("Quản trị viên (ADMIN)", "Quản lý (MANAGER)", "Lễ tân (RECEPTION)");
+        // Card 1: Tài khoản đăng nhập & Vai trò
+        VBox accountCard = Util.createSectionCard("1. TÀI KHOẢN ĐĂNG NHẬP & PHÂN QUYỀN", "#38BDF8");
+        if (isEdit) {
+            VBox userBox = Util.labeledField("Tên đăng nhập (*)", username);
+            VBox roleFieldBox = Util.labeledField("Vai trò hệ thống (*)", roleBox);
+            HBox.setHgrow(userBox, Priority.ALWAYS);
+            HBox.setHgrow(roleFieldBox, Priority.ALWAYS);
+            accountCard.getChildren().add(new HBox(12, userBox, roleFieldBox));
         } else {
-            roleBox.getItems().addAll("Quản lý (MANAGER)", "Lễ tân (RECEPTION)");
+            VBox userBox = Util.labeledField("Tên đăng nhập (*)", username);
+            VBox passBox = Util.labeledField("Mật khẩu khởi tạo", password);
+            HBox.setHgrow(userBox, Priority.ALWAYS);
+            HBox.setHgrow(passBox, Priority.ALWAYS);
+            accountCard.getChildren().addAll(
+                    new HBox(12, userBox, passBox),
+                    Util.labeledField("Vai trò hệ thống (*)", roleBox));
         }
-        roleBox.setValue(roleToBoxValue(staff.role));
-        roleBox.setMaxWidth(Double.MAX_VALUE);
 
-        GridPane grid = new GridPane();
-        grid.setHgap(12);
-        grid.setVgap(10);
-        grid.setPadding(new Insets(16, 20, 16, 20));
+        // Card 2: Thông tin cá nhân & liên hệ
+        VBox personalCard = Util.createSectionCard("2. THÔNG TIN CÁ NHÂN & LIÊN HỆ", "#10B981");
+        VBox emailBox = Util.labeledField("Email công việc", email);
+        VBox phoneBox = Util.labeledField("Số điện thoại", phone);
+        HBox.setHgrow(emailBox, Priority.ALWAYS);
+        HBox.setHgrow(phoneBox, Priority.ALWAYS);
+        personalCard.getChildren().addAll(
+                Util.labeledField("Họ và tên (*)", fullName),
+                new HBox(12, emailBox, phoneBox));
 
-        grid.add(new Label("Tên đăng nhập (*):"), 0, 0);
-        grid.add(username, 1, 0);
-        grid.add(new Label("Họ và tên (*):"), 0, 1);
-        grid.add(fullName, 1, 1);
-        grid.add(new Label("Email:"), 0, 2);
-        grid.add(email, 1, 2);
-        grid.add(new Label("Số điện thoại:"), 0, 3);
-        grid.add(phone, 1, 3);
-        grid.add(new Label("Vai trò (*):"), 0, 4);
-        grid.add(roleBox, 1, 4);
-
+        // Card 3: Ảnh đại diện
         File[] chosenImage = new File[1];
         StackPane previewBox = new StackPane();
-        previewBox.getChildren().add(createAvatarNode(staff.profileImage, staff.fullName, 60));
-        Button chooseImgBtn = new Button("Đổi ảnh (PNG, JPG)");
+        previewBox.getChildren().add(isEdit
+                ? createAvatarNode(existing.profileImage, existing.fullName, 64)
+                : createInitialsAvatar(null, 64));
+
+        Button chooseImgBtn = new Button(isEdit ? "Đổi ảnh (PNG, JPG)" : "Chọn ảnh (PNG, JPG)");
         chooseImgBtn.getStyleClass().add("btn-outline");
-        chooseImgBtn.setStyle("-fx-font-size: 12px; -fx-padding: 5 12;");
-        Button clearImgBtn = new Button("Khôi phục");
+        chooseImgBtn.setStyle("-fx-font-size: 12px; -fx-padding: 6 14;");
+
+        Button clearImgBtn = new Button(isEdit ? "Khôi phục" : "Bỏ chọn");
         clearImgBtn.getStyleClass().add("btn-danger");
-        clearImgBtn.setStyle("-fx-font-size: 12px; -fx-padding: 5 10;");
+        clearImgBtn.setStyle("-fx-font-size: 12px; -fx-padding: 6 12;");
         clearImgBtn.setVisible(false);
+        clearImgBtn.setManaged(false);
+
+        Label imgHint = new Label("Hỗ trợ định dạng PNG, JPG, JPEG, WEBP");
+        imgHint.setStyle("-fx-font-size: 11.5px; -fx-text-fill: #94A3B8;");
 
         chooseImgBtn.setOnAction(e -> {
             FileChooser fc = new FileChooser();
-            fc.setTitle("Chọn ảnh đại diện mới");
-            fc.getExtensionFilters().add(new FileChooser.ExtensionFilter("File ảnh (*.png, *.jpg, *.jpeg, *.gif, *.webp)", "*.png", "*.jpg", "*.jpeg", "*.gif", "*.webp", "*.PNG", "*.JPG", "*.JPEG"));
+            fc.setTitle(isEdit ? "Chọn ảnh đại diện mới" : "Chọn ảnh đại diện nhân viên");
+            fc.getExtensionFilters().add(new FileChooser.ExtensionFilter(
+                    "File ảnh (*.png, *.jpg, *.jpeg, *.gif, *.webp)",
+                    "*.png", "*.jpg", "*.jpeg", "*.gif", "*.webp", "*.PNG", "*.JPG", "*.JPEG"));
             File f = fc.showOpenDialog(dialog.getDialogPane().getScene().getWindow());
             if (f != null) {
                 chosenImage[0] = f;
-                ImageView iv = new ImageView(new Image(f.toURI().toString(), 60, 60, true, true));
-                iv.setFitWidth(60);
-                iv.setFitHeight(60);
-                javafx.scene.shape.Rectangle clip = new javafx.scene.shape.Rectangle(60, 60);
+                ImageView iv = new ImageView(new Image(f.toURI().toString(), 64, 64, true, true));
+                iv.setFitWidth(64);
+                iv.setFitHeight(64);
+                javafx.scene.shape.Rectangle clip = new javafx.scene.shape.Rectangle(64, 64);
                 clip.setArcWidth(12);
                 clip.setArcHeight(12);
                 iv.setClip(clip);
                 previewBox.getChildren().setAll(iv);
                 clearImgBtn.setVisible(true);
+                clearImgBtn.setManaged(true);
             }
         });
         clearImgBtn.setOnAction(e -> {
             chosenImage[0] = null;
-            previewBox.getChildren().setAll(createAvatarNode(staff.profileImage, staff.fullName, 60));
+            previewBox.getChildren().setAll(isEdit
+                    ? createAvatarNode(existing.profileImage, existing.fullName, 64)
+                    : createInitialsAvatar(null, 64));
             clearImgBtn.setVisible(false);
+            clearImgBtn.setManaged(false);
         });
 
-        HBox imgRow = new HBox(12, previewBox, new VBox(6, chooseImgBtn, clearImgBtn));
+        HBox imgBtnRow = new HBox(8, chooseImgBtn, clearImgBtn);
+        imgBtnRow.setAlignment(Pos.CENTER_LEFT);
+        HBox imgRow = new HBox(14, previewBox, new VBox(6, imgBtnRow, imgHint));
         imgRow.setAlignment(Pos.CENTER_LEFT);
-        grid.add(new Label("Ảnh đại diện:"), 0, 5);
-        grid.add(imgRow, 1, 5);
 
-        Util.setScrollableContent(dialog, grid, 540);
+        VBox avatarCard = Util.createSectionCard("3. ẢNH ĐẠI DIỆN NHÂN VIÊN", "#A78BFA");
+        avatarCard.getChildren().add(imgRow);
+
+        VBox form = new VBox(12, banner, accountCard, personalCard, avatarCard);
+        form.setPadding(new Insets(16, 20, 14, 20));
+        form.setPrefWidth(540);
+
+        Util.setScrollableContent(dialog, form, 590);
         dialog.getDialogPane().getButtonTypes().addAll(ButtonType.CANCEL, ButtonType.OK);
+        Util.styleDialogButtons(dialog, isEdit ? "Lưu thay đổi" : "Thêm nhân viên", "Hủy bỏ");
 
         dialog.setResultConverter(bt -> {
             if (bt == ButtonType.OK) {
@@ -628,13 +566,27 @@ public class StaffView {
                     return null;
                 }
 
-                if (chosenImage[0] != null) {
-                    Util.runAsync(() -> {
-                        String imgUrl = ApiService.uploadStaffImage(chosenImage[0]);
-                        return ApiService.updateStaff(staff.id, u, fn, em, ph, jt, role, null, imgUrl);
-                    }, s -> reload.run());
+                if (isEdit) {
+                    if (chosenImage[0] != null) {
+                        Util.runAsync(() -> {
+                            String imgUrl = ApiService.uploadStaffImage(chosenImage[0]);
+                            return ApiService.updateStaff(existing.id, u, fn, em, ph, jt, role, null, imgUrl);
+                        }, s -> reload.run());
+                    } else {
+                        Util.runAsync(() -> ApiService.updateStaff(existing.id, u, fn, em, ph, jt, role, null, existing.profileImage),
+                                s -> reload.run());
+                    }
                 } else {
-                    Util.runAsync(() -> ApiService.updateStaff(staff.id, u, fn, em, ph, jt, role, null, staff.profileImage), s -> reload.run());
+                    String p = password.getText().trim();
+                    if (chosenImage[0] != null) {
+                        Util.runAsync(() -> {
+                            String imgUrl = ApiService.uploadStaffImage(chosenImage[0]);
+                            return ApiService.createStaff(u, p, fn, em, ph, jt, role, null, imgUrl);
+                        }, s -> reload.run());
+                    } else {
+                        Util.runAsync(() -> ApiService.createStaff(u, p, fn, em, ph, jt, role, null, null),
+                                s -> reload.run());
+                    }
                 }
             }
             return null;

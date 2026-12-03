@@ -59,6 +59,7 @@ public class CustomersView {
 
         Button addBtn = new Button("+ Thêm khách hàng");
         addBtn.getStyleClass().add("btn-gold");
+        addBtn.setMinWidth(Region.USE_PREF_SIZE);
 
         Region spacer = new Region();
         HBox.setHgrow(spacer, Priority.ALWAYS);
@@ -423,54 +424,58 @@ public class CustomersView {
         dialog.setTitle(isEdit ? "Cập nhật thông tin khách hàng" : "Thêm mới khách hàng");
         dialog.getDialogPane().getStylesheets().add(
                 CustomersView.class.getResource("/com/lotusstay/javafx/theme.css").toExternalForm());
+        dialog.getDialogPane().setStyle("-fx-background-color: #0A0D14;");
+
+        HBox banner = Util.createDialogTopBanner(
+                isEdit ? "Cập nhật thông tin khách hàng" : "Thêm mới khách hàng",
+                isEdit && existing.id != null ? "Hồ sơ #" + existing.id : "Hồ sơ lưu trú",
+                "#38BDF8");
 
         TextField name = new TextField(isEdit ? existing.fullName : "");
-        name.setPromptText("Họ và tên khách hàng");
+        name.setPromptText("Họ và tên khách hàng (*)");
+        name.setStyle("-fx-font-weight: 700;");
 
         TextField phone = new TextField(isEdit ? existing.phone : "");
-        phone.setPromptText("Số điện thoại (10 chữ số)");
-
-        TextField email = new TextField(isEdit ? existing.email : "");
-        email.setPromptText("Địa chỉ email");
+        phone.setPromptText("VD: 0901 234 567");
+        phone.setStyle("-fx-font-weight: 800; -fx-text-fill: #FBBF24;");
 
         TextField cccd = new TextField(isEdit ? existing.citizenId : "");
         cccd.setPromptText("Số CCCD (12 chữ số)");
+        cccd.setStyle("-fx-font-weight: 800; -fx-text-fill: #38BDF8;");
 
-        GridPane gp = new GridPane();
-        gp.setHgap(12);
-        gp.setVgap(12);
-        gp.setPadding(new Insets(20));
-        gp.setPrefWidth(460);
+        TextField email = new TextField(isEdit ? existing.email : "");
+        email.setPromptText("Địa chỉ email (VD: khachhang@gmail.com)");
+
+        VBox phoneBox = Util.labeledField("Số điện thoại", phone);
+        VBox cccdBox = Util.labeledField("Số CCCD / CMND", cccd);
+        HBox.setHgrow(phoneBox, Priority.ALWAYS);
+        HBox.setHgrow(cccdBox, Priority.ALWAYS);
+
+        VBox infoCard = Util.createSectionCard("1. THÔNG TIN ĐỊNH DANH & LIÊN HỆ", "#38BDF8");
+        infoCard.getChildren().addAll(
+                Util.labeledField("Họ và tên (*)", name),
+                new HBox(12, phoneBox, cccdBox),
+                Util.labeledField("Địa chỉ email", email));
 
         Util.ImageUploadField imageField = Util.createImageUploadField(
-                "Ảnh khách hàng / CCCD (tùy chọn):",
+                null,
                 isEdit ? existing.imagePath : null,
                 isEdit && existing.fullName != null ? "Ảnh khách hàng — " + existing.fullName : "Ảnh khách hàng",
                 "Chưa có ảnh");
 
-        int row = 0;
-        if (isEdit) {
-            TextField idField = new TextField("#" + existing.id);
-            idField.setDisable(true);
-            gp.add(new Label("STT:"), 0, row);
-            gp.add(idField, 1, row++);
-        }
-        gp.add(new Label("Họ và tên:"), 0, row);
-        gp.add(name, 1, row++);
-        gp.add(new Label("Số điện thoại:"), 0, row);
-        gp.add(phone, 1, row++);
-        gp.add(new Label("Email:"), 0, row);
-        gp.add(email, 1, row++);
-        gp.add(new Label("Số CCCD:"), 0, row);
-        gp.add(cccd, 1, row++);
-        gp.add(imageField.getContainer(), 0, row++, 2, 1);
+        VBox imageCard = Util.createSectionCard("2. ẢNH KHÁCH HÀNG / CCCD (TÙY CHỌN)", "#A78BFA");
+        imageCard.getChildren().add(imageField.getContainer());
 
-        Util.setScrollableContent(dialog, gp, 540);
-        ButtonType saveBtn = new ButtonType(isEdit ? "Cập nhật" : "Lưu", ButtonBar.ButtonData.OK_DONE);
-        dialog.getDialogPane().getButtonTypes().addAll(saveBtn, ButtonType.CANCEL);
+        VBox form = new VBox(12, banner, infoCard, imageCard);
+        form.setPadding(new Insets(16, 20, 14, 20));
+        form.setPrefWidth(520);
+
+        Util.setScrollableContent(dialog, form, 560);
+        dialog.getDialogPane().getButtonTypes().addAll(ButtonType.CANCEL, ButtonType.OK);
+        Util.styleDialogButtons(dialog, isEdit ? "Lưu thay đổi" : "Thêm khách hàng", "Hủy bỏ");
 
         dialog.setResultConverter(bt -> {
-            if (bt == saveBtn) {
+            if (bt == ButtonType.OK) {
                 String fullName = name.getText().trim();
                 String phoneVal = phone.getText().trim();
                 String emailVal = email.getText().trim();

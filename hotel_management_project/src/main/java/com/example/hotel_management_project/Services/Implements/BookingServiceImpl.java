@@ -295,6 +295,7 @@ public class BookingServiceImpl implements BookingService {
                 ? request.getActualCheckInTime()
                 : LocalDateTime.now();
         booking.setActualCheckInTime(effectiveActualIn);
+        booking.setActualCheckOutTime(null);
 
         LocalDate newOutDate = request.getActualCheckOutDate() != null
                 ? request.getActualCheckOutDate()

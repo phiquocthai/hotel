@@ -102,7 +102,6 @@ public class ServicesView {
         addBtn.getStyleClass().add("btn-gold");
         addBtn.setGraphic(IconUtils.icon("plus", 14, Color.web("#0A0D14")));
         addBtn.setMinWidth(Region.USE_PREF_SIZE);
-        addBtn.setPrefWidth(150);
 
         Region spacer = new Region();
         HBox.setHgrow(spacer, Priority.ALWAYS);
@@ -360,21 +359,53 @@ public class ServicesView {
         dialog.setTitle(isEdit ? "Cập nhật dịch vụ" : "Thêm mới dịch vụ");
         dialog.getDialogPane().getStylesheets().add(
                 ServicesView.class.getResource("/com/lotusstay/javafx/theme.css").toExternalForm());
+        dialog.getDialogPane().setStyle("-fx-background-color: #0A0D14;");
+
+        HBox banner = Util.createDialogTopBanner(
+                isEdit ? "Cập nhật dịch vụ" : "Thêm mới dịch vụ",
+                "Danh mục Dịch vụ",
+                "#10B981");
 
         TextField name = new TextField(isEdit ? existing.name : "");
         name.setPromptText("Tên dịch vụ (VD: Đưa đón sân bay, tối đa 100 ký tự)");
 
-        TextField price = new TextField(isEdit && existing.price != null ? existing.price.toPlainString() : "50000");
-        price.setPromptText("Đơn giá (VNĐ)");
+        TextField price = new TextField(isEdit && existing.price != null ? existing.price.stripTrailingZeros().toPlainString() : "50000");
+        price.setPromptText("Đơn giá niêm yết (VNĐ)");
+        price.setStyle("-fx-font-weight: 800; -fx-text-fill: #FBBF24;");
 
-        VBox form = new VBox(12,
+        Label pricePreviewLbl = new Label();
+        pricePreviewLbl.setStyle("-fx-font-size: 12.5px; -fx-font-weight: 700; -fx-text-fill: #34D399;");
+        Runnable updatePreview = () -> {
+            try {
+                String raw = price.getText() != null ? price.getText().trim().replaceAll("[^0-9.]", "") : "";
+                if (!raw.isEmpty()) {
+                    pricePreviewLbl.setText("Giá hiển thị: " + Util.money(new BigDecimal(raw)));
+                    return;
+                }
+            } catch (Exception ignored) {}
+            pricePreviewLbl.setText("Giá hiển thị: —");
+        };
+        price.textProperty().addListener((o, ov, nv) -> updatePreview.run());
+        updatePreview.run();
+
+        Label policyHint = new Label("Đơn giá này được tự động áp dụng khi lễ tân ghi nhận dịch vụ tại phòng.");
+        policyHint.setWrapText(true);
+        policyHint.setStyle("-fx-font-size: 11.5px; -fx-text-fill: #94A3B8;");
+
+        VBox infoCard = Util.createSectionCard("THÔNG TIN DỊCH VỤ & ĐƠN GIÁ NIÊM YẾT", "#10B981");
+        infoCard.getChildren().addAll(
                 labeledBox("Tên dịch vụ (*)", name),
-                labeledBox("Đơn giá (VNĐ) (*)", price));
-        form.setPadding(new Insets(16));
-        form.setPrefWidth(420);
+                labeledBox("Đơn giá (VNĐ) (*)", price),
+                pricePreviewLbl,
+                policyHint);
 
-        Util.setScrollableContent(dialog, form, 420);
+        VBox form = new VBox(12, banner, infoCard);
+        form.setPadding(new Insets(16, 20, 14, 20));
+        form.setPrefWidth(480);
+
+        Util.setScrollableContent(dialog, form, 440);
         dialog.getDialogPane().getButtonTypes().addAll(ButtonType.CANCEL, ButtonType.OK);
+        Util.styleDialogButtons(dialog, isEdit ? "Lưu thay đổi" : "Thêm dịch vụ", "Hủy bỏ");
 
         dialog.setResultConverter(bt -> {
             if (bt == ButtonType.OK) {

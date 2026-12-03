@@ -13,6 +13,7 @@ import com.example.hotel_management_project.Models.Entity.PaymentMethod;
 import com.example.hotel_management_project.Models.Enums.*;
 import com.example.hotel_management_project.Repository.*;
 import com.example.hotel_management_project.Services.InvoiceService;
+import com.example.hotel_management_project.Utils.RoomPricingUtil;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.security.authentication.AnonymousAuthenticationToken;
@@ -106,19 +107,11 @@ public class InvoiceServiceImpl implements InvoiceService {
             promotion = promotionRepo.findByCode(request.getPromotionCode().trim()).orElse(null);
         }
 
-        // 1. Tính tiền phòng
+        // 1. Tính tiền phòng theo chuẩn PMS (ưu tiên ngày nhận/trả thực tế, tối thiểu 1 đêm)
         BigDecimal roomAmount = request.getRoomAmount();
         if (roomAmount == null) {
-            long nights = 1;
-            if (booking.getCheckInDate() != null && booking.getExpectedCheckOutDate() != null) {
-                nights = ChronoUnit.DAYS.between(booking.getCheckInDate(), booking.getExpectedCheckOutDate());
-                if (nights < 1) nights = 1;
-            }
-            BigDecimal basePrice = BigDecimal.ZERO;
-            if (booking.getRoom() != null && booking.getRoom().getRoomType() != null
-                    && booking.getRoom().getRoomType().getBasePrice() != null) {
-                basePrice = booking.getRoom().getRoomType().getBasePrice();
-            }
+            long nights = RoomPricingUtil.computeStayNights(booking);
+            BigDecimal basePrice = RoomPricingUtil.resolveNightlyRate(booking);
             roomAmount = basePrice.multiply(BigDecimal.valueOf(nights));
         }
         roomAmount = roomAmount.max(BigDecimal.ZERO);

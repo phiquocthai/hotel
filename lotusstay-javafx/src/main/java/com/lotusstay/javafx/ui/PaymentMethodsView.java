@@ -76,7 +76,6 @@ public class PaymentMethodsView {
         addBtn.getStyleClass().add("btn-gold");
         addBtn.setGraphic(IconUtils.icon("plus", 14, Color.web("#0A0D14")));
         addBtn.setMinWidth(Region.USE_PREF_SIZE);
-        addBtn.setPrefWidth(185);
 
         Region spacer = new Region();
         HBox.setHgrow(spacer, Priority.ALWAYS);
@@ -335,18 +334,25 @@ public class PaymentMethodsView {
         dialog.setTitle(isEdit ? "Cập nhật phương thức thanh toán" : "Thêm mới phương thức thanh toán");
         dialog.getDialogPane().getStylesheets().add(
                 PaymentMethodsView.class.getResource("/com/lotusstay/javafx/theme.css").toExternalForm());
+        dialog.getDialogPane().setStyle("-fx-background-color: #0A0D14;");
+
+        HBox banner = Util.createDialogTopBanner(
+                isEdit ? "Cập nhật phương thức thanh toán" : "Thêm mới phương thức thanh toán",
+                "Kênh thanh toán",
+                "#10B981");
 
         TextField name = new TextField(isEdit ? existing.name : "");
         name.setPromptText("Tên phương thức (VD: Chuyển khoản Vietcombank, Tiền mặt)");
 
         TextField bankName = new TextField(isEdit && existing.bankName != null ? existing.bankName : "");
-        bankName.setPromptText("Tên ngân hàng (VD: Vietcombank, MB Bank, Techcombank)");
+        bankName.setPromptText("VD: Vietcombank, MB Bank, Techcombank");
 
         TextField accNum = new TextField(isEdit && existing.accountNumber != null ? existing.accountNumber : "");
-        accNum.setPromptText("Số tài khoản nhận tiền (VD: 1029384756)");
+        accNum.setPromptText("VD: 1029384756");
+        accNum.setStyle("-fx-font-weight: 800; -fx-text-fill: #FBBF24;");
 
         TextField holder = new TextField(isEdit && existing.accountHolderName != null ? existing.accountHolderName : "");
-        holder.setPromptText("Tên chủ tài khoản (VD: KHACH SAN LOTUSSTAY)");
+        holder.setPromptText("VD: KHACH SAN LOTUSSTAY");
 
         TextField note = new TextField(isEdit && existing.note != null ? existing.note : "");
         note.setPromptText("Ghi chú (VD: Tài khoản nhận tiền phòng và dịch vụ)");
@@ -402,7 +408,13 @@ public class PaymentMethodsView {
 
         CheckBox activeCb = new CheckBox("Kích hoạt sử dụng phương thức này");
         activeCb.setSelected(!isEdit || (existing.active != null && existing.active));
-        activeCb.setStyle("-fx-text-fill: #FFFFFF; -fx-font-weight: 600;");
+        activeCb.setStyle("-fx-text-fill: #F1F5F9; -fx-font-weight: 700;");
+
+        VBox generalCard = Util.createSectionCard("1. THÔNG TIN PHƯƠNG THỨC", "#10B981");
+        generalCard.getChildren().addAll(
+                labeledBox("Tên phương thức thanh toán (*)", name),
+                labeledBox("Ghi chú phương thức", note),
+                activeCb);
 
         HBox bankRow = new HBox(12,
                 wrapFlex(labeledBox("Ngân hàng liên kết", bankName)),
@@ -411,32 +423,25 @@ public class PaymentMethodsView {
         VBox holderBox = labeledBox("Tên chủ tài khoản thụ hưởng", holder);
         VBox qrBox = labeledBox("Mã QR thanh toán (Tải lên ảnh)", qrRow);
 
+        VBox bankCard = Util.createSectionCard("2. TÀI KHOẢN NGÂN HÀNG & MÃ QR", "#38BDF8");
+        bankCard.getChildren().addAll(bankRow, holderBox, qrBox);
+
         // Tiền mặt: không cần mã QR và không cần thông tin ngân hàng
         Runnable updateCashVisibility = () -> {
             boolean isCash = isCashMethod(name.getText());
-            bankRow.setVisible(!isCash);
-            bankRow.setManaged(!isCash);
-            holderBox.setVisible(!isCash);
-            holderBox.setManaged(!isCash);
-            qrBox.setVisible(!isCash);
-            qrBox.setManaged(!isCash);
+            bankCard.setVisible(!isCash);
+            bankCard.setManaged(!isCash);
         };
         name.textProperty().addListener((obs, oldVal, newVal) -> updateCashVisibility.run());
         updateCashVisibility.run();
 
-        VBox form = new VBox(12,
-                labeledBox("Tên phương thức thanh toán (*)", name),
-                bankRow,
-                holderBox,
-                labeledBox("Ghi chú phương thức", note),
-                qrBox,
-                activeCb
-        );
-        form.setPadding(new Insets(16));
-        form.setPrefWidth(490);
+        VBox form = new VBox(12, banner, generalCard, bankCard);
+        form.setPadding(new Insets(16, 20, 14, 20));
+        form.setPrefWidth(540);
 
         Util.setScrollableContent(dialog, form, 540);
         dialog.getDialogPane().getButtonTypes().addAll(ButtonType.CANCEL, ButtonType.OK);
+        Util.styleDialogButtons(dialog, isEdit ? "Lưu thay đổi" : "Thêm phương thức", "Hủy bỏ");
 
         dialog.setResultConverter(bt -> {
             if (bt == ButtonType.OK) {

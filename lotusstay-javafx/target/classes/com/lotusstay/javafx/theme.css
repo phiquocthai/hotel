@@ -255,8 +255,8 @@
 }
 
 .form-label {
-    -fx-text-fill: #E2E8F0;
-    -fx-font-size: 13.5px;
+    -fx-text-fill: #F1F5F9;
+    -fx-font-size: 13px;
     -fx-font-weight: 700;
     -fx-font-family: "Segoe UI", "Inter", sans-serif;
 }
@@ -550,32 +550,33 @@
 
 /* ── 8. FORM INPUTS & CONTROLS ───────────────────────────────────────────── */
 .text-field, .password-field, .text-area {
-    -fx-background-color: #161E2B;
+    -fx-background-color: #161F2E;
     -fx-text-fill: #FFFFFF;
-    -fx-prompt-text-fill: #64748B;
+    -fx-prompt-text-fill: #94A3B8;
     -fx-background-radius: 8;
-    -fx-border-color: rgba(56, 189, 248, 0.28);
-    -fx-border-width: 1.2;
+    -fx-border-color: rgba(56, 189, 248, 0.45);
+    -fx-border-width: 1.3;
     -fx-border-radius: 8;
     -fx-padding: 8 12;
     -fx-font-size: 13.5px;
 }
 
 .text-field:hover, .password-field:hover, .text-area:hover {
-    -fx-border-color: rgba(56, 189, 248, 0.55);
+    -fx-border-color: rgba(56, 189, 248, 0.85);
 }
 
 .text-field:focused, .password-field:focused, .text-area:focused {
     -fx-border-color: #F59E0B;
-    -fx-effect: dropshadow(gaussian, rgba(245, 158, 11, 0.28), 7, 0, 0, 0);
+    -fx-border-width: 1.6;
+    -fx-effect: dropshadow(gaussian, rgba(245, 158, 11, 0.35), 8, 0, 0, 0);
 }
 
 .combo-box {
-    -fx-background-color: #161E2B;
+    -fx-background-color: #161F2E;
     -fx-text-fill: #FFFFFF;
     -fx-background-radius: 8;
-    -fx-border-color: rgba(168, 85, 247, 0.35);
-    -fx-border-width: 1.2;
+    -fx-border-color: rgba(167, 139, 250, 0.5);
+    -fx-border-width: 1.3;
     -fx-border-radius: 8;
     -fx-padding: 2 4;
     -fx-font-size: 13.5px;
@@ -583,12 +584,75 @@
 }
 
 .combo-box:hover {
-    -fx-border-color: rgba(56, 189, 248, 0.65);
+    -fx-border-color: rgba(56, 189, 248, 0.85);
 }
 
 .combo-box:focused {
     -fx-border-color: #F59E0B;
-    -fx-effect: dropshadow(gaussian, rgba(245, 158, 11, 0.28), 7, 0, 0, 0);
+    -fx-border-width: 1.6;
+    -fx-effect: dropshadow(gaussian, rgba(245, 158, 11, 0.35), 8, 0, 0, 0);
+}
+
+.date-picker {
+    -fx-background-color: #161F2E;
+    -fx-background-radius: 8;
+    -fx-border-color: rgba(56, 189, 248, 0.45);
+    -fx-border-width: 1.3;
+    -fx-border-radius: 8;
+}
+
+.date-picker:hover {
+    -fx-border-color: rgba(56, 189, 248, 0.85);
+}
+
+.date-picker:focused, .date-picker:showing {
+    -fx-border-color: #F59E0B;
+    -fx-border-width: 1.6;
+    -fx-effect: dropshadow(gaussian, rgba(245, 158, 11, 0.35), 8, 0, 0, 0);
+}
+
+.date-picker > .text-field {
+    -fx-background-color: transparent;
+    -fx-border-color: transparent;
+    -fx-text-fill: #FFFFFF;
+    -fx-prompt-text-fill: #94A3B8;
+    -fx-font-weight: 600;
+}
+
+.date-picker > .arrow-button {
+    -fx-background-color: rgba(56, 189, 248, 0.14);
+    -fx-background-radius: 0 7 7 0;
+    -fx-cursor: hand;
+}
+
+.date-picker > .arrow-button:hover {
+    -fx-background-color: rgba(245, 158, 11, 0.25);
+}
+
+.date-picker > .arrow-button > .arrow {
+    -fx-background-color: #F59E0B;
+}
+
+.check-box {
+    -fx-text-fill: #F1F5F9;
+    -fx-cursor: hand;
+}
+
+.check-box > .box {
+    -fx-background-color: #161F2E;
+    -fx-border-color: rgba(56, 189, 248, 0.65);
+    -fx-border-width: 1.3;
+    -fx-border-radius: 4;
+    -fx-background-radius: 4;
+}
+
+.check-box:selected > .box {
+    -fx-background-color: #10B981;
+    -fx-border-color: #34D399;
+}
+
+.check-box:selected > .box > .mark {
+    -fx-background-color: #0A0D14;
 }
 
 .combo-box .list-cell {

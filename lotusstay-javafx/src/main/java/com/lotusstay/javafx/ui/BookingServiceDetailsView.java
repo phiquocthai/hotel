@@ -18,7 +18,11 @@ import javafx.scene.paint.Color;
 
 import java.math.BigDecimal;
 import java.text.DecimalFormat;
+import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import javafx.beans.property.SimpleStringProperty;
 
 public class BookingServiceDetailsView {
 
@@ -372,63 +376,135 @@ public class BookingServiceDetailsView {
         return root;
     }
 
-    // ── Dialog Thêm Dịch vụ phòng ─────────────────────────────────────────────
+    // ── Dialog Thêm Nhiều Dịch vụ theo phong cách Grab (Dynamic Rows) ──────────
     public static void openAddDialog(Long defaultBookingId, Runnable reload) {
         Dialog<Void> dialog = new Dialog<>();
         dialog.setTitle("Thêm dịch vụ phòng");
-        dialog.setHeaderText("Ghi nhận dịch vụ khách gọi / sử dụng tại phòng");
+        dialog.setHeaderText("Chọn phòng đang lưu trú và thêm một hoặc nhiều dịch vụ");
         try {
             dialog.getDialogPane().getStylesheets().add(
                     BookingServiceDetailsView.class.getResource("/com/lotusstay/javafx/theme.css").toExternalForm());
         } catch (Exception ignored) {}
 
+        // 1. Chọn phòng đang lưu trú trong card nổi bật
+        VBox bookingCard = Util.createSectionCard("1. PHÒNG ĐANG LƯU TRÚ", "#38BDF8");
+        Label bookingLbl = new Label("Phòng / Đơn lưu trú (*)");
+        bookingLbl.setStyle("-fx-font-weight: 700; -fx-text-fill: #E2E8F0; -fx-font-size: 13px;");
+        bookingLbl.setMinWidth(Region.USE_PREF_SIZE);
+
         ComboBox<BookingOption> bookingBox = new ComboBox<>();
-        bookingBox.setPromptText("Chọn đơn đặt phòng...");
-        bookingBox.setPrefWidth(320);
+        bookingBox.setPromptText("— Chọn phòng đang lưu trú (Đang ở) —");
+        bookingBox.setMaxWidth(Double.MAX_VALUE);
 
-        ComboBox<ServiceOption> serviceBox = new ComboBox<>();
-        serviceBox.setPromptText("Chọn dịch vụ...");
-        serviceBox.setPrefWidth(320);
+        Label bookingWarningLbl = new Label();
+        bookingWarningLbl.setWrapText(true);
+        bookingWarningLbl.setVisible(false);
+        bookingWarningLbl.setManaged(false);
+        bookingWarningLbl.setStyle(
+                "-fx-background-color: rgba(245, 158, 11, 0.14); -fx-text-fill: #FBBF24; " +
+                        "-fx-border-color: rgba(245, 158, 11, 0.45); -fx-border-radius: 8; -fx-background-radius: 8; " +
+                        "-fx-padding: 10 14; -fx-font-size: 12.5px; -fx-font-weight: 600;");
 
-        Spinner<Integer> qtySpinner = new Spinner<>(1, 100, 1);
-        qtySpinner.setEditable(true);
-        qtySpinner.setPrefWidth(120);
+        bookingCard.getChildren().addAll(bookingLbl, bookingBox, bookingWarningLbl);
+        VBox bookingSection = bookingCard;
 
-        TextField priceField = new TextField();
-        priceField.setPromptText("Đơn giá (VNĐ)");
-        priceField.setPrefWidth(180);
+        // 2. Tiêu đề danh sách dịch vụ + nút dấu cộng (+) thêm dòng bên dưới kiểu Grab
+        Label listTitleLbl = new Label("Dịch vụ sử dụng tại phòng (*)");
+        listTitleLbl.setStyle("-fx-font-weight: 800; -fx-text-fill: #F8FAFC; -fx-font-size: 13.5px;");
+        listTitleLbl.setMinWidth(Region.USE_PREF_SIZE);
 
-        Label totalCalcLabel = new Label("0 đ");
-        totalCalcLabel.setStyle("-fx-font-size: 14px; -fx-font-weight: 800; -fx-text-fill: #F59E0B;");
+        Label rowCountPill = new Label("1 dịch vụ");
+        rowCountPill.setStyle(
+                "-fx-background-color: rgba(56, 189, 248, 0.14); -fx-text-fill: #38BDF8; " +
+                        "-fx-border-color: rgba(56, 189, 248, 0.35); -fx-border-radius: 10; -fx-background-radius: 10; " +
+                        "-fx-padding: 2 10; -fx-font-size: 11.5px; -fx-font-weight: 700;");
+        rowCountPill.setMinWidth(Region.USE_PREF_SIZE);
 
-        Runnable updateCalc = () -> {
-            try {
-                int q = qtySpinner.getValue() != null ? qtySpinner.getValue() : 1;
-                String pStr = priceField.getText() == null ? "0" : priceField.getText().trim().replace(",", "");
-                BigDecimal p = pStr.isEmpty() ? BigDecimal.ZERO : new BigDecimal(pStr);
-                totalCalcLabel.setText(CURRENCY_FMT.format(p.multiply(BigDecimal.valueOf(q))) + " đ");
-            } catch (Exception e) {
-                totalCalcLabel.setText("0 đ");
+        Region midSpacer = new Region();
+        HBox.setHgrow(midSpacer, Priority.ALWAYS);
+
+        Button addRowBtn = new Button("Thêm dịch vụ");
+        addRowBtn.setGraphic(IconUtils.icon("plus", 12, Color.web("#0A0D14")));
+        addRowBtn.setGraphicTextGap(6);
+        addRowBtn.getStyleClass().add("btn-gold");
+        addRowBtn.setStyle("-fx-padding: 6 14; -fx-font-size: 12.5px; -fx-font-weight: 800; -fx-cursor: hand;");
+        addRowBtn.setMinWidth(Region.USE_PREF_SIZE);
+
+        HBox listHeaderRow = new HBox(10, listTitleLbl, rowCountPill, midSpacer, addRowBtn);
+        listHeaderRow.setAlignment(Pos.CENTER_LEFT);
+
+        // 3. Container chứa các dòng nhập liệu dịch vụ động
+        VBox rowsContainer = new VBox(10);
+        List<ServiceOption> availableServices = new ArrayList<>();
+        List<GrabServiceRow> activeRows = new ArrayList<>();
+
+        Label totalCountLbl = new Label("Tổng: 1 dòng dịch vụ · SL: 1");
+        totalCountLbl.setStyle("-fx-font-size: 12.5px; -fx-font-weight: 600; -fx-text-fill: #94A3B8;");
+        totalCountLbl.setMinWidth(Region.USE_PREF_SIZE);
+
+        Label grandTotalLbl = new Label("0 đ");
+        grandTotalLbl.setStyle("-fx-font-family: 'Montserrat', sans-serif; -fx-font-size: 17px; -fx-font-weight: 800; -fx-text-fill: #F59E0B;");
+        grandTotalLbl.setMinWidth(Region.USE_PREF_SIZE);
+
+        Runnable[] recalcAllHolder = new Runnable[1];
+        recalcAllHolder[0] = () -> {
+            int chosenLines = 0;
+            int totalQty = 0;
+            BigDecimal grandTotal = BigDecimal.ZERO;
+            for (int i = 0; i < activeRows.size(); i++) {
+                GrabServiceRow row = activeRows.get(i);
+                row.indexBadge.setText("#" + (i + 1));
+                row.removeBtn.setDisable(activeRows.size() <= 1);
+                ServiceOption sel = row.serviceCombo.getValue();
+                int qty = row.qtyControl.getQuantity();
+                BigDecimal unitPrice = (sel != null && sel.price != null) ? sel.price : BigDecimal.ZERO;
+                BigDecimal lineTotal = unitPrice.multiply(BigDecimal.valueOf(qty));
+                row.unitPriceLbl.setText("Đơn giá: " + (sel != null ? CURRENCY_FMT.format(unitPrice) + " đ" : "Chưa chọn"));
+                row.lineTotalLbl.setText("Thành tiền: " + CURRENCY_FMT.format(lineTotal) + " đ");
+                if (sel != null && sel.serviceId != null) {
+                    chosenLines++;
+                    totalQty += qty;
+                    grandTotal = grandTotal.add(lineTotal);
+                }
             }
+            rowCountPill.setText(activeRows.size() + " dòng");
+            totalCountLbl.setText("Đã chọn " + chosenLines + "/" + activeRows.size() + " dịch vụ · Tổng SL: " + totalQty);
+            grandTotalLbl.setText(CURRENCY_FMT.format(grandTotal) + " đ");
         };
 
-        serviceBox.setOnAction(e -> {
-            ServiceOption s = serviceBox.getValue();
-            if (s != null && s.price != null) {
-                priceField.setText(s.price.toPlainString());
-                updateCalc.run();
-            }
-        });
+        Runnable appendServiceRow = () -> {
+            GrabServiceRow row = createGrabServiceRow(availableServices, () -> recalcAllHolder[0].run(), r -> {
+                if (activeRows.size() <= 1) {
+                    return;
+                }
+                activeRows.remove(r);
+                rowsContainer.getChildren().remove(r.card);
+                recalcAllHolder[0].run();
+            });
+            activeRows.add(row);
+            rowsContainer.getChildren().add(row.card);
+            recalcAllHolder[0].run();
+        };
 
-        qtySpinner.valueProperty().addListener((obs, oldV, newV) -> updateCalc.run());
-        priceField.textProperty().addListener((obs, oldV, newV) -> updateCalc.run());
+        // Tạo sẵn 1 dòng nhập đầu tiên ngay khi mở form
+        appendServiceRow.run();
 
-        // Load Bookings
+        addRowBtn.setOnAction(e -> appendServiceRow.run());
+
+        // 4. Nạp danh sách phòng ĐANG LƯU TRÚ (DANG_O)
         Util.runAsync(ApiService::bookings, bookings -> {
+            boolean requestedNotStaying = false;
             for (Booking b : bookings) {
+                boolean isStaying = "DANG_O".equalsIgnoreCase(b.status) || "DANG_SU_DUNG".equalsIgnoreCase(b.status);
+                if (!isStaying) {
+                    if (defaultBookingId != null && defaultBookingId.equals(b.id)) {
+                        requestedNotStaying = true;
+                    }
+                    continue;
+                }
                 String label = (b.room != null ? "Phòng " + b.room.number : "Đơn #" + b.id)
-                        + (b.customer != null ? " - " + b.customer.fullName : "")
-                        + " (" + (b.status != null ? b.status : "") + ")";
+                        + (b.customer != null ? " — " + b.customer.fullName : "")
+                        + " (Đang lưu trú)";
                 BookingOption opt = new BookingOption(b.id, label);
                 bookingBox.getItems().add(opt);
                 if (defaultBookingId != null && defaultBookingId.equals(b.id)) {
@@ -438,60 +514,103 @@ public class BookingServiceDetailsView {
             if (bookingBox.getValue() == null && !bookingBox.getItems().isEmpty()) {
                 bookingBox.setValue(bookingBox.getItems().get(0));
             }
-        });
-
-        // Load Services
-        Util.runAsync(ApiService::services, services -> {
-            for (ServiceItem s : services) {
-                String label = s.name + " (" + CURRENCY_FMT.format(s.price != null ? s.price : BigDecimal.ZERO) + " đ)";
-                serviceBox.getItems().add(new ServiceOption(s.id, s.name, s.price, label));
+            if (bookingBox.getItems().isEmpty()) {
+                bookingWarningLbl.setText("Lưu ý: Hiện chưa có phòng nào đang lưu trú (Đang ở). Vui lòng Nhận phòng cho khách trước khi ghi nhận dịch vụ.");
+                bookingWarningLbl.setVisible(true);
+                bookingWarningLbl.setManaged(true);
+            } else if (requestedNotStaying) {
+                bookingWarningLbl.setText("Lưu ý: Đơn bạn chọn trước đó chưa nhận phòng nên không thể ghi nhận dịch vụ. Đã chuyển sang danh sách phòng đang lưu trú.");
+                bookingWarningLbl.setVisible(true);
+                bookingWarningLbl.setManaged(true);
             }
         });
 
-        GridPane grid = new GridPane();
-        grid.setHgap(14);
-        grid.setVgap(14);
-        grid.setPadding(new Insets(20, 24, 20, 24));
+        // 5. Nạp danh mục dịch vụ đang phục vụ vào tất cả các dòng
+        Util.runAsync(ApiService::services, services -> {
+            availableServices.clear();
+            for (ServiceItem s : services) {
+                if (!s.active) continue;
+                String label = s.name + " (" + CURRENCY_FMT.format(s.price != null ? s.price : BigDecimal.ZERO) + " đ)";
+                availableServices.add(new ServiceOption(s.id, s.name, s.price, label));
+            }
+            for (GrabServiceRow row : activeRows) {
+                ServiceOption cur = row.serviceCombo.getValue();
+                row.serviceCombo.getItems().setAll(availableServices);
+                if (cur != null) {
+                    row.serviceCombo.setValue(cur);
+                }
+            }
+            recalcAllHolder[0].run();
+        });
 
-        grid.add(new Label("Đơn đặt phòng / Phòng: *"), 0, 0);
-        grid.add(bookingBox, 1, 0, 2, 1);
+        // 6. Thanh tổng tiền tạm tính nổi bật ở đáy form
+        Label grandTitleLbl = new Label("TỔNG CỘNG TẠM TÍNH");
+        grandTitleLbl.setStyle("-fx-font-size: 12px; -fx-font-weight: 800; -fx-text-fill: #CBD5E1;");
+        grandTitleLbl.setMinWidth(Region.USE_PREF_SIZE);
 
-        grid.add(new Label("Dịch vụ: *"), 0, 1);
-        grid.add(serviceBox, 1, 1, 2, 1);
+        VBox totalLeftBox = new VBox(2, grandTitleLbl, totalCountLbl);
+        Region sumSpacer = new Region();
+        HBox.setHgrow(sumSpacer, Priority.ALWAYS);
 
-        grid.add(new Label("Số lượng: *"), 0, 2);
-        grid.add(qtySpinner, 1, 2);
+        HBox summaryCard = new HBox(12, totalLeftBox, sumSpacer, grandTotalLbl);
+        summaryCard.setAlignment(Pos.CENTER_LEFT);
+        summaryCard.setPadding(new Insets(12, 16, 12, 16));
+        summaryCard.setStyle(
+                "-fx-background-color: #0F172A; -fx-border-color: rgba(245, 158, 11, 0.45); " +
+                        "-fx-border-radius: 10; -fx-background-radius: 10;");
 
-        grid.add(new Label("Đơn giá (đ):"), 0, 3);
-        grid.add(priceField, 1, 3);
+        Label mergeHintLbl = new Label("Mẹo: Bấm '+ Thêm dịch vụ' để thêm nhiều dòng món khác nhau; nếu chọn trùng dịch vụ, hệ thống tự cộng dồn số lượng.");
+        mergeHintLbl.setWrapText(true);
+        mergeHintLbl.setStyle("-fx-text-fill: #64748B; -fx-font-size: 11.5px;");
 
-        grid.add(new Label("Thành tiền tạm tính:"), 0, 4);
-        grid.add(totalCalcLabel, 1, 4);
+        VBox contentBox = new VBox(14,
+                bookingSection,
+                listHeaderRow,
+                rowsContainer,
+                mergeHintLbl,
+                summaryCard);
+        contentBox.setPadding(new Insets(18, 22, 18, 22));
+        contentBox.setPrefWidth(720);
+        contentBox.setMinWidth(680);
 
-        dialog.getDialogPane().setContent(grid);
-        dialog.getDialogPane().getButtonTypes().addAll(ButtonType.OK, ButtonType.CANCEL);
+        Util.setScrollableContent(dialog, contentBox, 600);
+        ButtonType saveBtnType = new ButtonType("Xác nhận thêm", ButtonBar.ButtonData.OK_DONE);
+        ButtonType cancelBtnType = new ButtonType("Hủy bỏ", ButtonBar.ButtonData.CANCEL_CLOSE);
+        dialog.getDialogPane().getButtonTypes().addAll(saveBtnType, cancelBtnType);
+
+        Button saveBtn = (Button) dialog.getDialogPane().lookupButton(saveBtnType);
+        if (saveBtn != null) {
+            saveBtn.getStyleClass().add("btn-gold");
+        }
 
         dialog.setResultConverter(bt -> {
-            if (bt == ButtonType.OK) {
+            if (bt == saveBtnType) {
                 BookingOption bOpt = bookingBox.getValue();
-                ServiceOption sOpt = serviceBox.getValue();
                 if (bOpt == null || bOpt.bookingId == null) {
-                    Util.error("Vui lòng chọn đơn đặt phòng.");
+                    Util.error("Vui lòng chọn phòng đang lưu trú để thêm dịch vụ.");
                     return null;
                 }
-                if (sOpt == null || sOpt.serviceId == null) {
-                    Util.error("Vui lòng chọn dịch vụ.");
-                    return null;
-                }
-                int q = qtySpinner.getValue() != null ? qtySpinner.getValue() : 1;
-                BigDecimal p = null;
-                try {
-                    String pStr = priceField.getText() != null ? priceField.getText().trim().replace(",", "") : "";
-                    if (!pStr.isEmpty()) p = new BigDecimal(pStr);
-                } catch (Exception ignored) {}
 
-                BigDecimal finalP = p;
-                Util.runAsync(() -> ApiService.createBookingServiceDetail(bOpt.bookingId, sOpt.serviceId, q, finalP), res -> {
+                List<Map<String, Object>> payloadItems = new ArrayList<>();
+                for (GrabServiceRow row : activeRows) {
+                    ServiceOption sOpt = row.serviceCombo.getValue();
+                    if (sOpt == null || sOpt.serviceId == null) {
+                        Util.error("Vui lòng chọn dịch vụ cho dòng " + row.indexBadge.getText() + " hoặc bấm xóa dòng trống.");
+                        return null;
+                    }
+                    int qty = row.qtyControl.commitAndGet();
+                    Map<String, Object> itemMap = new HashMap<>();
+                    itemMap.put("serviceId", sOpt.serviceId);
+                    itemMap.put("quantity", qty);
+                    payloadItems.add(itemMap);
+                }
+
+                if (payloadItems.isEmpty()) {
+                    Util.error("Vui lòng chọn ít nhất 1 dịch vụ.");
+                    return null;
+                }
+
+                Util.runAsync(() -> ApiService.createBookingServiceDetailsBatch(bOpt.bookingId, payloadItems), res -> {
                     if (reload != null) reload.run();
                 });
             }
@@ -501,79 +620,148 @@ public class BookingServiceDetailsView {
         dialog.showAndWait();
     }
 
-    // ── Dialog Sửa Dịch vụ phòng ──────────────────────────────────────────────
+    // ── Dialog Sửa Dịch vụ phòng (Chuẩn card PMS gọn đẹp, cho đổi món hoặc sửa SL) ──
     private static void openEditDialog(BookingServiceDetail item, Runnable reload) {
         Dialog<Void> dialog = new Dialog<>();
         dialog.setTitle("Cập nhật dịch vụ phòng");
-        dialog.setHeaderText("Cập nhật số lượng và đơn giá dịch vụ: " + item.serviceName);
         try {
             dialog.getDialogPane().getStylesheets().add(
                     BookingServiceDetailsView.class.getResource("/com/lotusstay/javafx/theme.css").toExternalForm());
         } catch (Exception ignored) {}
+        dialog.getDialogPane().setStyle("-fx-background-color: #0A0D14;");
 
-        Spinner<Integer> qtySpinner = new Spinner<>(1, 100, item.quantity != null ? item.quantity : 1);
-        qtySpinner.setEditable(true);
-        qtySpinner.setPrefWidth(120);
+        String roomDisplay = "Phòng " + (item.roomNumber != null ? item.roomNumber : "—")
+                + (item.customerName != null && !item.customerName.isBlank() ? " — " + item.customerName : "");
+        HBox banner = Util.createDialogTopBanner(
+                "Cập nhật dịch vụ sử dụng tại phòng",
+                "Chi tiết #" + (item.id != null ? item.id : "—"),
+                "#38BDF8");
 
-        TextField priceField = new TextField(item.unitPrice != null ? item.unitPrice.toPlainString() : "0");
-        priceField.setPrefWidth(180);
+        // Card 1: Thông tin phòng đang lưu trú (Viền Xanh Cyan)
+        VBox stayCard = Util.createSectionCard("1. THÔNG TIN PHÒNG LƯU TRÚ", "#38BDF8");
+        Label roomValLbl = new Label(roomDisplay);
+        roomValLbl.setStyle("-fx-font-weight: 800; -fx-text-fill: #FFFFFF; -fx-font-size: 14px;");
+        String usedAtText = (item.usedAt != null && !item.usedAt.isBlank()) ? item.usedAt : "Vừa ghi nhận";
+        Label usedAtLbl = new Label("Thời gian ghi nhận: " + usedAtText);
+        usedAtLbl.setStyle("-fx-font-size: 12.5px; -fx-font-weight: 600; -fx-text-fill: #94A3B8;");
+        stayCard.getChildren().addAll(roomValLbl, usedAtLbl);
 
+        // Card 2: Dịch vụ & Số lượng (Viền Tím Violet)
+        VBox serviceCard = Util.createSectionCard("2. DỊCH VỤ & SỐ LƯỢNG SỬ DỤNG", "#A78BFA");
+
+        ServiceOption initialService = new ServiceOption(
+                item.serviceId,
+                item.serviceName != null ? item.serviceName : "Dịch vụ",
+                item.unitPrice != null ? item.unitPrice : BigDecimal.ZERO,
+                (item.serviceName != null ? item.serviceName : "Dịch vụ") + " ("
+                        + CURRENCY_FMT.format(item.unitPrice != null ? item.unitPrice : BigDecimal.ZERO) + " đ)");
+
+        ComboBox<ServiceOption> serviceBox = new ComboBox<>();
+        serviceBox.getItems().add(initialService);
+        serviceBox.setValue(initialService);
+        serviceBox.setMaxWidth(Double.MAX_VALUE);
+
+        TextField priceField = new TextField(
+                CURRENCY_FMT.format(initialService.price != null ? initialService.price : BigDecimal.ZERO) + " ₫");
+        priceField.setEditable(false);
+        priceField.setFocusTraversable(false);
+        priceField.setStyle(
+                "-fx-background-color: #0B101A; -fx-border-color: rgba(148, 163, 184, 0.35); " +
+                        "-fx-text-fill: #38BDF8; -fx-font-weight: 800; -fx-font-size: 13.5px;");
+
+        Label formulaSubLbl = new Label();
+        formulaSubLbl.setStyle("-fx-font-size: 12.5px; -fx-font-weight: 600; -fx-text-fill: #CBD5E1;");
         Label totalCalcLabel = new Label();
-        totalCalcLabel.setStyle("-fx-font-size: 14px; -fx-font-weight: 800; -fx-text-fill: #F59E0B;");
+        totalCalcLabel.setStyle("-fx-font-family: 'Montserrat', sans-serif; -fx-font-size: 18px; -fx-font-weight: 800; -fx-text-fill: #F59E0B;");
+        totalCalcLabel.setMinWidth(Region.USE_PREF_SIZE);
 
-        Runnable updateCalc = () -> {
-            try {
-                int q = qtySpinner.getValue() != null ? qtySpinner.getValue() : 1;
-                String pStr = priceField.getText() == null ? "0" : priceField.getText().trim().replace(",", "");
-                BigDecimal p = pStr.isEmpty() ? BigDecimal.ZERO : new BigDecimal(pStr);
-                totalCalcLabel.setText(CURRENCY_FMT.format(p.multiply(BigDecimal.valueOf(q))) + " đ");
-            } catch (Exception e) {
-                totalCalcLabel.setText("0 đ");
-            }
+        final QuantityStepper[] stepperRef = new QuantityStepper[1];
+        Runnable updateSummary = () -> {
+            ServiceOption sel = serviceBox.getValue() != null ? serviceBox.getValue() : initialService;
+            BigDecimal uPrice = sel.price != null ? sel.price : BigDecimal.ZERO;
+            int qty = stepperRef[0] != null ? stepperRef[0].getQuantity() : 1;
+            BigDecimal lineTotal = uPrice.multiply(BigDecimal.valueOf(qty));
+            priceField.setText(CURRENCY_FMT.format(uPrice) + " ₫");
+            formulaSubLbl.setText(qty + " × " + CURRENCY_FMT.format(uPrice) + " đ");
+            totalCalcLabel.setText(CURRENCY_FMT.format(lineTotal) + " ₫");
         };
 
-        qtySpinner.valueProperty().addListener((obs, oldV, newV) -> updateCalc.run());
-        priceField.textProperty().addListener((obs, oldV, newV) -> updateCalc.run());
-        updateCalc.run();
+        QuantityStepper qtyStepper = createQuantityStepper(item.quantity != null ? item.quantity : 1, 1, 999,
+                q -> updateSummary.run());
+        stepperRef[0] = qtyStepper;
+        serviceBox.setOnAction(e -> updateSummary.run());
+        updateSummary.run();
 
-        GridPane grid = new GridPane();
-        grid.setHgap(14);
-        grid.setVgap(14);
-        grid.setPadding(new Insets(20, 24, 20, 24));
+        Util.runAsync(ApiService::services, services -> {
+            List<ServiceOption> opts = new ArrayList<>();
+            ServiceOption match = null;
+            for (ServiceItem s : services) {
+                if (!s.active && (item.serviceId == null || !item.serviceId.equals(s.id))) {
+                    continue;
+                }
+                BigDecimal p = (item.serviceId != null && item.serviceId.equals(s.id) && item.unitPrice != null)
+                        ? item.unitPrice
+                        : (s.price != null ? s.price : BigDecimal.ZERO);
+                ServiceOption opt = new ServiceOption(s.id, s.name, p,
+                        s.name + " (" + CURRENCY_FMT.format(p) + " đ)");
+                opts.add(opt);
+                if (item.serviceId != null && item.serviceId.equals(s.id)) {
+                    match = opt;
+                }
+            }
+            if (!opts.isEmpty()) {
+                serviceBox.getItems().setAll(opts);
+                serviceBox.setValue(match != null ? match : initialService);
+                updateSummary.run();
+            }
+        });
 
-        grid.add(new Label("Phòng:"), 0, 0);
-        Label roomLbl = new Label("Phòng " + (item.roomNumber != null ? item.roomNumber : "—") + " (" + (item.customerName != null ? item.customerName : "") + ")");
-        roomLbl.setStyle("-fx-font-weight: 700;");
-        grid.add(roomLbl, 1, 0);
+        VBox serviceFieldBox = new VBox(5, mutedHeader("Dịch vụ sử dụng (*)"), serviceBox);
+        VBox priceBox = new VBox(5, mutedHeader("Đơn giá niêm yết"), priceField);
+        HBox.setHgrow(priceBox, Priority.ALWAYS);
+        VBox qtyBox = new VBox(5, mutedHeader("Số lượng (*)"), qtyStepper.container);
+        qtyBox.setMinWidth(Region.USE_PREF_SIZE);
 
-        grid.add(new Label("Dịch vụ:"), 0, 1);
-        Label sNameLbl = new Label(item.serviceName != null ? item.serviceName : "—");
-        sNameLbl.setStyle("-fx-font-weight: 700; -fx-text-fill: #38BDF8;");
-        grid.add(sNameLbl, 1, 1);
+        HBox priceQtyRow = new HBox(14, priceBox, qtyBox);
+        priceQtyRow.setAlignment(Pos.BOTTOM_LEFT);
+        serviceCard.getChildren().addAll(serviceFieldBox, priceQtyRow);
 
-        grid.add(new Label("Số lượng: *"), 0, 2);
-        grid.add(qtySpinner, 1, 2);
+        // Card 3: Tạm tính thành tiền (Viền Vàng Gold)
+        VBox totalCard = Util.createSectionCard("3. TẠM TÍNH THÀNH TIỀN", "#F59E0B");
+        HBox totalRow = new HBox(12, formulaSubLbl, new Region(), totalCalcLabel);
+        HBox.setHgrow(totalRow.getChildren().get(1), Priority.ALWAYS);
+        totalRow.setAlignment(Pos.CENTER_LEFT);
+        totalCard.getChildren().add(totalRow);
 
-        grid.add(new Label("Đơn giá (đ): *"), 0, 3);
-        grid.add(priceField, 1, 3);
+        VBox content = new VBox(12, banner, stayCard, serviceCard, totalCard);
+        content.setPadding(new Insets(16, 20, 14, 20));
+        content.setPrefWidth(520);
 
-        grid.add(new Label("Thành tiền:"), 0, 4);
-        grid.add(totalCalcLabel, 1, 4);
+        Util.setScrollableContent(dialog, content, 520);
+        ButtonType saveBtnType = new ButtonType("Lưu thay đổi", ButtonBar.ButtonData.OK_DONE);
+        ButtonType cancelBtnType = new ButtonType("Hủy bỏ", ButtonBar.ButtonData.CANCEL_CLOSE);
+        dialog.getDialogPane().getButtonTypes().addAll(cancelBtnType, saveBtnType);
 
-        dialog.getDialogPane().setContent(grid);
-        dialog.getDialogPane().getButtonTypes().addAll(ButtonType.OK, ButtonType.CANCEL);
+        Button saveBtn = (Button) dialog.getDialogPane().lookupButton(saveBtnType);
+        if (saveBtn != null) {
+            saveBtn.getStyleClass().add("btn-gold");
+            saveBtn.setMinWidth(Region.USE_PREF_SIZE);
+        }
+        Button cancelBtn = (Button) dialog.getDialogPane().lookupButton(cancelBtnType);
+        if (cancelBtn != null) {
+            cancelBtn.setMinWidth(Region.USE_PREF_SIZE);
+        }
 
         dialog.setResultConverter(bt -> {
-            if (bt == ButtonType.OK) {
-                int q = qtySpinner.getValue() != null ? qtySpinner.getValue() : 1;
-                BigDecimal p = null;
-                try {
-                    String pStr = priceField.getText() != null ? priceField.getText().trim().replace(",", "") : "";
-                    if (!pStr.isEmpty()) p = new BigDecimal(pStr);
-                } catch (Exception ignored) {}
-
-                BigDecimal finalP = p;
-                Util.runAsync(() -> ApiService.updateBookingServiceDetail(item.id, item.bookingId, item.serviceId, q, finalP), res -> {
+            if (bt == saveBtnType) {
+                ServiceOption sel = serviceBox.getValue() != null ? serviceBox.getValue() : initialService;
+                if (sel.serviceId == null) {
+                    Util.error("Vui lòng chọn dịch vụ.");
+                    return null;
+                }
+                int q = qtyStepper.commitAndGet();
+                BigDecimal finalUnitPrice = sel.price != null ? sel.price : BigDecimal.ZERO;
+                Util.runAsync(() -> ApiService.updateBookingServiceDetail(item.id, item.bookingId, sel.serviceId, q, finalUnitPrice), res -> {
                     if (reload != null) reload.run();
                 });
             }
@@ -581,6 +769,188 @@ public class BookingServiceDetailsView {
         });
 
         dialog.showAndWait();
+    }
+
+    private static Label mutedHeader(String text) {
+        Label l = new Label(text);
+        l.setStyle("-fx-font-size: 11.5px; -fx-font-weight: 600; -fx-text-fill: #94A3B8;");
+        return l;
+    }
+
+    private static GrabServiceRow createGrabServiceRow(
+            List<ServiceOption> availableServices,
+            Runnable onChange,
+            java.util.function.Consumer<GrabServiceRow> onRemove) {
+
+        Label indexBadge = new Label("#1");
+        indexBadge.setStyle(
+                "-fx-background-color: rgba(245, 158, 11, 0.16); -fx-text-fill: #FBBF24; " +
+                        "-fx-border-color: rgba(245, 158, 11, 0.4); -fx-border-radius: 6; -fx-background-radius: 6; " +
+                        "-fx-padding: 6 10; -fx-font-size: 12px; -fx-font-weight: 800;");
+        indexBadge.setMinWidth(Region.USE_PREF_SIZE);
+
+        ComboBox<ServiceOption> serviceCombo = new ComboBox<>();
+        serviceCombo.setPromptText("— Chọn dịch vụ —");
+        serviceCombo.getItems().setAll(availableServices);
+        serviceCombo.setMaxWidth(Double.MAX_VALUE);
+        serviceCombo.setMinWidth(300);
+        HBox.setHgrow(serviceCombo, Priority.ALWAYS);
+
+        QuantityStepper qtyControl = createQuantityStepper(1, 1, 999, q -> onChange.run());
+
+        Button removeBtn = new Button();
+        removeBtn.setGraphic(IconUtils.icon("trash", 12, Color.WHITE));
+        removeBtn.getStyleClass().add("btn-danger");
+        removeBtn.setStyle("-fx-padding: 7 10; -fx-cursor: hand;");
+        removeBtn.setMinSize(36, 34);
+        removeBtn.setTooltip(new Tooltip("Xóa dòng dịch vụ này"));
+
+        HBox topRow = new HBox(10, indexBadge, serviceCombo, qtyControl.container, removeBtn);
+        topRow.setAlignment(Pos.CENTER_LEFT);
+
+        Label unitPriceLbl = new Label("Đơn giá: Chưa chọn");
+        unitPriceLbl.setStyle("-fx-font-size: 12px; -fx-font-weight: 600; -fx-text-fill: #94A3B8;");
+        unitPriceLbl.setMinWidth(Region.USE_PREF_SIZE);
+
+        Region footSpacer = new Region();
+        HBox.setHgrow(footSpacer, Priority.ALWAYS);
+
+        Label lineTotalLbl = new Label("Thành tiền: 0 đ");
+        lineTotalLbl.setStyle("-fx-font-size: 12.5px; -fx-font-weight: 800; -fx-text-fill: #10B981;");
+        lineTotalLbl.setMinWidth(Region.USE_PREF_SIZE);
+
+        HBox bottomRow = new HBox(8, unitPriceLbl, footSpacer, lineTotalLbl);
+        bottomRow.setAlignment(Pos.CENTER_LEFT);
+        bottomRow.setPadding(new Insets(2, 2, 0, 40));
+
+        VBox card = new VBox(8, topRow, bottomRow);
+        card.setPadding(new Insets(12, 14, 10, 14));
+        card.setStyle(
+                "-fx-background-color: #111827; -fx-border-color: rgba(167, 139, 250, 0.42); " +
+                        "-fx-border-width: 1.2; -fx-border-radius: 10; -fx-background-radius: 10;");
+
+        GrabServiceRow row = new GrabServiceRow(card, indexBadge, serviceCombo, qtyControl, removeBtn, unitPriceLbl, lineTotalLbl);
+        serviceCombo.setOnAction(e -> onChange.run());
+        removeBtn.setOnAction(e -> onRemove.accept(row));
+        return row;
+    }
+
+    private static QuantityStepper createQuantityStepper(int initial, int min, int max,
+            java.util.function.IntConsumer onValueChange) {
+        int clamped = Math.max(min, Math.min(max, initial));
+
+        Button minusBtn = new Button("−");
+        TextField qtyInput = new TextField(String.valueOf(clamped));
+        Button plusBtn = new Button("+");
+
+        String btnStyle =
+                "-fx-min-width: 32px; -fx-pref-width: 32px; -fx-min-height: 32px; -fx-pref-height: 32px; " +
+                        "-fx-padding: 0; -fx-font-size: 14px; -fx-font-weight: 800; " +
+                        "-fx-background-color: #1E293B; -fx-text-fill: #F8FAFC; " +
+                        "-fx-border-color: #334155; -fx-border-radius: 6; -fx-background-radius: 6; -fx-cursor: hand;";
+        minusBtn.setStyle(btnStyle);
+        plusBtn.setStyle(btnStyle);
+
+        qtyInput.setMinWidth(48);
+        qtyInput.setPrefWidth(52);
+        qtyInput.setMaxWidth(56);
+        qtyInput.setPrefHeight(32);
+        qtyInput.setAlignment(Pos.CENTER);
+        qtyInput.setStyle(
+                "-fx-background-color: #0F172A; -fx-text-fill: #FFFFFF; -fx-font-weight: 800; -fx-font-size: 13px; " +
+                        "-fx-border-color: #334155; -fx-border-radius: 6; -fx-background-radius: 6; -fx-padding: 2 4;");
+
+        qtyInput.setTextFormatter(new TextFormatter<>(change -> {
+            String next = change.getControlNewText();
+            return next.matches("\\d{0,3}") ? change : null;
+        }));
+
+        QuantityStepper stepper = new QuantityStepper(new HBox(4, minusBtn, qtyInput, plusBtn), qtyInput, min, max);
+        stepper.container.setAlignment(Pos.CENTER);
+        stepper.container.setMinWidth(Region.USE_PREF_SIZE);
+
+        minusBtn.setOnAction(e -> {
+            int cur = stepper.commitAndGet();
+            if (cur > min) {
+                qtyInput.setText(String.valueOf(cur - 1));
+                onValueChange.accept(cur - 1);
+            }
+        });
+        plusBtn.setOnAction(e -> {
+            int cur = stepper.commitAndGet();
+            if (cur < max) {
+                qtyInput.setText(String.valueOf(cur + 1));
+                onValueChange.accept(cur + 1);
+            }
+        });
+        qtyInput.textProperty().addListener((obs, o, n) -> {
+            if (n != null && !n.isBlank()) {
+                try {
+                    int val = Math.max(min, Math.min(max, Integer.parseInt(n.trim())));
+                    onValueChange.accept(val);
+                } catch (NumberFormatException ignored) {}
+            }
+        });
+        qtyInput.focusedProperty().addListener((obs, wasFocused, isNow) -> {
+            if (!isNow) {
+                int val = stepper.commitAndGet();
+                onValueChange.accept(val);
+            }
+        });
+        return stepper;
+    }
+
+    private static class QuantityStepper {
+        final HBox container;
+        final TextField input;
+        final int min;
+        final int max;
+
+        QuantityStepper(HBox container, TextField input, int min, int max) {
+            this.container = container;
+            this.input = input;
+            this.min = min;
+            this.max = max;
+        }
+
+        int getQuantity() {
+            String text = input.getText();
+            if (text == null || text.isBlank()) {
+                return min;
+            }
+            try {
+                return Math.max(min, Math.min(max, Integer.parseInt(text.trim())));
+            } catch (NumberFormatException e) {
+                return min;
+            }
+        }
+
+        int commitAndGet() {
+            int val = getQuantity();
+            input.setText(String.valueOf(val));
+            return val;
+        }
+    }
+
+    private static class GrabServiceRow {
+        final VBox card;
+        final Label indexBadge;
+        final ComboBox<ServiceOption> serviceCombo;
+        final QuantityStepper qtyControl;
+        final Button removeBtn;
+        final Label unitPriceLbl;
+        final Label lineTotalLbl;
+
+        GrabServiceRow(VBox card, Label indexBadge, ComboBox<ServiceOption> serviceCombo,
+                QuantityStepper qtyControl, Button removeBtn, Label unitPriceLbl, Label lineTotalLbl) {
+            this.card = card;
+            this.indexBadge = indexBadge;
+            this.serviceCombo = serviceCombo;
+            this.qtyControl = qtyControl;
+            this.removeBtn = removeBtn;
+            this.unitPriceLbl = unitPriceLbl;
+            this.lineTotalLbl = lineTotalLbl;
+        }
     }
 
 

@@ -687,22 +687,45 @@ public class RoomsView {
         dialog.setTitle(isEdit ? "Cập nhật thông tin phòng" : "Thêm mới phòng");
         dialog.getDialogPane().getStylesheets().add(
                 RoomsView.class.getResource("/com/lotusstay/javafx/theme.css").toExternalForm());
+        dialog.getDialogPane().setStyle("-fx-background-color: #0A0D14;");
+
+        HBox banner = Util.createDialogTopBanner(
+                isEdit ? "Cập nhật thông tin phòng" : "Thêm mới phòng",
+                isEdit && existing.number != null ? "Phòng " + existing.number : "Quản lý phòng",
+                "#F59E0B");
 
         TextField number = new TextField(isEdit ? existing.number : "");
-        number.setPromptText("Số phòng (VD: 101, tối đa 5 ký tự)");
+        number.setPromptText("VD: 101, 202 (tối đa 5 ký tự)");
+        number.setStyle("-fx-font-weight: 800; -fx-text-fill: #FBBF24;");
+
+        TextField floor = new TextField(isEdit && existing.floor != null ? String.valueOf(existing.floor) : "1");
+        floor.setPromptText("VD: 1, 2, 3...");
+        floor.setStyle("-fx-font-weight: 800; -fx-text-fill: #38BDF8;");
 
         ComboBox<RoomType> typeBox = new ComboBox<>();
         typeBox.setPromptText("— Chọn loại phòng —");
         typeBox.setMaxWidth(Double.MAX_VALUE);
+
+        Label typePreviewLbl = new Label("Chọn loại phòng để xem đơn giá & sức chứa");
+        typePreviewLbl.setStyle("-fx-font-size: 12.5px; -fx-font-weight: 700; -fx-text-fill: #34D399;");
+        Runnable updateTypePreview = () -> {
+            RoomType rt = typeBox.getValue();
+            if (rt != null) {
+                int maxG = rt.maxGuests != null ? rt.maxGuests : 2;
+                typePreviewLbl.setText("Đơn giá niêm yết: " + Util.money(rt.basePrice) + " / đêm  ·  Tối đa " + maxG + " khách");
+            } else {
+                typePreviewLbl.setText("Chọn loại phòng để xem đơn giá & sức chứa");
+            }
+        };
+        typeBox.setOnAction(e -> updateTypePreview.run());
+
         Util.runAsync(ApiService::roomTypes, list -> {
             typeBox.getItems().setAll(list);
             if (isEdit && existing.roomType != null) {
                 list.stream().filter(t -> t.id.equals(existing.roomType.id)).findFirst().ifPresent(typeBox::setValue);
             }
+            updateTypePreview.run();
         });
-
-        TextField floor = new TextField(isEdit && existing.floor != null ? String.valueOf(existing.floor) : "1");
-        floor.setPromptText("Tầng (VD: 1, 2, 3...)");
 
         ComboBox<String> statusBox = new ComboBox<>();
         statusBox.getItems().addAll("TRONG", "DAT_TRUOC", "DANG_O", "DANG_DON", "BAO_TRI");
@@ -726,21 +749,32 @@ public class RoomsView {
         statusBox.setMaxWidth(Double.MAX_VALUE);
 
         TextArea notes = new TextArea(isEdit && existing.notes != null ? existing.notes : "");
-        notes.setPromptText("Ghi chú phòng (hướng nhìn, trang bị đặc biệt...)");
+        notes.setPromptText("Ghi chú phòng (hướng nhìn, ban công, trang bị đặc biệt...)");
         notes.setPrefRowCount(3);
 
-        VBox form = new VBox(10,
-                labeledBox("Số phòng (so_phong) (*)", number),
-                labeledBox("Loại phòng (*)", typeBox),
-                labeledBox("Tầng (tang) (*)", floor),
-                labeledBox("Trạng thái", statusBox),
-                labeledBox("Ghi chú", notes)
-        );
-        form.setPadding(new Insets(16));
-        form.setPrefWidth(420);
+        VBox numBox = Util.labeledField("Số phòng (*)", number);
+        VBox floorBox = Util.labeledField("Tầng (*)", floor);
+        HBox.setHgrow(numBox, Priority.ALWAYS);
+        floorBox.setPrefWidth(155);
 
-        dialog.getDialogPane().setContent(form);
+        VBox roomInfoCard = Util.createSectionCard("1. THÔNG TIN PHÒNG & HẠNG PHÒNG", "#38BDF8");
+        roomInfoCard.getChildren().addAll(
+                new HBox(12, numBox, floorBox),
+                Util.labeledField("Loại phòng (*)", typeBox),
+                typePreviewLbl);
+
+        VBox stateCard = Util.createSectionCard("2. TRẠNG THÁI & GHI CHÚ", "#10B981");
+        stateCard.getChildren().addAll(
+                Util.labeledField("Trạng thái phòng", statusBox),
+                Util.labeledField("Ghi chú phòng", notes));
+
+        VBox form = new VBox(12, banner, roomInfoCard, stateCard);
+        form.setPadding(new Insets(16, 20, 14, 20));
+        form.setPrefWidth(520);
+
+        Util.setScrollableContent(dialog, form, 560);
         dialog.getDialogPane().getButtonTypes().addAll(ButtonType.CANCEL, ButtonType.OK);
+        Util.styleDialogButtons(dialog, isEdit ? "Lưu thay đổi" : "Thêm phòng", "Hủy bỏ");
 
         dialog.setResultConverter(bt -> {
             if (bt == ButtonType.OK) {
@@ -866,22 +900,80 @@ public class RoomsView {
             dialog.getDialogPane().getStylesheets().add(
                     RoomsView.class.getResource("/com/lotusstay/javafx/theme.css").toExternalForm());
 
-            Label guestInfo = new Label(active.map(b -> "Khách đang lưu trú: " + (b.customer != null && b.customer.fullName != null ? b.customer.fullName : "Khách vãng lai") + " (" + (b.customer != null && b.customer.phone != null ? b.customer.phone : "Chưa có SĐT") + ")")
+            Label guestInfo = new Label(active.map(b -> "Khách đang lưu trú: "
+                    + (b.customer != null && b.customer.fullName != null ? b.customer.fullName : "Khách vãng lai")
+                    + " (" + (b.customer != null && b.customer.phone != null ? b.customer.phone : "Chưa có SĐT") + ")")
                     .orElse("Không tìm thấy lượt lưu trú mở — thanh toán vãng lai."));
             guestInfo.getStyleClass().add("hint-text");
 
-            String defaultPrice = (r.roomType != null && r.roomType.basePrice != null) ? r.roomType.basePrice.toPlainString() : "0";
-            TextField roomFee = new TextField(defaultPrice);
+            String fallbackPrice = (r.roomType != null && r.roomType.basePrice != null) ? r.roomType.basePrice.toPlainString() : "0";
+            TextField roomFee = new TextField(fallbackPrice);
             TextField penaltyFee = new TextField("0");
             DatePicker checkOutDate = new DatePicker(LocalDate.now());
 
+            Label serviceSummaryLbl = new Label("Dịch vụ phòng phát sinh: Đang tải...");
+            serviceSummaryLbl.setStyle("-fx-text-fill: #38BDF8; -fx-font-size: 12.5px; -fx-font-weight: 700;");
+
+            Label pricingHintLbl = new Label();
+            pricingHintLbl.setWrapText(true);
+            pricingHintLbl.setStyle("-fx-text-fill: #94A3B8; -fx-font-size: 12px;");
+
+            CheckBox calcTodayCheck = new CheckBox("Tính tiền phòng theo ngày trả thực tế hôm nay (nếu trả sớm)");
+            calcTodayCheck.setStyle("-fx-text-fill: #38BDF8; -fx-font-size: 12px; -fx-font-weight: 600;");
+            CheckBox applySurchargeCheck = new CheckBox("Áp dụng phụ thu nhận sớm / trả muộn (14:00 / 12:00)");
+            applySurchargeCheck.setSelected(true);
+            applySurchargeCheck.setStyle("-fx-text-fill: #FBBF24; -fx-font-size: 12px; -fx-font-weight: 600;");
+
+            if (active.isPresent()) {
+                Booking act = active.get();
+                if (act.room != null && (act.room.roomType == null || act.room.roomType.basePrice == null)) {
+                    act.room.roomType = r.roomType;
+                }
+                Runnable updateRoomCheckoutPricing = () -> {
+                    Util.PmsBilling pms = Util.computePmsBilling(act, calcTodayCheck.isSelected(), applySurchargeCheck.isSelected());
+                    roomFee.setText(pms.roomFee.toPlainString());
+                    penaltyFee.setText(pms.surchargeFee.toPlainString());
+                    pricingHintLbl.setText("• " + pms.stayFormulaText + "\n• " + pms.surchargeDetailText);
+                };
+                LocalDate plannedOut = Util.parseFlexibleDate(act.checkOutPlanned);
+                boolean canEarly = plannedOut != null && LocalDate.now().isBefore(plannedOut);
+                calcTodayCheck.setVisible(canEarly);
+                calcTodayCheck.setManaged(canEarly);
+                calcTodayCheck.setOnAction(e -> updateRoomCheckoutPricing.run());
+                applySurchargeCheck.setOnAction(e -> updateRoomCheckoutPricing.run());
+                updateRoomCheckoutPricing.run();
+
+                if (act.id != null) {
+                    Util.runAsync(() -> ApiService.bookingServiceDetailsByBooking(act.id), details -> {
+                        BigDecimal svcTotal = details.stream()
+                                .map(d -> d.totalPrice != null ? d.totalPrice : BigDecimal.ZERO)
+                                .reduce(BigDecimal.ZERO, BigDecimal::add);
+                        serviceSummaryLbl.setText(details.isEmpty()
+                                ? "Dịch vụ phòng phát sinh: 0 ₫"
+                                : "Dịch vụ phòng phát sinh (" + details.size() + " món): " + Util.money(svcTotal) + " (tự động cộng vào hóa đơn)");
+                    });
+                } else {
+                    serviceSummaryLbl.setText("Dịch vụ phòng phát sinh: 0 ₫");
+                }
+            } else {
+                calcTodayCheck.setVisible(false);
+                calcTodayCheck.setManaged(false);
+                applySurchargeCheck.setVisible(false);
+                applySurchargeCheck.setManaged(false);
+                serviceSummaryLbl.setText("Dịch vụ phòng phát sinh: 0 ₫");
+            }
+
             VBox form = new VBox(10, guestInfo,
+                    pricingHintLbl,
+                    calcTodayCheck,
+                    applySurchargeCheck,
+                    serviceSummaryLbl,
                     labeledBox("Tiền phòng (VNĐ)", roomFee),
                     labeledBox("Tiền phụ thu / phạt phát sinh (nếu có)", penaltyFee),
                     labeledBox("Ngày trả phòng", checkOutDate));
             form.setPadding(new Insets(16));
-            form.setPrefWidth(420);
-            dialog.getDialogPane().setContent(form);
+            form.setPrefWidth(480);
+            Util.setScrollableContent(dialog, form, 540);
             dialog.getDialogPane().getButtonTypes().addAll(ButtonType.CANCEL, ButtonType.OK);
 
             dialog.setResultConverter(bt -> {

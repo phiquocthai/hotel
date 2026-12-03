@@ -1,5 +1,6 @@
 package com.example.hotel_management_project.Models.Entity;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import lombok.*;
 import lombok.experimental.SuperBuilder;
@@ -38,6 +39,7 @@ public class ShiftAssignment extends BaseEntity {
     @Column(name = "ngay_lam_viec", nullable = false)
     private LocalDate workDate;
 
+    @JsonIgnore
     @OneToOne(mappedBy = "shiftAssignment", fetch = FetchType.LAZY)
     private Attendance attendance;
 }

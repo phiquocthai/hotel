@@ -52,22 +52,22 @@ public class PromotionsView {
         // Toolbar
         TextField search = new TextField();
         search.setPromptText("🔍 Tìm STT, mã voucher, tên chương trình...");
-        search.setPrefWidth(375);
-        search.setMinWidth(295);
+        search.setPrefWidth(310);
+        search.setMinWidth(220);
         search.setPrefHeight(38);
 
         ComboBox<String> typeFilter = new ComboBox<>();
         typeFilter.getItems().addAll("Tất cả hình thức", "Phần trăm (%)", "Số tiền (VNĐ)");
         typeFilter.setValue("Tất cả hình thức");
-        typeFilter.setMinWidth(180);
-        typeFilter.setPrefWidth(180);
+        typeFilter.setMinWidth(155);
+        typeFilter.setPrefWidth(165);
         typeFilter.setPrefHeight(38);
 
         ComboBox<String> statusFilter = new ComboBox<>();
         statusFilter.getItems().addAll("Tất cả trạng thái", "Đang áp dụng", "Sắp diễn ra", "Đã hết hạn", "Tạm ngưng");
         statusFilter.setValue("Tất cả trạng thái");
-        statusFilter.setMinWidth(180);
-        statusFilter.setPrefWidth(180);
+        statusFilter.setMinWidth(155);
+        statusFilter.setPrefWidth(165);
         statusFilter.setPrefHeight(38);
 
         Button searchBtn = new Button("Tìm kiếm");
@@ -84,7 +84,6 @@ public class PromotionsView {
         addBtn.getStyleClass().add("btn-gold");
         addBtn.setGraphic(IconUtils.icon("plus", 14, Color.web("#0A0D14")));
         addBtn.setMinWidth(Region.USE_PREF_SIZE);
-        addBtn.setPrefWidth(165);
 
         Region spacer = new Region();
         HBox.setHgrow(spacer, Priority.ALWAYS);
@@ -232,8 +231,8 @@ public class PromotionsView {
         endCol.setStyle("-fx-font-size: 13.5px;");
 
         TableColumn<Promotion, String> statusCol = new TableColumn<>("Trạng thái");
-        statusCol.setMinWidth(145);
-        statusCol.setPrefWidth(155);
+        statusCol.setMinWidth(158);
+        statusCol.setPrefWidth(168);
         statusCol.setCellValueFactory(d -> new SimpleStringProperty(d.getValue().statusDisplay()));
         statusCol.setCellFactory(col -> new TableCell<>() {
             @Override
@@ -246,6 +245,7 @@ public class PromotionsView {
                     Promotion p = getTableView().getItems().get(getIndex());
                     Label badge = new Label(item);
                     badge.getStyleClass().addAll("badge", p.badgeClass());
+                    badge.setMinWidth(Region.USE_PREF_SIZE);
                     badge.setStyle("-fx-font-size: 12px; -fx-font-weight: 800; -fx-padding: 4 12;");
                     setGraphic(badge);
                     setContentDisplay(ContentDisplay.GRAPHIC_ONLY);
@@ -327,12 +327,24 @@ public class PromotionsView {
         dialog.setTitle(isEdit ? "Cập nhật chương trình khuyến mãi" : "Thêm mới chương trình khuyến mãi");
         dialog.getDialogPane().getStylesheets().add(
                 PromotionsView.class.getResource("/com/lotusstay/javafx/theme.css").toExternalForm());
+        dialog.getDialogPane().setStyle("-fx-background-color: #0A0D14;");
+
+        HBox banner = Util.createDialogTopBanner(
+                isEdit ? "Cập nhật chương trình khuyến mãi" : "Thêm mới chương trình khuyến mãi",
+                "Danh mục Khuyến mãi",
+                "#F59E0B");
 
         TextField code = new TextField(isEdit ? existing.code : "");
         code.setPromptText("Mã voucher áp dụng (VD: SUMMER2026, VIP15)");
+        code.setStyle("-fx-font-weight: 800; -fx-text-fill: #FBBF24;");
 
         TextField name = new TextField(isEdit ? existing.name : "");
         name.setPromptText("Tên chương trình khuyến mãi (VD: Chào hè rực rỡ)");
+
+        VBox infoCard = Util.createSectionCard("1. THÔNG TIN VOUCHER & CHƯƠNG TRÌNH", "#F59E0B");
+        infoCard.getChildren().addAll(
+                labeledBox("Mã voucher (*)", code),
+                labeledBox("Tên chương trình khuyến mãi (*)", name));
 
         ComboBox<String> discountTypeBox = new ComboBox<>();
         discountTypeBox.getItems().addAll("Phần trăm (%)", "Số tiền (VNĐ)");
@@ -340,20 +352,45 @@ public class PromotionsView {
         discountTypeBox.setMaxWidth(Double.MAX_VALUE);
 
         TextField discountValue = new TextField(isEdit && existing.discountValue != null ? existing.discountValue.stripTrailingZeros().toPlainString() : "10");
-        discountValue.setPromptText("Giá trị giảm (VD: 10 cho 10%, hoặc 100000 cho 100.000đ)");
+        discountValue.setPromptText("VD: 10 (%) hoặc 100000 (VNĐ)");
+        discountValue.setStyle("-fx-font-weight: 800; -fx-text-fill: #34D399;");
 
         DatePicker startDate = new DatePicker(isEdit && existing.startDate != null ? existing.startDate : LocalDate.now());
         DatePicker endDate = new DatePicker(isEdit && existing.endDate != null ? existing.endDate : LocalDate.now().plusMonths(1));
+        Util.applyVnDateFormat(startDate, endDate);
         startDate.setMaxWidth(Double.MAX_VALUE);
         endDate.setMaxWidth(Double.MAX_VALUE);
 
         CheckBox activeCb = new CheckBox("Kích hoạt áp dụng ngay");
         activeCb.setSelected(!isEdit || (existing.active != null && existing.active));
-        activeCb.setStyle("-fx-text-fill: #FFFFFF; -fx-font-weight: 600;");
+        activeCb.setStyle("-fx-text-fill: #F1F5F9; -fx-font-weight: 700;");
 
-        VBox form = new VBox(10,
-                labeledBox("Mã voucher (*)", code),
-                labeledBox("Tên chương trình khuyến mãi (*)", name),
+        Label promoPreviewLbl = new Label();
+        promoPreviewLbl.setWrapText(true);
+        promoPreviewLbl.setStyle("-fx-text-fill: #34D399; -fx-font-size: 12.5px; -fx-font-weight: 700;");
+        Runnable updatePreview = () -> {
+            String raw = discountValue.getText() != null ? discountValue.getText().trim().replaceAll("[^0-9.]", "") : "";
+            String amtText = "—";
+            try {
+                if (!raw.isEmpty()) {
+                    BigDecimal bd = new BigDecimal(raw);
+                    amtText = "Số tiền (VNĐ)".equals(discountTypeBox.getValue())
+                            ? Util.money(bd)
+                            : bd.stripTrailingZeros().toPlainString() + "%";
+                }
+            } catch (Exception ignored) {}
+            String d1 = startDate.getValue() != null ? startDate.getValue().format(DATE_FMT) : "—";
+            String d2 = endDate.getValue() != null ? endDate.getValue().format(DATE_FMT) : "—";
+            promoPreviewLbl.setText("Ưu đãi: Giảm " + amtText + " · Hiệu lực: " + d1 + " → " + d2);
+        };
+        discountValue.textProperty().addListener((o, ov, nv) -> updatePreview.run());
+        discountTypeBox.setOnAction(e -> updatePreview.run());
+        startDate.setOnAction(e -> updatePreview.run());
+        endDate.setOnAction(e -> updatePreview.run());
+        updatePreview.run();
+
+        VBox ruleCard = Util.createSectionCard("2. MỨC GIẢM & THỜI GIAN ÁP DỤNG", "#38BDF8");
+        ruleCard.getChildren().addAll(
                 new HBox(12,
                         wrapFlex(labeledBox("Hình thức giảm (*)", discountTypeBox)),
                         wrapFlex(labeledBox("Mức giảm (*)", discountValue))
@@ -362,13 +399,16 @@ public class PromotionsView {
                         wrapFlex(labeledBox("Ngày bắt đầu (*)", startDate)),
                         wrapFlex(labeledBox("Ngày kết thúc (*)", endDate))
                 ),
-                activeCb
-        );
-        form.setPadding(new Insets(16));
-        form.setPrefWidth(460);
+                promoPreviewLbl,
+                activeCb);
 
-        dialog.getDialogPane().setContent(form);
+        VBox form = new VBox(12, banner, infoCard, ruleCard);
+        form.setPadding(new Insets(16, 20, 14, 20));
+        form.setPrefWidth(520);
+
+        Util.setScrollableContent(dialog, form, 540);
         dialog.getDialogPane().getButtonTypes().addAll(ButtonType.CANCEL, ButtonType.OK);
+        Util.styleDialogButtons(dialog, isEdit ? "Lưu thay đổi" : "Thêm khuyến mãi", "Hủy bỏ");
 
         dialog.setResultConverter(bt -> {
             if (bt == ButtonType.OK) {

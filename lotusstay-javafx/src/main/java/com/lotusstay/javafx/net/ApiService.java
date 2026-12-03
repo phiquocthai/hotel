@@ -2053,6 +2053,11 @@ public class ApiService {
         r.code = "P" + r.number;
         RoomType rt = new RoomType();
         rt.name = n.hasNonNull("roomTypeName") ? n.get("roomTypeName").asText() : "Tiêu chuẩn";
+        if (n.hasNonNull("basePrice")) {
+            BigDecimal baseP = n.get("basePrice").decimalValue();
+            rt.basePrice = baseP;
+            r.basePrice = baseP;
+        }
         r.roomType = rt;
         b.room = r;
 
@@ -2529,6 +2534,8 @@ public class ApiService {
         b.code = n.hasNonNull("bookingCode") ? n.get("bookingCode").asText() : (b.id != null ? "DP" + b.id : "");
         b.checkIn = n.hasNonNull("checkInDate") ? n.get("checkInDate").asText() : null;
         b.checkOutPlanned = n.hasNonNull("expectedCheckOutDate") ? n.get("expectedCheckOutDate").asText() : null;
+        b.actualCheckIn = n.hasNonNull("actualCheckInTime") ? formatDateTimeNode(n.get("actualCheckInTime")) : null;
+        b.actualCheckOut = n.hasNonNull("actualCheckOutTime") ? formatDateTimeNode(n.get("actualCheckOutTime")) : null;
         inv.booking = b;
 
         Customer c = new Customer();
@@ -2879,6 +2886,33 @@ public class ApiService {
             return list;
         } catch (ApiClient.ApiException ex) {
             return new ArrayList<>();
+        }
+    }
+
+    public static List<BookingServiceDetail> createBookingServiceDetailsBatch(Long bookingId,
+            List<Map<String, Object>> items) {
+        Map<String, Object> req = new HashMap<>();
+        req.put("bookingId", bookingId);
+        req.put("items", items);
+
+        try {
+            ApiResponse<JsonNode> resp = ApiClient.post("/api/booking-service-details/batch", req,
+                    new TypeReference<ApiResponse<JsonNode>>() {
+                    });
+
+            List<BookingServiceDetail> list = new ArrayList<>();
+            if (resp != null && resp.result != null && resp.result.has("details") && resp.result.get("details").isArray()) {
+                for (JsonNode n : resp.result.get("details")) {
+                    list.add(mapBookingServiceDetail(n));
+                }
+            }
+            return list;
+        } catch (ApiClient.ApiException ex) {
+            if (ex.getMessage() != null && ex.getMessage().contains("404")) {
+                throw new ApiClient.ApiException(
+                        "API thêm nhiều dịch vụ phòng chưa được kích hoạt trên server. Vui lòng khởi động lại Backend!");
+            }
+            throw ex;
         }
     }
 

@@ -11,11 +11,10 @@ import com.example.hotel_management_project.Models.Entity.Promotion;
 import com.example.hotel_management_project.Models.Entity.Staff;
 import com.example.hotel_management_project.Models.Enums.PaymentStatus;
 import com.example.hotel_management_project.Models.Enums.TransactionStatus;
+import com.example.hotel_management_project.Utils.RoomPricingUtil;
 import org.springframework.stereotype.Component;
 
 import java.math.BigDecimal;
-import java.time.LocalDate;
-import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Collectors;
@@ -101,12 +100,7 @@ public class InvoiceConverter {
             response.setActualCheckInTime(b.getActualCheckInTime());
             response.setActualCheckOutTime(b.getActualCheckOutTime());
 
-            if (b.getCheckInDate() != null && b.getExpectedCheckOutDate() != null) {
-                long nights = ChronoUnit.DAYS.between(b.getCheckInDate(), b.getExpectedCheckOutDate());
-                response.setStayNights(Math.max(1, nights));
-            } else {
-                response.setStayNights(1L);
-            }
+            response.setStayNights(RoomPricingUtil.computeStayNights(b));
 
             if (b.getCustomer() != null) {
                 response.setCustomerId(b.getCustomer().getId());

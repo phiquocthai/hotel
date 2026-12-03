@@ -3,6 +3,7 @@ package com.example.hotel_management_project.DTO.Response;
 import lombok.Data;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 @Data
@@ -21,4 +22,8 @@ public class RoomResponse {
     private LocalDateTime createdAt;
     private LocalDateTime modifiedAt;
     private Boolean active;
+    private Integer upcomingBookingsCount;
+    private LocalDate nextCheckInDate;
+    private LocalDate nextCheckOutDate;
+    private String upcomingScheduleSummary;
 }

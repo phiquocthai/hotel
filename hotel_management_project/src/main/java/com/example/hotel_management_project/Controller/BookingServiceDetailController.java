@@ -1,5 +1,6 @@
 package com.example.hotel_management_project.Controller;
 
+import com.example.hotel_management_project.DTO.Request.BookingServiceDetailBatchRequest;
 import com.example.hotel_management_project.DTO.Request.BookingServiceDetailRequest;
 import com.example.hotel_management_project.DTO.Response.ApiResponse;
 import com.example.hotel_management_project.DTO.Response.BookingServiceDetailResponse;
@@ -34,6 +35,17 @@ public class BookingServiceDetailController {
         Map<String, Object> result = new HashMap<>();
         result.put("detail", response);
         apiResponse.setMessage("Thêm dịch vụ phòng thành công");
+        apiResponse.setResult(result);
+        return ResponseEntity.ok(apiResponse);
+    }
+
+    @PostMapping("/batch")
+    public ResponseEntity<ApiResponse> createBatchDetails(@RequestBody @Valid BookingServiceDetailBatchRequest request) {
+        List<BookingServiceDetailResponse> responses = bookingServiceDetailService.createBatchDetails(request);
+        ApiResponse apiResponse = new ApiResponse();
+        Map<String, Object> result = new HashMap<>();
+        result.put("details", responses);
+        apiResponse.setMessage("Đã thêm " + responses.size() + " dịch vụ phòng thành công");
         apiResponse.setResult(result);
         return ResponseEntity.ok(apiResponse);
     }

@@ -1,5 +1,6 @@
 package com.lotusstay.javafx.ui;
 
+import com.lotusstay.javafx.model.Booking;
 import com.lotusstay.javafx.net.ApiClient;
 import javafx.application.Platform;
 import javafx.geometry.Insets;
@@ -8,6 +9,8 @@ import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
+import javafx.scene.control.ButtonType;
+import javafx.scene.control.DatePicker;
 import javafx.scene.control.Dialog;
 import javafx.scene.control.DialogPane;
 import javafx.scene.control.Label;
@@ -23,9 +26,18 @@ import javafx.stage.FileChooser;
 import javafx.stage.Modality;
 import javafx.stage.Screen;
 import javafx.stage.Stage;
+import javafx.util.StringConverter;
 
 import java.io.File;
 import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.LocalTime;
+import java.time.format.DateTimeFormatter;
+import java.time.temporal.ChronoUnit;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.Supplier;
@@ -143,15 +155,125 @@ public class Util {
         sp.setVbarPolicy(ScrollPane.ScrollBarPolicy.AS_NEEDED);
         sp.setStyle("-fx-background: transparent; -fx-background-color: transparent; -fx-border-color: transparent;");
 
+        double screenW = Screen.getPrimary().getVisualBounds().getWidth();
         double screenH = Screen.getPrimary().getVisualBounds().getHeight();
         double maxH = Math.max(380, Math.min(capHeight, screenH - 180));
         sp.setPrefHeight(maxH);
         sp.setMaxHeight(maxH);
+        if (content.getPrefWidth() > 0) {
+            double vpW = Math.min(content.getPrefWidth() + 18, screenW - 80);
+            sp.setPrefViewportWidth(vpW);
+            dialog.getDialogPane().setPrefWidth(vpW + 48);
+        }
 
         dialog.setResizable(true);
         dialog.getDialogPane().setContent(sp);
         dialog.getDialogPane().setMaxHeight(screenH - 40);
+        dialog.getDialogPane().setMaxWidth(screenW - 40);
         return sp;
+    }
+
+    /**
+     * Tạo khung trường nhập liệu gồm nhãn rõ nét phía trên và control phía dưới.
+     */
+    public static VBox labeledField(String label, Node field) {
+        Label l = new Label(label);
+        l.getStyleClass().add("form-label");
+        return new VBox(5, l, field);
+    }
+
+    /**
+     * Tạo khung card nhóm trường nhập liệu có viền màu nhấn nổi bật dùng thống nhất trong các modal.
+     */
+    public static VBox createSectionCard(String title, String accentHex) {
+        VBox card = new VBox(10);
+        card.setStyle("-fx-background-color: #111827; -fx-padding: 13 15; -fx-background-radius: 10; "
+                + "-fx-border-color: " + accentHex + "88; -fx-border-width: 1.3; -fx-border-radius: 10;");
+        if (title != null && !title.isBlank()) {
+            Label secTitle = new Label(title);
+            secTitle.setStyle("-fx-font-size: 12px; -fx-font-weight: 800; -fx-text-fill: " + accentHex
+                    + "; -fx-letter-spacing: 0.4px;");
+            card.getChildren().add(secTitle);
+        }
+        return card;
+    }
+
+    /**
+     * Tạo hàng tiêu đề đầu form modal gồm tiêu đề màu nổi và badge ngữ cảnh.
+     */
+    public static HBox createDialogTopBanner(String titleText, String badgeText, String badgeColorHex) {
+        Label title = new Label(titleText);
+        title.setStyle("-fx-font-size: 16.5px; -fx-font-weight: 800; -fx-text-fill: #F59E0B;");
+        title.setMinSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
+
+        HBox row = new HBox(10);
+        row.setAlignment(Pos.CENTER_LEFT);
+        row.getChildren().add(title);
+
+        if (badgeText != null && !badgeText.isBlank()) {
+            Label badge = new Label(badgeText);
+            badge.setMinSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
+            badge.setStyle("-fx-background-color: " + badgeColorHex + "22; -fx-text-fill: " + badgeColorHex
+                    + "; -fx-border-color: " + badgeColorHex + "66; -fx-border-radius: 6; -fx-background-radius: 6; "
+                    + "-fx-padding: 3 10; -fx-font-size: 11.5px; -fx-font-weight: 800;");
+            row.getChildren().add(badge);
+        }
+        return row;
+    }
+
+    /**
+     * Việt hóa và gán style nổi bật cho nút OK / Cancel mặc định của Dialog.
+     */
+    public static void styleDialogButtons(Dialog<?> dialog, String okLabel, String cancelLabel) {
+        if (dialog == null || dialog.getDialogPane() == null) {
+            return;
+        }
+        Button okBtn = (Button) dialog.getDialogPane().lookupButton(ButtonType.OK);
+        if (okBtn != null) {
+            if (okLabel != null && !okLabel.isBlank()) {
+                okBtn.setText(okLabel);
+            }
+            okBtn.getStyleClass().add("btn-gold");
+            okBtn.setMinWidth(Region.USE_PREF_SIZE);
+        }
+        Button cancelBtn = (Button) dialog.getDialogPane().lookupButton(ButtonType.CANCEL);
+        if (cancelBtn != null) {
+            if (cancelLabel != null && !cancelLabel.isBlank()) {
+                cancelBtn.setText(cancelLabel);
+            }
+            cancelBtn.setMinWidth(Region.USE_PREF_SIZE);
+        }
+    }
+
+    /**
+     * Định dạng DatePicker theo chuẩn Việt Nam dd/MM/yyyy và hỗ trợ nhập tay linh hoạt.
+     */
+    public static void applyVnDateFormat(DatePicker... pickers) {
+        if (pickers == null) {
+            return;
+        }
+        DateTimeFormatter vnDate = DateTimeFormatter.ofPattern("dd/MM/yyyy");
+        for (DatePicker dp : pickers) {
+            if (dp == null) {
+                continue;
+            }
+            dp.setPromptText("dd/MM/yyyy");
+            dp.setConverter(new StringConverter<>() {
+                @Override
+                public String toString(LocalDate date) {
+                    return date != null ? vnDate.format(date) : "";
+                }
+
+                @Override
+                public LocalDate fromString(String text) {
+                    if (text == null || text.isBlank()) {
+                        return null;
+                    }
+                    LocalDate parsed = parseFlexibleDate(text);
+                    return parsed != null ? parsed : dp.getValue();
+                }
+            });
+        }
     }
 
     public static final long MAX_IMAGE_SIZE_BYTES = 10 * 1024 * 1024L;
@@ -208,7 +330,9 @@ public class Util {
         String resolvedUrl = resolveImageUrl(imagePath);
         if (resolvedUrl == null) {
             Label empty = new Label(emptyText);
-            empty.setStyle("-fx-text-fill: #64748B; -fx-font-size: 11px;");
+            empty.setWrapText(true);
+            empty.setAlignment(Pos.CENTER);
+            empty.setStyle("-fx-text-fill: #94A3B8; -fx-font-size: 11px; -fx-text-alignment: center; -fx-padding: 4;");
             box.getChildren().add(empty);
             if (emptyTooltip != null && !emptyTooltip.isBlank()) {
                 Tooltip.install(box, new Tooltip(emptyTooltip));
@@ -418,5 +542,185 @@ public class Util {
             wrapper.getChildren().add(rowBox);
         }
         return new ImageUploadField(wrapper, retainedUrl, selectedFile);
+    }
+
+    public static final class PmsBilling {
+        public final LocalDate startDate;
+        public final LocalDate endDate;
+        public final long nights;
+        public final BigDecimal nightlyRate;
+        public final BigDecimal roomFee;
+        public final BigDecimal surchargeFee;
+        public final String stayFormulaText;
+        public final String surchargeDetailText;
+
+        private PmsBilling(LocalDate startDate, LocalDate endDate, long nights,
+                BigDecimal nightlyRate, BigDecimal roomFee, BigDecimal surchargeFee,
+                String stayFormulaText, String surchargeDetailText) {
+            this.startDate = startDate;
+            this.endDate = endDate;
+            this.nights = nights;
+            this.nightlyRate = nightlyRate;
+            this.roomFee = roomFee;
+            this.surchargeFee = surchargeFee;
+            this.stayFormulaText = stayFormulaText;
+            this.surchargeDetailText = surchargeDetailText;
+        }
+    }
+
+    public static LocalDate parseFlexibleDate(String s) {
+        if (s == null || s.isBlank() || "—".equals(s.trim())) {
+            return null;
+        }
+        String clean = s.trim();
+        if (clean.contains(" ")) {
+            String[] parts = clean.split("\\s+");
+            for (String p : parts) {
+                if (p.contains("/") || p.contains("-")) {
+                    clean = p;
+                    break;
+                }
+            }
+        } else if (clean.contains("T")) {
+            clean = clean.substring(0, clean.indexOf('T'));
+        }
+        try {
+            if (clean.contains("/")) {
+                String[] p = clean.split("/");
+                if (p.length == 3) {
+                    return LocalDate.of(Integer.parseInt(p[2]), Integer.parseInt(p[1]), Integer.parseInt(p[0]));
+                }
+            }
+            return LocalDate.parse(clean);
+        } catch (Exception ignored) {
+            return null;
+        }
+    }
+
+    public static LocalDateTime parseFlexibleDateTime(String s) {
+        if (s == null || s.isBlank() || "—".equals(s.trim())) {
+            return null;
+        }
+        String clean = s.trim();
+        try {
+            if (clean.contains(" ") && clean.contains("/")) {
+                String[] parts = clean.split("\\s+");
+                if (parts.length >= 2) {
+                    LocalTime t = LocalTime.parse(parts[0].length() == 5 ? parts[0] + ":00" : parts[0]);
+                    LocalDate d = parseFlexibleDate(parts[1]);
+                    if (d != null) {
+                        return LocalDateTime.of(d, t);
+                    }
+                }
+            }
+            if (clean.contains("T")) {
+                return LocalDateTime.parse(clean.length() > 19 ? clean.substring(0, 19) : clean);
+            }
+        } catch (Exception ignored) {
+        }
+        LocalDate d = parseFlexibleDate(clean);
+        return d != null ? d.atTime(14, 0) : null;
+    }
+
+    /**
+     * Tính tiền phòng theo chuẩn PMS khách sạn (14:00 nhận / 12:00 trả):
+     * - Ngày bắt đầu = Ngày nhận thực tế (nếu có), ngược lại Ngày nhận dự kiến.
+     * - Ngày kết thúc = Ngày trả thực tế (nếu đã trả) hoặc hôm nay (nếu trả sớm/quá hạn) hoặc Dự kiến trả.
+     * - Phụ thu nhận sớm (< 14:00): <06:00 +100%, 06:00-09:00 +50%, 09:00-14:00 +30%.
+     * - Phụ thu trả muộn (> 12:00): 12:01-15:00 +30%, 15:01-18:00 +50%, >18:00 +100%.
+     */
+    public static PmsBilling computePmsBilling(Booking b, boolean checkoutToday, boolean applyTimeSurcharges) {
+        LocalDate today = LocalDate.now();
+        LocalDateTime actualInDt = b != null ? parseFlexibleDateTime(b.actualCheckIn) : null;
+        LocalDate plannedIn = b != null ? parseFlexibleDate(b.checkIn) : null;
+        LocalDate startDate = actualInDt != null ? actualInDt.toLocalDate() : (plannedIn != null ? plannedIn : today);
+
+        LocalDateTime actualOutDt = b != null ? parseFlexibleDateTime(b.actualCheckOut) : null;
+        LocalDate plannedOut = b != null ? parseFlexibleDate(b.checkOutPlanned) : null;
+        LocalDate endDate;
+        if (actualOutDt != null) {
+            endDate = actualOutDt.toLocalDate();
+        } else if (checkoutToday) {
+            endDate = today;
+        } else if (plannedOut == null) {
+            endDate = today;
+        } else {
+            endDate = today.isAfter(plannedOut) ? today : plannedOut;
+        }
+
+        long nights = Math.max(1L, ChronoUnit.DAYS.between(startDate, endDate));
+        BigDecimal nightlyRate = BigDecimal.ZERO;
+        if (b != null && b.room != null) {
+            if (b.room.roomType != null && b.room.roomType.basePrice != null) {
+                nightlyRate = b.room.roomType.basePrice;
+            } else if (b.room.basePrice != null) {
+                nightlyRate = b.room.basePrice;
+            }
+        }
+
+        BigDecimal roomFee = nightlyRate.multiply(BigDecimal.valueOf(nights));
+        DateTimeFormatter vnDate = DateTimeFormatter.ofPattern("dd/MM/yyyy");
+        String stayFormula = startDate.format(vnDate) + " → " + endDate.format(vnDate)
+                + " (" + nights + " đêm × " + money(nightlyRate) + " = " + money(roomFee) + ")";
+
+        BigDecimal surcharge = BigDecimal.ZERO;
+        List<String> notes = new ArrayList<>();
+
+        if (applyTimeSurcharges && nightlyRate.compareTo(BigDecimal.ZERO) > 0) {
+            // 1. Phụ thu nhận phòng sớm (< 14:00)
+            if (actualInDt != null) {
+                LocalTime inTime = actualInDt.toLocalTime();
+                BigDecimal earlyPct = BigDecimal.ZERO;
+                String earlyDesc = null;
+                if (inTime.isBefore(LocalTime.of(6, 0))) {
+                    earlyPct = new BigDecimal("1.00");
+                    earlyDesc = "Nhận sớm " + inTime.format(DateTimeFormatter.ofPattern("HH:mm")) + " (<06:00): +100%";
+                } else if (inTime.isBefore(LocalTime.of(9, 0))) {
+                    earlyPct = new BigDecimal("0.50");
+                    earlyDesc = "Nhận sớm " + inTime.format(DateTimeFormatter.ofPattern("HH:mm")) + " (06:00–09:00): +50%";
+                } else if (inTime.isBefore(LocalTime.of(14, 0))) {
+                    earlyPct = new BigDecimal("0.30");
+                    earlyDesc = "Nhận sớm " + inTime.format(DateTimeFormatter.ofPattern("HH:mm")) + " (09:00–14:00): +30%";
+                }
+                if (earlyPct.compareTo(BigDecimal.ZERO) > 0) {
+                    BigDecimal amt = nightlyRate.multiply(earlyPct).setScale(0, RoundingMode.HALF_UP);
+                    surcharge = surcharge.add(amt);
+                    notes.add(earlyDesc + " (" + money(amt) + ")");
+                }
+            }
+
+            // 2. Phụ thu trả phòng muộn (> 12:00) khi đã trả thực tế hoặc đang checkout lúc này
+            LocalTime outTime = null;
+            if (actualOutDt != null) {
+                outTime = actualOutDt.toLocalTime();
+            } else if (checkoutToday && endDate.equals(today)) {
+                outTime = LocalTime.now();
+            }
+            if (outTime != null && endDate.isAfter(startDate)) {
+                BigDecimal latePct = BigDecimal.ZERO;
+                String lateDesc = null;
+                if (outTime.isAfter(LocalTime.of(18, 0))) {
+                    latePct = new BigDecimal("1.00");
+                    lateDesc = "Trả muộn " + outTime.format(DateTimeFormatter.ofPattern("HH:mm")) + " (>18:00): +100%";
+                } else if (outTime.isAfter(LocalTime.of(15, 0))) {
+                    latePct = new BigDecimal("0.50");
+                    lateDesc = "Trả muộn " + outTime.format(DateTimeFormatter.ofPattern("HH:mm")) + " (15:00–18:00): +50%";
+                } else if (outTime.isAfter(LocalTime.of(12, 0))) {
+                    latePct = new BigDecimal("0.30");
+                    lateDesc = "Trả muộn " + outTime.format(DateTimeFormatter.ofPattern("HH:mm")) + " (12:00–15:00): +30%";
+                }
+                if (latePct.compareTo(BigDecimal.ZERO) > 0) {
+                    BigDecimal amt = nightlyRate.multiply(latePct).setScale(0, RoundingMode.HALF_UP);
+                    surcharge = surcharge.add(amt);
+                    notes.add(lateDesc + " (" + money(amt) + ")");
+                }
+            }
+        }
+
+        String surchargeDetail = notes.isEmpty()
+                ? "Chuẩn giờ quy định (14:00 nhận / 12:00 trả): không phát sinh phụ thu"
+                : String.join(" + ", notes);
+
+        return new PmsBilling(startDate, endDate, nights, nightlyRate, roomFee, surcharge, stayFormula, surchargeDetail);
     }
 }

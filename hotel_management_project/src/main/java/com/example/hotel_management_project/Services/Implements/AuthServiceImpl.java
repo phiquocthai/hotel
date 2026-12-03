@@ -24,6 +24,9 @@ public class AuthServiceImpl implements AuthService {
 
 
 
+        if (Boolean.FALSE.equals(user.getActive())) {
+            throw new IllegalArgumentException("Tài khoản đã bị vô hiệu hóa, vui lòng liên hệ quản lý.");
+        }
         if (!passwordEncoder.matches(loginRequest.getPassword(), user.getPassword())) {
             throw new CustomException(ErrorCode.INVALID_PASSWORD);
         }

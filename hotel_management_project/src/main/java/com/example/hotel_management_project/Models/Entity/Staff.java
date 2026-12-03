@@ -2,6 +2,7 @@ package com.example.hotel_management_project.Models.Entity;
 
 
 import com.example.hotel_management_project.Models.Enums.Role;
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import lombok.*;
 import lombok.experimental.SuperBuilder;
@@ -52,6 +53,7 @@ public class Staff {
     @Builder.Default
     private Boolean active = true;
 
+    @JsonIgnore
     @OneToMany(mappedBy = "staff", fetch = FetchType.LAZY)
     @Builder.Default
     private List<ShiftAssignment> shiftAssignments = new ArrayList<>();

@@ -599,9 +599,12 @@ public class InvoicesView {
             Label stayTitle = new Label("🏨  THÔNG TIN LƯU TRÚ");
             stayTitle.setStyle(
                     "-fx-font-size: 12px; -fx-font-weight: 900; -fx-text-fill: #FCD34D; -fx-padding: 0 0 2 0;");
-            String inDate = inv.booking != null && inv.booking.checkIn != null ? inv.booking.checkIn : "—";
-            String outDate = inv.booking != null && inv.booking.checkOutPlanned != null ? inv.booking.checkOutPlanned
-                    : "—";
+            String inDate = inv.booking != null && inv.booking.actualCheckIn != null
+                    ? inv.booking.actualCheckIn
+                    : (inv.booking != null && inv.booking.checkIn != null ? inv.booking.checkIn : "—");
+            String outDate = inv.booking != null && inv.booking.actualCheckOut != null
+                    ? inv.booking.actualCheckOut
+                    : (inv.booking != null && inv.booking.checkOutPlanned != null ? inv.booking.checkOutPlanned : "—");
             long nights = inv.stayNights != null ? inv.stayNights : 1;
 
             stayCard.getChildren().addAll(
@@ -610,6 +613,14 @@ public class InvoicesView {
                     infoLine("Hạng loại phòng:", rType, "#C084FC"),
                     infoLine("Thời gian lưu trú:", formatDateSafe(inDate) + "  →  " + formatDateSafe(outDate),
                             "#F8FAFC"),
+                    infoLine("Nhận thực tế:",
+                            (inv.booking != null && inv.booking.actualCheckIn != null && !inv.booking.actualCheckIn.isBlank())
+                                    ? inv.booking.actualCheckIn : "—",
+                            "#34D399"),
+                    infoLine("Trả thực tế:",
+                            (inv.booking != null && inv.booking.actualCheckOut != null && !inv.booking.actualCheckOut.isBlank())
+                                    ? inv.booking.actualCheckOut : "Chưa trả (theo dự kiến)",
+                            "#94A3B8"),
                     infoLine("Thời lượng lưu trú:", nights + " đêm lưu trú", "#38BDF8"));
 
             infoSection.getChildren().addAll(customerCard, stayCard);
@@ -1073,35 +1084,35 @@ public class InvoicesView {
                 InvoicesView.class.getResource("/com/lotusstay/javafx/theme.css").toExternalForm());
         dialog.getDialogPane().setStyle("-fx-background-color: #0A0D14;");
 
-        VBox rootForm = new VBox(12);
-        rootForm.setPadding(new Insets(16, 20, 14, 20));
-        rootForm.setPrefWidth(950);
+        VBox rootForm = new VBox(10);
+        rootForm.setPadding(new Insets(12, 16, 10, 16));
+        rootForm.setPrefWidth(940);
 
         // Header Bar gọn đẹp
         HBox topHeader = new HBox(10);
         topHeader.setAlignment(Pos.CENTER_LEFT);
         Label title = new Label("🧾  Lập Hóa Đơn & Quyết Toán Lưu Trú");
-        title.setStyle("-fx-font-size: 18px; -fx-font-weight: 800; -fx-text-fill: #F59E0B;");
+        title.setStyle("-fx-font-size: 17px; -fx-font-weight: 800; -fx-text-fill: #F59E0B;");
         title.setMinSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
 
         Label ruleBadge = new Label("Chỉ áp dụng đơn Đang lưu trú / Đã trả phòng chưa xuất HĐ");
         ruleBadge.setStyle(
-                "-fx-background-color: rgba(56, 189, 248, 0.14); -fx-text-fill: #38BDF8; -fx-border-color: rgba(56, 189, 248, 0.45); -fx-border-radius: 6; -fx-background-radius: 6; -fx-padding: 4 12; -fx-font-size: 12.5px; -fx-font-weight: 700;");
+                "-fx-background-color: rgba(56, 189, 248, 0.14); -fx-text-fill: #38BDF8; -fx-border-color: rgba(56, 189, 248, 0.45); -fx-border-radius: 6; -fx-background-radius: 6; -fx-padding: 4 12; -fx-font-size: 12px; -fx-font-weight: 700;");
         topHeader.getChildren().addAll(title, ruleBadge);
 
         // ── CỘT TRÁI: THÔNG TIN ĐẶT PHÒNG & CHI PHÍ ──────────────────────────
-        VBox leftCol = new VBox(12);
-        leftCol.setPrefWidth(460);
+        VBox leftCol = new VBox(10);
+        leftCol.setPrefWidth(455);
         HBox.setHgrow(leftCol, Priority.ALWAYS);
 
         // Card 1: Đơn đặt phòng (Viền Xanh dương Cyan)
-        VBox bookingCard = new VBox(8);
+        VBox bookingCard = new VBox(7);
         bookingCard.setStyle(
-                "-fx-background-color: #111827; -fx-padding: 13 15; -fx-background-radius: 10; -fx-border-color: rgba(56, 189, 248, 0.55); -fx-border-width: 1.2; -fx-border-radius: 10;");
+                "-fx-background-color: #111827; -fx-padding: 10 13; -fx-background-radius: 10; -fx-border-color: rgba(56, 189, 248, 0.55); -fx-border-width: 1.2; -fx-border-radius: 10;");
 
         Label sec1Title = new Label("1. ĐƠN ĐẶT PHÒNG CẦN LẬP HÓA ĐƠN");
         sec1Title.setStyle(
-                "-fx-font-size: 12.5px; -fx-font-weight: 800; -fx-text-fill: #38BDF8; -fx-letter-spacing: 0.3px;");
+                "-fx-font-size: 12px; -fx-font-weight: 800; -fx-text-fill: #38BDF8; -fx-letter-spacing: 0.3px;");
 
         ComboBox<Booking> bookingBox = new ComboBox<>();
         bookingBox.setPromptText("— Chọn đơn Đang lưu trú / Đã trả phòng —");
@@ -1136,24 +1147,48 @@ public class InvoicesView {
         bookingCard.getChildren().addAll(sec1Title, bookingBox, bookingEmptyHint, bookingSummaryCard);
 
         // Card 2: Chi tiết chi phí & Khuyến mãi (Viền Tím Violet)
-        VBox feeCard = new VBox(9);
+        VBox feeCard = new VBox(7);
         feeCard.setStyle(
-                "-fx-background-color: #111827; -fx-padding: 13 15; -fx-background-radius: 10; -fx-border-color: rgba(139, 92, 246, 0.55); -fx-border-width: 1.2; -fx-border-radius: 10;");
+                "-fx-background-color: #111827; -fx-padding: 10 13; -fx-background-radius: 10; -fx-border-color: rgba(139, 92, 246, 0.55); -fx-border-width: 1.2; -fx-border-radius: 10;");
 
         Label sec2Title = new Label("2. CHI TIẾT CHI PHÍ & KHUYẾN MÃI");
         sec2Title.setStyle(
-                "-fx-font-size: 12.5px; -fx-font-weight: 800; -fx-text-fill: #A78BFA; -fx-letter-spacing: 0.3px;");
+                "-fx-font-size: 12px; -fx-font-weight: 800; -fx-text-fill: #A78BFA; -fx-letter-spacing: 0.3px;");
 
+        String autoFieldStyle = "-fx-background-color: #0B101A; -fx-border-color: rgba(148, 163, 184, 0.32); -fx-border-radius: 6; -fx-background-radius: 6; -fx-text-fill: #F8FAFC; -fx-font-weight: 800; -fx-font-size: 13.5px;";
         TextField roomFee = new TextField("0");
+        roomFee.setEditable(false);
+        roomFee.setFocusTraversable(false);
+        roomFee.setStyle(autoFieldStyle);
+        Label roomFeeHint = new Label("Tự tính: Số đêm × Giá niêm yết");
+        roomFeeHint.setStyle("-fx-font-size: 11.5px; -fx-text-fill: #94A3B8;");
+
         TextField serviceFee = new TextField("0");
+        serviceFee.setEditable(false);
+        serviceFee.setFocusTraversable(false);
+        serviceFee.setStyle(autoFieldStyle);
         Label serviceDetailHint = new Label("Tổng hợp từ chi tiết DV phòng");
-        serviceDetailHint.setStyle("-fx-font-size: 12px; -fx-text-fill: #94A3B8;");
+        serviceDetailHint.setStyle("-fx-font-size: 11.5px; -fx-text-fill: #94A3B8;");
 
         TextField penaltyFee = new TextField("0");
         DatePicker date = new DatePicker(LocalDate.now());
+        Util.applyVnDateFormat(date);
         date.setDisable(true);
         date.setMaxWidth(Double.MAX_VALUE);
         date.setStyle("-fx-opacity: 0.9;");
+
+        CheckBox earlyCheckoutCalcCheck = new CheckBox("Tính tiền phòng tới hôm nay (khách trả phòng sớm)");
+        earlyCheckoutCalcCheck.setStyle("-fx-text-fill: #38BDF8; -fx-font-size: 12px; -fx-font-weight: 600;");
+        earlyCheckoutCalcCheck.setVisible(false);
+        earlyCheckoutCalcCheck.setManaged(false);
+
+        CheckBox applyTimeSurchargeCheck = new CheckBox("Áp dụng phụ thu nhận sớm / trả muộn (chuẩn KS 14:00 – 12:00)");
+        applyTimeSurchargeCheck.setSelected(true);
+        applyTimeSurchargeCheck.setStyle("-fx-text-fill: #FBBF24; -fx-font-size: 12px; -fx-font-weight: 600;");
+
+        Label surchargeFormulaLbl = new Label("Chọn đơn đặt phòng để tính tiền phòng & phụ thu chi tiết.");
+        surchargeFormulaLbl.setWrapText(true);
+        surchargeFormulaLbl.setStyle("-fx-text-fill: #94A3B8; -fx-font-size: 11.5px; -fx-padding: 2 0 0 2;");
 
         ComboBox<Promotion> promoBox = new ComboBox<>();
         promoBox.setPromptText("— Không áp dụng khuyến mãi —");
@@ -1180,28 +1215,31 @@ public class InvoicesView {
         feeCard.getChildren().addAll(
                 sec2Title,
                 new HBox(10,
-                        labeledBox("Tiền phòng (VNĐ) (*)", roomFee),
+                        labeledBox("Tiền phòng (VNĐ)", new VBox(2, roomFee, roomFeeHint)),
                         labeledBox("Tiền dịch vụ (VNĐ)", new VBox(2, serviceFee, serviceDetailHint))),
                 new HBox(10,
                         labeledBox("Phụ thu / Phạt (VNĐ)", penaltyFee),
                         labeledBox("Ngày lập hóa đơn", date)),
+                earlyCheckoutCalcCheck,
+                applyTimeSurchargeCheck,
+                surchargeFormulaLbl,
                 labeledBox("Khuyến mãi áp dụng", promoBox));
         VBox.setVgrow(feeCard, Priority.ALWAYS);
         leftCol.getChildren().addAll(bookingCard, feeCard);
 
         // ── CỘT PHẢI: TỔNG KẾT & THANH TOÁN ───────────────────────────────────
-        VBox rightCol = new VBox(12);
+        VBox rightCol = new VBox(10);
         rightCol.setPrefWidth(450);
         HBox.setHgrow(rightCol, Priority.ALWAYS);
 
         // Card 3: Tổng kết hóa đơn (Viền Vàng Gold)
-        VBox folioSummaryBox = new VBox(6);
+        VBox folioSummaryBox = new VBox(5);
         folioSummaryBox.setStyle(
-                "-fx-background-color: #111827; -fx-padding: 13 15; -fx-background-radius: 10; -fx-border-color: rgba(245, 158, 11, 0.72); -fx-border-width: 1.4; -fx-border-radius: 10;");
+                "-fx-background-color: #111827; -fx-padding: 10 13; -fx-background-radius: 10; -fx-border-color: rgba(245, 158, 11, 0.72); -fx-border-width: 1.4; -fx-border-radius: 10;");
 
         Label sec3Title = new Label("3. TỔNG KẾT HÓA ĐƠN");
         sec3Title.setStyle(
-                "-fx-font-size: 12.5px; -fx-font-weight: 800; -fx-text-fill: #F59E0B; -fx-letter-spacing: 0.3px;");
+                "-fx-font-size: 12px; -fx-font-weight: 800; -fx-text-fill: #F59E0B; -fx-letter-spacing: 0.3px;");
 
         Label subtotalValLbl = new Label("0 ₫");
         Label discountValLbl = new Label("-0 ₫");
@@ -1214,14 +1252,14 @@ public class InvoicesView {
                 summaryLine("TỔNG TIỀN HÓA ĐƠN:", grandTotalValLbl, "#10B981", 17.5));
 
         // Card 4: Hình thức thu tiền & Trả phòng (Viền Xanh ngọc Emerald)
-        VBox payCard = new VBox(10);
+        VBox payCard = new VBox(8);
         payCard.setStyle(
-                "-fx-background-color: #111827; -fx-padding: 13 15; -fx-background-radius: 10; -fx-border-color: rgba(16, 185, 129, 0.55); -fx-border-width: 1.2; -fx-border-radius: 10;");
+                "-fx-background-color: #111827; -fx-padding: 10 13; -fx-background-radius: 10; -fx-border-color: rgba(16, 185, 129, 0.55); -fx-border-width: 1.2; -fx-border-radius: 10;");
         VBox.setVgrow(payCard, Priority.ALWAYS);
 
         Label sec4Title = new Label("4. THANH TOÁN & TRẢ PHÒNG");
         sec4Title.setStyle(
-                "-fx-font-size: 12.5px; -fx-font-weight: 800; -fx-text-fill: #34D399; -fx-letter-spacing: 0.3px;");
+                "-fx-font-size: 12px; -fx-font-weight: 800; -fx-text-fill: #34D399; -fx-letter-spacing: 0.3px;");
 
         RadioButton rbPayFull = new RadioButton("Thu đủ 100%");
         RadioButton rbPayPartial = new RadioButton("Thu một phần");
@@ -1398,32 +1436,61 @@ public class InvoicesView {
             recalcTotals.run();
         });
 
-        // Khi chọn một đơn đặt phòng: tính đúng (số đêm × giá phòng) + tổng dịch vụ
+        // Khi chọn một đơn đặt phòng hoặc thay đổi tùy chọn tính tiền PMS
+        Runnable applyPmsBookingPricing = () -> {
+            Booking b = bookingBox.getValue();
+            if (b == null) {
+                return;
+            }
+            boolean isStaying = "DANG_O".equalsIgnoreCase(b.status) || "DANG_SU_DUNG".equalsIgnoreCase(b.status);
+            LocalDate plannedOut = Util.parseFlexibleDate(b.checkOutPlanned);
+            boolean canEarlyCheckout = isStaying && (b.actualCheckOut == null || b.actualCheckOut.isBlank())
+                    && plannedOut != null && LocalDate.now().isBefore(plannedOut);
+            earlyCheckoutCalcCheck.setVisible(canEarlyCheckout);
+            earlyCheckoutCalcCheck.setManaged(canEarlyCheckout);
+            if (!canEarlyCheckout) {
+                earlyCheckoutCalcCheck.setSelected(false);
+            }
+
+            boolean calcAsToday = canEarlyCheckout && earlyCheckoutCalcCheck.isSelected();
+            boolean useSurcharge = applyTimeSurchargeCheck.isSelected();
+            Util.PmsBilling pms = Util.computePmsBilling(b, calcAsToday, useSurcharge);
+
+            roomFee.setText(pms.roomFee.toPlainString());
+            roomFeeHint.setText(pms.nights + " đêm × " + Util.money(pms.nightlyRate));
+            penaltyFee.setText(pms.surchargeFee.toPlainString());
+            surchargeFormulaLbl.setText("• Tiền phòng: " + pms.stayFormulaText + "\n• Phụ thu giờ: " + pms.surchargeDetailText);
+
+            String custName = (b.customer != null && b.customer.fullName != null) ? b.customer.fullName
+                    : "Khách vãng lai";
+            String custPhone = (b.customer != null && b.customer.phone != null && !b.customer.phone.isBlank())
+                    ? " · " + b.customer.phone
+                    : "";
+            String rName = (b.room != null && b.room.number != null) ? "Phòng " + b.room.number : "—";
+            String rtName = (b.room != null && b.room.roomType != null && b.room.roomType.name != null)
+                    ? " (" + b.room.roomType.name + ")"
+                    : "";
+            String actualInInfo = (b.actualCheckIn != null && !b.actualCheckIn.isBlank()) ? b.actualCheckIn : formatDateSafe(b.checkIn);
+            String actualOutInfo = (b.actualCheckOut != null && !b.actualCheckOut.isBlank())
+                    ? b.actualCheckOut
+                    : (calcAsToday ? "Hôm nay (" + LocalDate.now().format(DateTimeFormatter.ofPattern("dd/MM/yyyy")) + ")"
+                            : "Dự kiến " + formatDateSafe(b.checkOutPlanned));
+            bookingSummaryCard.setText(
+                    "Khách: " + custName + custPhone + "   |   " + rName + rtName + "\n"
+                            + "Nhận thực tế: " + actualInInfo + " → Trả: " + actualOutInfo
+                            + " (" + pms.nights + " đêm × " + Util.money(pms.nightlyRate) + ") · " + b.statusLabel());
+            bookingSummaryCard.setStyle(
+                    "-fx-background-color: #0B101A; -fx-text-fill: #E2E8F0; -fx-padding: 9 12; -fx-background-radius: 6; -fx-border-color: #38BDF8; -fx-border-radius: 6; -fx-font-size: 13px;");
+            recalcTotals.run();
+        };
+
+        earlyCheckoutCalcCheck.setOnAction(e -> applyPmsBookingPricing.run());
+        applyTimeSurchargeCheck.setOnAction(e -> applyPmsBookingPricing.run());
+
         bookingBox.setOnAction(e -> {
             Booking b = bookingBox.getValue();
             if (b != null) {
-                long nights = computeStayNights(b.checkIn, b.checkOutPlanned);
-                BigDecimal basePrice = (b.room != null && b.room.roomType != null && b.room.roomType.basePrice != null)
-                        ? b.room.roomType.basePrice
-                        : BigDecimal.valueOf(500000);
-                BigDecimal computedRoomFee = basePrice.multiply(BigDecimal.valueOf(nights));
-                roomFee.setText(computedRoomFee.toPlainString());
-
-                String custName = (b.customer != null && b.customer.fullName != null) ? b.customer.fullName
-                        : "Khách vãng lai";
-                String custPhone = (b.customer != null && b.customer.phone != null && !b.customer.phone.isBlank())
-                        ? " · " + b.customer.phone
-                        : "";
-                String rName = (b.room != null && b.room.number != null) ? "Phòng " + b.room.number : "—";
-                String rtName = (b.room != null && b.room.roomType != null && b.room.roomType.name != null)
-                        ? " (" + b.room.roomType.name + ")"
-                        : "";
-                bookingSummaryCard.setText(
-                        "👤 " + custName + custPhone + "   |   🏨 " + rName + rtName + "\n"
-                                + "📅 " + formatDateSafe(b.checkIn) + " → " + formatDateSafe(b.checkOutPlanned)
-                                + " (" + nights + " đêm × " + Util.money(basePrice) + ") · " + b.statusLabel());
-                bookingSummaryCard.setStyle(
-                        "-fx-background-color: #0B101A; -fx-text-fill: #E2E8F0; -fx-padding: 9 12; -fx-background-radius: 6; -fx-border-color: #38BDF8; -fx-border-radius: 6; -fx-font-size: 13px;");
+                applyPmsBookingPricing.run();
 
                 if ("DA_TRA".equalsIgnoreCase(b.status) || "DA_TRA_PHONG".equalsIgnoreCase(b.status)) {
                     autoCheckoutCheck.setSelected(false);
@@ -1518,7 +1585,7 @@ public class InvoicesView {
             recalcTotals.run();
         });
 
-        Util.setScrollableContent(dialog, rootForm, 580);
+        Util.setScrollableContent(dialog, rootForm, 650);
         dialog.getDialogPane().getButtonTypes().addAll(ButtonType.CANCEL, ButtonType.OK);
 
         Button okBtn = (Button) dialog.getDialogPane().lookupButton(ButtonType.OK);

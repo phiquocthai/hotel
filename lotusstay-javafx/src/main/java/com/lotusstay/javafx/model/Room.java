@@ -13,6 +13,10 @@ public class Room {
     public String notes;     // ghi_chu: TEXT
     public String imagePath;
     public boolean active = true;
+    public Integer upcomingBookingsCount;
+    public String nextCheckInDate;
+    public String nextCheckOutDate;
+    public String upcomingScheduleSummary;
 
     public String statusLabel() {
         return switch (status == null ? "" : status) {
