@@ -581,33 +581,40 @@ public class BookingServiceDetailsView {
         Button saveBtn = (Button) dialog.getDialogPane().lookupButton(saveBtnType);
         if (saveBtn != null) {
             saveBtn.getStyleClass().add("btn-gold");
+            saveBtn.addEventFilter(javafx.event.ActionEvent.ACTION, ev -> {
+                BookingOption bOpt = bookingBox.getValue();
+                if (bOpt == null || bOpt.bookingId == null) {
+                    Util.error("Vui lòng chọn phòng đang lưu trú để thêm dịch vụ.");
+                    ev.consume();
+                    return;
+                }
+                if (activeRows.isEmpty()) {
+                    Util.error("Vui lòng chọn ít nhất 1 dịch vụ.");
+                    ev.consume();
+                    return;
+                }
+                for (GrabServiceRow row : activeRows) {
+                    ServiceOption sOpt = row.serviceCombo.getValue();
+                    if (sOpt == null || sOpt.serviceId == null) {
+                        Util.error("Vui lòng chọn dịch vụ cho dòng " + row.indexBadge.getText() + " hoặc bấm xóa dòng trống.");
+                        ev.consume();
+                        return;
+                    }
+                }
+            });
         }
 
         dialog.setResultConverter(bt -> {
             if (bt == saveBtnType) {
                 BookingOption bOpt = bookingBox.getValue();
-                if (bOpt == null || bOpt.bookingId == null) {
-                    Util.error("Vui lòng chọn phòng đang lưu trú để thêm dịch vụ.");
-                    return null;
-                }
-
                 List<Map<String, Object>> payloadItems = new ArrayList<>();
                 for (GrabServiceRow row : activeRows) {
                     ServiceOption sOpt = row.serviceCombo.getValue();
-                    if (sOpt == null || sOpt.serviceId == null) {
-                        Util.error("Vui lòng chọn dịch vụ cho dòng " + row.indexBadge.getText() + " hoặc bấm xóa dòng trống.");
-                        return null;
-                    }
                     int qty = row.qtyControl.commitAndGet();
                     Map<String, Object> itemMap = new HashMap<>();
                     itemMap.put("serviceId", sOpt.serviceId);
                     itemMap.put("quantity", qty);
                     payloadItems.add(itemMap);
-                }
-
-                if (payloadItems.isEmpty()) {
-                    Util.error("Vui lòng chọn ít nhất 1 dịch vụ.");
-                    return null;
                 }
 
                 Util.runAsync(() -> ApiService.createBookingServiceDetailsBatch(bOpt.bookingId, payloadItems), res -> {
@@ -746,6 +753,13 @@ public class BookingServiceDetailsView {
         if (saveBtn != null) {
             saveBtn.getStyleClass().add("btn-gold");
             saveBtn.setMinWidth(Region.USE_PREF_SIZE);
+            saveBtn.addEventFilter(javafx.event.ActionEvent.ACTION, ev -> {
+                ServiceOption sel = serviceBox.getValue() != null ? serviceBox.getValue() : initialService;
+                if (sel == null || sel.serviceId == null) {
+                    Util.error("Vui lòng chọn dịch vụ.");
+                    ev.consume();
+                }
+            });
         }
         Button cancelBtn = (Button) dialog.getDialogPane().lookupButton(cancelBtnType);
         if (cancelBtn != null) {
@@ -755,10 +769,6 @@ public class BookingServiceDetailsView {
         dialog.setResultConverter(bt -> {
             if (bt == saveBtnType) {
                 ServiceOption sel = serviceBox.getValue() != null ? serviceBox.getValue() : initialService;
-                if (sel.serviceId == null) {
-                    Util.error("Vui lòng chọn dịch vụ.");
-                    return null;
-                }
                 int q = qtyStepper.commitAndGet();
                 BigDecimal finalUnitPrice = sel.price != null ? sel.price : BigDecimal.ZERO;
                 Util.runAsync(() -> ApiService.updateBookingServiceDetail(item.id, item.bookingId, sel.serviceId, q, finalUnitPrice), res -> {

@@ -19,4 +19,15 @@ public class Attendance {
         this.status = status;
         this.note = note;
     }
+
+    public String statusLabel() {
+        if (status == null) return "—";
+        return switch (status.toUpperCase()) {
+            case "DU_CONG" -> "Đủ công";
+            case "DI_TRE" -> "Đi trễ";
+            case "VE_SOM" -> "Về sớm";
+            case "VANG_MAT" -> "Vắng mặt";
+            default -> status;
+        };
+    }
 }

@@ -2,6 +2,7 @@ package com.example.hotel_management_project.Services.Implements;
 
 import com.example.hotel_management_project.Converter.ShiftAssignmentConverter;
 import com.example.hotel_management_project.DTO.CustomException;
+import com.example.hotel_management_project.DTO.Request.ShiftAssignmentBatchRequest;
 import com.example.hotel_management_project.DTO.Request.ShiftAssignmentRequest;
 import com.example.hotel_management_project.DTO.Response.PageResponse;
 import com.example.hotel_management_project.DTO.Response.ShiftAssignmentResponse;
@@ -20,11 +21,23 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.LocalTime;
+import java.time.format.DateTimeFormatter;
+import java.time.temporal.ChronoUnit;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 @Service
 public class ShiftAssignmentServiceImpl implements ShiftAssignmentService {
+
+    private static final DateTimeFormatter VN_DATE_FMT = DateTimeFormatter.ofPattern("dd/MM/yyyy");
+    private static final DateTimeFormatter TIME_FMT = DateTimeFormatter.ofPattern("HH:mm");
+    private static final long MAX_BATCH_DAYS = 90;
 
     private final ShiftAssignmentRepo shiftAssignmentRepo;
     private final StaffRepo staffRepo;
@@ -47,65 +60,201 @@ public class ShiftAssignmentServiceImpl implements ShiftAssignmentService {
     @Override
     @Transactional
     public ShiftAssignmentResponse createShiftAssignment(ShiftAssignmentRequest request) {
-        // Bước 1: Kiểm tra nhân viên có tồn tại trong hệ thống không
-        Staff staff = staffRepo.findById(request.getStaffId())
-                .orElseThrow(() -> new CustomException(ErrorCode.STAFF_NOT_FOUND));
+        Staff staff = requireActiveStaff(request.getStaffId());
+        WorkShift workShift = requireActiveShift(request.getWorkShiftId());
 
-        // Bước 2: Kiểm tra ca làm việc có tồn tại trong hệ thống không
-        WorkShift workShift = workShiftRepo.findById(request.getWorkShiftId())
-                .orElseThrow(() -> new CustomException(ErrorCode.WORK_SHIFT_NOT_FOUND));
-
-        // Bước 3: Kiểm tra ràng buộc duy nhất (1 nhân viên không được phân 2 lần vào cùng 1 ca trong 1 ngày)
-        if (shiftAssignmentRepo.existsByStaffIdAndWorkShiftIdAndWorkDate(
-                staff.getId(), workShift.getId(), request.getWorkDate())) {
-            throw new CustomException(ErrorCode.SHIFT_ASSIGNMENT_EXISTED);
+        List<ShiftAssignment> nearby = shiftAssignmentRepo.findByStaffIdAndWorkDateBetweenWithShift(
+                staff.getId(), request.getWorkDate().minusDays(1), request.getWorkDate().plusDays(1));
+        String conflictMsg = findConflictMessage(staff, workShift, request.getWorkDate(), nearby, null);
+        if (conflictMsg != null) {
+            boolean exactSame = nearby.stream().anyMatch(sa ->
+                    sa.getWorkDate().equals(request.getWorkDate())
+                            && sa.getWorkShift().getId().equals(workShift.getId()));
+            throw new CustomException(
+                    exactSame ? ErrorCode.SHIFT_ASSIGNMENT_EXISTED : ErrorCode.SHIFT_ASSIGNMENT_TIME_OVERLAP,
+                    conflictMsg);
         }
 
-        // Bước 4: Chuyển đổi sang entity và lưu xuống Database
         ShiftAssignment shiftAssignment = shiftAssignmentConverter.toShiftAssignmentEntity(request, staff, workShift);
         shiftAssignment = shiftAssignmentRepo.save(shiftAssignment);
-
-        // Bước 5: Chuyển đổi sang Response DTO (chỉ có duy nhất 1 ID) và trả về
         return shiftAssignmentConverter.toShiftAssignmentResponse(shiftAssignment);
     }
 
     @Override
     @Transactional
+    public Map<String, Object> createBatchShiftAssignments(ShiftAssignmentBatchRequest request) {
+        if (request.getFromDate().isAfter(request.getToDate())) {
+            throw new CustomException(ErrorCode.SHIFT_ASSIGNMENT_INVALID_RANGE,
+                    "Ngày kết thúc phải bằng hoặc sau ngày bắt đầu.");
+        }
+        long spanDays = ChronoUnit.DAYS.between(request.getFromDate(), request.getToDate()) + 1;
+        if (spanDays > MAX_BATCH_DAYS) {
+            throw new CustomException(ErrorCode.SHIFT_ASSIGNMENT_INVALID_RANGE,
+                    "Chỉ hỗ trợ phân ca tối đa " + MAX_BATCH_DAYS + " ngày trong một lần.");
+        }
+
+        Staff staff = requireActiveStaff(request.getStaffId());
+        WorkShift workShift = requireActiveShift(request.getWorkShiftId());
+
+        Set<Integer> allowedDays = (request.getDaysOfWeek() != null && !request.getDaysOfWeek().isEmpty())
+                ? request.getDaysOfWeek()
+                : null;
+        boolean skipExisting = request.getSkipExisting() == null || Boolean.TRUE.equals(request.getSkipExisting());
+
+        List<LocalDate> targetDates = new ArrayList<>();
+        for (LocalDate d = request.getFromDate(); !d.isAfter(request.getToDate()); d = d.plusDays(1)) {
+            if (allowedDays == null || allowedDays.contains(d.getDayOfWeek().getValue())) {
+                targetDates.add(d);
+            }
+        }
+        if (targetDates.isEmpty()) {
+            throw new CustomException(ErrorCode.SHIFT_ASSIGNMENT_INVALID_RANGE,
+                    "Không có ngày nào trong khoảng đã chọn khớp với các thứ làm việc.");
+        }
+
+        List<ShiftAssignment> existingAndCreated = new ArrayList<>(
+                shiftAssignmentRepo.findByStaffIdAndWorkDateBetweenWithShift(
+                        staff.getId(), request.getFromDate().minusDays(1), request.getToDate().plusDays(1)));
+
+        List<ShiftAssignment> toSave = new ArrayList<>();
+        List<String> skippedDates = new ArrayList<>();
+
+        for (LocalDate d : targetDates) {
+            String conflictMsg = findConflictMessage(staff, workShift, d, existingAndCreated, null);
+            if (conflictMsg != null) {
+                if (skipExisting) {
+                    skippedDates.add(d.format(VN_DATE_FMT));
+                    continue;
+                }
+                boolean exactSame = existingAndCreated.stream().anyMatch(sa ->
+                        sa.getWorkDate().equals(d) && sa.getWorkShift().getId().equals(workShift.getId()));
+                throw new CustomException(
+                        exactSame ? ErrorCode.SHIFT_ASSIGNMENT_EXISTED : ErrorCode.SHIFT_ASSIGNMENT_TIME_OVERLAP,
+                        conflictMsg);
+            }
+            ShiftAssignment entity = ShiftAssignment.builder()
+                    .staff(staff)
+                    .workShift(workShift)
+                    .workDate(d)
+                    .build();
+            toSave.add(entity);
+            existingAndCreated.add(entity);
+        }
+
+        if (toSave.isEmpty()) {
+            throw new CustomException(ErrorCode.SHIFT_ASSIGNMENT_EXISTED,
+                    "Không có phân ca mới nào được tạo vì toàn bộ ngày đã chọn đều đã có ca hoặc trùng giờ.");
+        }
+
+        List<ShiftAssignment> saved = shiftAssignmentRepo.saveAll(toSave);
+        List<ShiftAssignmentResponse> responses = saved.stream()
+                .map(shiftAssignmentConverter::toShiftAssignmentResponse)
+                .collect(Collectors.toList());
+
+        Map<String, Object> result = new LinkedHashMap<>();
+        result.put("createdCount", responses.size());
+        result.put("skippedCount", skippedDates.size());
+        result.put("skippedDates", skippedDates);
+        result.put("assignments", responses);
+        return result;
+    }
+
+    @Override
+    @Transactional
     public ShiftAssignmentResponse updateShiftAssignment(Long id, ShiftAssignmentRequest request) {
-        // Bước 1: Kiểm tra bản ghi phân ca có tồn tại theo ID hay không
         ShiftAssignment existing = shiftAssignmentRepo.findById(id)
                 .orElseThrow(() -> new CustomException(ErrorCode.SHIFT_ASSIGNMENT_NOT_FOUND));
 
-        // Bước 2: Kiểm tra thông tin nhân viên
         Staff staff = existing.getStaff();
         if (!existing.getStaff().getId().equals(request.getStaffId())) {
-            staff = staffRepo.findById(request.getStaffId())
-                    .orElseThrow(() -> new CustomException(ErrorCode.STAFF_NOT_FOUND));
+            staff = requireActiveStaff(request.getStaffId());
+        } else if (!Boolean.TRUE.equals(staff.getActive())) {
+            throw new CustomException(ErrorCode.STAFF_INACTIVE);
         }
 
-        // Bước 3: Kiểm tra thông tin ca làm việc
         WorkShift workShift = existing.getWorkShift();
         if (!existing.getWorkShift().getId().equals(request.getWorkShiftId())) {
-            workShift = workShiftRepo.findById(request.getWorkShiftId())
-                    .orElseThrow(() -> new CustomException(ErrorCode.WORK_SHIFT_NOT_FOUND));
+            workShift = requireActiveShift(request.getWorkShiftId());
         }
 
-        // Bước 4: Nếu có sự thay đổi về (nhân viên, ca, ngày làm việc), kiểm tra xem tổ hợp mới có bị trùng không
-        boolean infoChanged = !existing.getStaff().getId().equals(staff.getId())
-                || !existing.getWorkShift().getId().equals(workShift.getId())
-                || !existing.getWorkDate().equals(request.getWorkDate());
-
-        if (infoChanged && shiftAssignmentRepo.existsByStaffIdAndWorkShiftIdAndWorkDate(
-                staff.getId(), workShift.getId(), request.getWorkDate())) {
-            throw new CustomException(ErrorCode.SHIFT_ASSIGNMENT_EXISTED);
+        List<ShiftAssignment> nearby = shiftAssignmentRepo.findByStaffIdAndWorkDateBetweenWithShift(
+                staff.getId(), request.getWorkDate().minusDays(1), request.getWorkDate().plusDays(1));
+        String conflictMsg = findConflictMessage(staff, workShift, request.getWorkDate(), nearby, id);
+        if (conflictMsg != null) {
+            final Long targetShiftId = workShift.getId();
+            boolean exactSame = nearby.stream().anyMatch(sa ->
+                    !id.equals(sa.getId())
+                            && sa.getWorkDate().equals(request.getWorkDate())
+                            && sa.getWorkShift().getId().equals(targetShiftId));
+            throw new CustomException(
+                    exactSame ? ErrorCode.SHIFT_ASSIGNMENT_EXISTED : ErrorCode.SHIFT_ASSIGNMENT_TIME_OVERLAP,
+                    conflictMsg);
         }
 
-        // Bước 5: Cập nhật entity và lưu xuống Database
         shiftAssignmentConverter.updateEntity(request, existing, staff, workShift);
         existing = shiftAssignmentRepo.save(existing);
-
-        // Bước 6: Chuyển đổi sang Response DTO và trả về kết quả
         return shiftAssignmentConverter.toShiftAssignmentResponse(existing);
+    }
+
+    private Staff requireActiveStaff(Long staffId) {
+        Staff staff = staffRepo.findById(staffId)
+                .orElseThrow(() -> new CustomException(ErrorCode.STAFF_NOT_FOUND));
+        if (!Boolean.TRUE.equals(staff.getActive())) {
+            throw new CustomException(ErrorCode.STAFF_INACTIVE);
+        }
+        return staff;
+    }
+
+    private WorkShift requireActiveShift(Long workShiftId) {
+        WorkShift workShift = workShiftRepo.findById(workShiftId)
+                .orElseThrow(() -> new CustomException(ErrorCode.WORK_SHIFT_NOT_FOUND));
+        if (!Boolean.TRUE.equals(workShift.getActive())) {
+            throw new CustomException(ErrorCode.WORK_SHIFT_INACTIVE);
+        }
+        return workShift;
+    }
+
+    private String findConflictMessage(
+            Staff staff, WorkShift targetShift, LocalDate targetDate,
+            List<ShiftAssignment> candidates, Long excludeId) {
+        LocalDateTime[] targetInterval = toInterval(targetDate, targetShift);
+        for (ShiftAssignment sa : candidates) {
+            if (excludeId != null && excludeId.equals(sa.getId())) {
+                continue;
+            }
+            WorkShift otherShift = sa.getWorkShift();
+            if (otherShift == null) {
+                continue;
+            }
+            if (sa.getWorkDate().equals(targetDate) && otherShift.getId().equals(targetShift.getId())) {
+                return "Nhân viên " + staff.getFullName() + " đã được phân vào "
+                        + targetShift.getShiftName() + " ngày " + targetDate.format(VN_DATE_FMT) + ".";
+            }
+            LocalDateTime[] otherInterval = toInterval(sa.getWorkDate(), otherShift);
+            if (targetInterval[0].isBefore(otherInterval[1]) && otherInterval[0].isBefore(targetInterval[1])) {
+                return "Nhân viên " + staff.getFullName() + " bị chồng lấn giờ trực: "
+                        + targetShift.getShiftName() + " (" + formatShiftRange(targetShift)
+                        + " ngày " + targetDate.format(VN_DATE_FMT) + ") trùng giờ với "
+                        + otherShift.getShiftName() + " (" + formatShiftRange(otherShift)
+                        + " ngày " + sa.getWorkDate().format(VN_DATE_FMT) + ").";
+            }
+        }
+        return null;
+    }
+
+    private LocalDateTime[] toInterval(LocalDate workDate, WorkShift ws) {
+        LocalTime start = ws.getStartTime() != null ? ws.getStartTime() : LocalTime.MIDNIGHT;
+        LocalTime end = ws.getEndTime() != null ? ws.getEndTime() : LocalTime.MIDNIGHT;
+        LocalDateTime startDt = LocalDateTime.of(workDate, start);
+        LocalDate endDate = !end.isAfter(start) ? workDate.plusDays(1) : workDate;
+        LocalDateTime endDt = LocalDateTime.of(endDate, end);
+        return new LocalDateTime[] { startDt, endDt };
+    }
+
+    private String formatShiftRange(WorkShift ws) {
+        String s = ws.getStartTime() != null ? ws.getStartTime().format(TIME_FMT) : "--:--";
+        String e = ws.getEndTime() != null ? ws.getEndTime().format(TIME_FMT) : "--:--";
+        return s + "–" + e;
     }
 
     @Override

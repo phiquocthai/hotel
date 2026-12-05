@@ -37,6 +37,7 @@ public class AttendanceServiceImpl implements AttendanceService {
     }
 
     @Override
+    @Transactional
     public AttendanceResponse createAttendance(AttendanceRequest request) {
         ShiftAssignment shiftAssignment = shiftAssignmentRepo.findById(request.getShiftAssignmentId())
                 .orElseThrow(() -> new CustomException(ErrorCode.SHIFT_ASSIGNMENT_NOT_FOUND));
@@ -66,6 +67,7 @@ public class AttendanceServiceImpl implements AttendanceService {
     }
 
     @Override
+    @Transactional
     public AttendanceResponse updateAttendance(Long id, AttendanceRequest request) {
         // Bước 1: Kiểm tra bản ghi chấm công có tồn tại trong DB theo ID hay không
         Attendance existing = attendanceRepo.findById(id)
@@ -109,6 +111,7 @@ public class AttendanceServiceImpl implements AttendanceService {
     }
 
     @Override
+    @Transactional(readOnly = true)
     public PageResponse<AttendanceResponse> getAllAttendances(Pageable pageable) {
         // Attendance không có trường active nên lấy toàn bộ (findAll)
         Page<Attendance> page = attendanceRepo.findAll(pageable);
@@ -148,6 +151,7 @@ public class AttendanceServiceImpl implements AttendanceService {
     }
 
     @Override
+    @Transactional(readOnly = true)
     public List<AttendanceResponse> getAllAttendances() {
         return attendanceRepo.findAll().stream()
                 .map(attendanceConverter::toAttendanceResponse)
@@ -155,6 +159,7 @@ public class AttendanceServiceImpl implements AttendanceService {
     }
 
     @Override
+    @Transactional
     public void deleteAttendance(Long id) {
         Attendance attendance = attendanceRepo.findById(id)
                 .orElseThrow(() -> new CustomException(ErrorCode.ATTENDANCE_NOT_FOUND));

@@ -410,17 +410,20 @@ public class PromotionsView {
         dialog.getDialogPane().getButtonTypes().addAll(ButtonType.CANCEL, ButtonType.OK);
         Util.styleDialogButtons(dialog, isEdit ? "Lưu thay đổi" : "Thêm khuyến mãi", "Hủy bỏ");
 
-        dialog.setResultConverter(bt -> {
-            if (bt == ButtonType.OK) {
+        Button okBtn = (Button) dialog.getDialogPane().lookupButton(ButtonType.OK);
+        if (okBtn != null) {
+            okBtn.addEventFilter(javafx.event.ActionEvent.ACTION, ev -> {
                 String codeVal = code.getText().trim().toUpperCase();
                 if (codeVal.isBlank()) {
                     Util.error("Mã voucher không được để trống.");
-                    return null;
+                    ev.consume();
+                    return;
                 }
                 String nameVal = name.getText().trim();
                 if (nameVal.isBlank()) {
                     Util.error("Tên chương trình khuyến mãi không được để trống.");
-                    return null;
+                    ev.consume();
+                    return;
                 }
                 BigDecimal val;
                 try {
@@ -428,26 +431,37 @@ public class PromotionsView {
                     if (val.compareTo(BigDecimal.ZERO) <= 0) throw new IllegalArgumentException();
                 } catch (Exception ex) {
                     Util.error("Mức giảm phải là số dương hợp lệ.");
-                    return null;
+                    ev.consume();
+                    return;
                 }
-
                 String typeVal = "Số tiền (VNĐ)".equals(discountTypeBox.getValue()) ? "SO_TIEN" : "PHAN_TRAM";
                 if ("PHAN_TRAM".equals(typeVal) && val.compareTo(BigDecimal.valueOf(100)) > 0) {
                     Util.error("Giảm theo phần trăm không được vượt quá 100%.");
-                    return null;
+                    ev.consume();
+                    return;
                 }
-
                 LocalDate startVal = startDate.getValue();
                 LocalDate endVal = endDate.getValue();
                 if (startVal == null || endVal == null) {
                     Util.error("Vui lòng chọn ngày bắt đầu và kết thúc.");
-                    return null;
+                    ev.consume();
+                    return;
                 }
                 if (endVal.isBefore(startVal)) {
                     Util.error("Ngày kết thúc không được trước ngày bắt đầu.");
-                    return null;
+                    ev.consume();
                 }
+            });
+        }
 
+        dialog.setResultConverter(bt -> {
+            if (bt == ButtonType.OK) {
+                String codeVal = code.getText().trim().toUpperCase();
+                String nameVal = name.getText().trim();
+                BigDecimal val = new BigDecimal(discountValue.getText().trim().replaceAll("[^0-9.]", ""));
+                String typeVal = "Số tiền (VNĐ)".equals(discountTypeBox.getValue()) ? "SO_TIEN" : "PHAN_TRAM";
+                LocalDate startVal = startDate.getValue();
+                LocalDate endVal = endDate.getValue();
                 boolean act = activeCb.isSelected();
 
                 if (isEdit) {

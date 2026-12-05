@@ -5,6 +5,7 @@ import com.lotusstay.javafx.net.ApiService;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
+import javafx.event.ActionEvent;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.control.*;
@@ -272,10 +273,15 @@ public class WorkShiftView {
 
             String sDir = "STT giảm dần".equals(sortOrder.getValue()) ? "desc" : "asc";
             Util.runAsync(() -> ApiService.workShiftPage(currentPage[0], currentPageSize[0], q, sDir), page -> {
-                data.setAll(page.getContent() != null ? page.getContent() : List.of());
+                List<WorkShift> content = page.getContent() != null ? page.getContent() : List.of();
+                int totalPages = Math.max(1, page.totalPages);
+                if (content.isEmpty() && currentPage[0] > 1 && currentPage[0] > totalPages) {
+                    loadPageHolder[0].accept(totalPages);
+                    return;
+                }
+                data.setAll(content);
                 table.scrollTo(0);
 
-                int totalPages = Math.max(1, page.totalPages);
                 long totalElements = page.totalElements;
                 currentPage[0] = page.pageNo;
 
@@ -456,22 +462,36 @@ public class WorkShiftView {
         dialog.getDialogPane().getButtonTypes().addAll(ButtonType.CANCEL, ButtonType.OK);
         Util.styleDialogButtons(dialog, isEdit ? "Lưu thay đổi" : "Lưu ca làm việc", "Hủy bỏ");
 
-        dialog.setResultConverter(bt -> {
-            if (bt == ButtonType.OK) {
-                String name = nameField.getText().trim();
-                String start = startField.getText().trim();
-                String end = endField.getText().trim();
-                if (name.isEmpty() || start.isEmpty() || end.isEmpty()) {
-                    Util.info("Vui lòng nhập đầy đủ tên ca, giờ bắt đầu và giờ kết thúc.");
-                    return null;
-                }
-                if (isEdit) {
-                    Util.runAsync(() -> ApiService.updateWorkShift(existing.id, name, start, end), w -> reload.run());
-                } else {
-                    Util.runAsync(() -> ApiService.createWorkShift(name, start, end), w -> reload.run());
-                }
+        Button okBtn = (Button) dialog.getDialogPane().lookupButton(ButtonType.OK);
+        okBtn.addEventFilter(ActionEvent.ACTION, ev -> {
+            String name = nameField.getText() != null ? nameField.getText().trim() : "";
+            String start = startField.getText() != null ? startField.getText().trim() : "";
+            String end = endField.getText() != null ? endField.getText().trim() : "";
+            if (name.isEmpty() || start.isEmpty() || end.isEmpty()) {
+                Util.error("Vui lòng nhập đầy đủ tên ca, giờ bắt đầu và giờ kết thúc.");
+                ev.consume();
+                return;
             }
-            return null;
+            if (name.length() > 20) {
+                Util.error("Tên ca làm việc tối đa 20 ký tự.");
+                ev.consume();
+                return;
+            }
+            if (!start.matches("^([01]?\\d|2[0-3]):[0-5]\\d$") || !end.matches("^([01]?\\d|2[0-3]):[0-5]\\d$")) {
+                Util.error("Giờ bắt đầu và kết thúc phải đúng định dạng HH:mm (VD: 06:00, 14:00, 22:00).");
+                ev.consume();
+                return;
+            }
+            if (start.equals(end)) {
+                Util.error("Giờ kết thúc phải khác giờ bắt đầu.");
+                ev.consume();
+                return;
+            }
+            if (isEdit) {
+                Util.runAsync(() -> ApiService.updateWorkShift(existing.id, name, start, end), w -> reload.run());
+            } else {
+                Util.runAsync(() -> ApiService.createWorkShift(name, start, end), w -> reload.run());
+            }
         });
         dialog.showAndWait();
     }

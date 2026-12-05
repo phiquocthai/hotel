@@ -287,11 +287,15 @@ public class StaffView {
 
             String sDir = "STT giảm dần".equals(sortOrder.getValue()) ? "desc" : "asc";
             Util.runAsync(() -> ApiService.staffPage(currentPage[0], currentPageSize[0], q, rVal, activeParam, sDir), page -> {
+                int totalPages = Math.max(1, page.totalPages);
+                long totalElements = page.totalElements;
+                if (totalElements > 0 && currentPage[0] > totalPages) {
+                    loadPageHolder[0].accept(totalPages);
+                    return;
+                }
                 filteredData.setAll(page.getContent() != null ? page.getContent() : List.of());
                 table.scrollTo(0);
 
-                int totalPages = Math.max(1, page.totalPages);
-                long totalElements = page.totalElements;
                 currentPage[0] = page.pageNo;
 
                 if (totalElements == 0) {
@@ -391,10 +395,12 @@ public class StaffView {
                     // Nếu người đăng nhập là Manager (không phải Admin) và tài khoản mục tiêu là Admin:
                     // Vô hiệu hóa nút Sửa, Khóa, Xóa để bảo vệ an toàn cho tài khoản Admin
                     boolean isTargetAdmin = "ADMIN".equalsIgnoreCase(s.role) || "Quản trị viên".equalsIgnoreCase(s.role);
+                    boolean isSelf = (Session.getUserId() != null && java.util.Objects.equals(s.id, Session.getUserId()))
+                            || (Session.getUsername() != null && Session.getUsername().equalsIgnoreCase(s.username));
                     boolean canModify = Session.isAdmin() || !isTargetAdmin;
                     editBtn.setDisable(!canModify);
-                    lockBtn.setDisable(!canModify);
-                    delBtn.setDisable(!canModify);
+                    lockBtn.setDisable(!canModify || isSelf);
+                    delBtn.setDisable(!canModify || isSelf);
 
                     setGraphic(box);
                 }
@@ -552,6 +558,53 @@ public class StaffView {
         dialog.getDialogPane().getButtonTypes().addAll(ButtonType.CANCEL, ButtonType.OK);
         Util.styleDialogButtons(dialog, isEdit ? "Lưu thay đổi" : "Thêm nhân viên", "Hủy bỏ");
 
+        boolean isSelfEdit = isEdit && ((Session.getUserId() != null && java.util.Objects.equals(existing.id, Session.getUserId()))
+                || (Session.getUsername() != null && Session.getUsername().equalsIgnoreCase(existing.username)));
+        if (isSelfEdit) {
+            roleBox.setDisable(true);
+        }
+
+        Button okBtn = (Button) dialog.getDialogPane().lookupButton(ButtonType.OK);
+        if (okBtn != null) {
+            okBtn.addEventFilter(javafx.event.ActionEvent.ACTION, ev -> {
+                String u = username.getText().trim();
+                String fn = fullName.getText().trim();
+                String em = email.getText().trim();
+                String ph = phone.getText().trim();
+                String p = password.getText().trim();
+
+                if (u.isEmpty() || fn.isEmpty()) {
+                    Util.error("Vui lòng nhập đầy đủ Tên đăng nhập và Họ tên.");
+                    ev.consume();
+                    return;
+                }
+                if (u.length() > 30) {
+                    Util.error("Tên đăng nhập không được vượt quá 30 ký tự.");
+                    ev.consume();
+                    return;
+                }
+                if (fn.length() > 30) {
+                    Util.error("Họ và tên không được vượt quá 30 ký tự.");
+                    ev.consume();
+                    return;
+                }
+                if (!em.isEmpty() && !em.matches("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$")) {
+                    Util.error("Định dạng email không hợp lệ.");
+                    ev.consume();
+                    return;
+                }
+                if (!ph.isEmpty() && !ph.matches("^\\d{10}$")) {
+                    Util.error("Số điện thoại phải gồm đúng 10 chữ số (hoặc để trống).");
+                    ev.consume();
+                    return;
+                }
+                if (!isEdit && !p.isEmpty() && p.length() < 6) {
+                    Util.error("Mật khẩu phải từ 6 ký tự trở lên.");
+                    ev.consume();
+                }
+            });
+        }
+
         dialog.setResultConverter(bt -> {
             if (bt == ButtonType.OK) {
                 String u = username.getText().trim();
@@ -560,11 +613,6 @@ public class StaffView {
                 String ph = phone.getText().trim();
                 String role = roleFromDisplay(roleBox.getValue());
                 String jt = roleDisplay(role);
-
-                if (u.isEmpty() || fn.isEmpty()) {
-                    Util.info("Vui lòng nhập đầy đủ Tên đăng nhập và Họ tên.");
-                    return null;
-                }
 
                 if (isEdit) {
                     if (chosenImage[0] != null) {

@@ -1,5 +1,6 @@
 package com.example.hotel_management_project.Controller;
 
+import com.example.hotel_management_project.DTO.Request.ShiftAssignmentBatchRequest;
 import com.example.hotel_management_project.DTO.Request.ShiftAssignmentRequest;
 import com.example.hotel_management_project.DTO.Response.ApiResponse;
 import com.example.hotel_management_project.DTO.Response.PageResponse;
@@ -35,6 +36,22 @@ public class ShiftAssignmentController {
         result.put("shiftAssignment", response);
 
         apiResponse.setMessage("Phân ca làm việc thành công");
+        apiResponse.setResult(result);
+        return ResponseEntity.ok(apiResponse);
+    }
+
+    @PostMapping("/batch")
+    public ResponseEntity<ApiResponse> createBatchShiftAssignments(@RequestBody @Valid ShiftAssignmentBatchRequest request) {
+        Map<String, Object> result = shiftAssignmentService.createBatchShiftAssignments(request);
+        int createdCount = ((Number) result.get("createdCount")).intValue();
+        int skippedCount = ((Number) result.get("skippedCount")).intValue();
+
+        String msg = skippedCount > 0
+                ? String.format("Phân ca thành công %d ngày (đã bỏ qua %d ngày trùng lịch).", createdCount, skippedCount)
+                : String.format("Phân ca thành công %d ngày làm việc.", createdCount);
+
+        ApiResponse apiResponse = new ApiResponse();
+        apiResponse.setMessage(msg);
         apiResponse.setResult(result);
         return ResponseEntity.ok(apiResponse);
     }

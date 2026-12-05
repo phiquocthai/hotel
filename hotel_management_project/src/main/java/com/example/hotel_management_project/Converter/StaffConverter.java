@@ -18,6 +18,10 @@ public class StaffConverter {
     public Staff toStaffEntity(StaffRequest staffRequest) {
         if (staffRequest == null) return null;
         Staff staffEntity = modelMapper.map(staffRequest, Staff.class);
+        staffEntity.setUsername(trimOrNull(staffRequest.getUsername()));
+        staffEntity.setEmail(trimOrNull(staffRequest.getEmail()));
+        staffEntity.setPhoneNumber(trimOrNull(staffRequest.getPhoneNumber()));
+        staffEntity.setFullName(trimOrNull(staffRequest.getFullName()));
         if (staffRequest.getProfileImage() != null) {
             staffEntity.setProfileImage(staffRequest.getProfileImage());
         }
@@ -32,10 +36,10 @@ public class StaffConverter {
     }
 
     public void updateEntity(StaffRequest request, Staff entity) {
-        entity.setUsername(request.getUsername());
-        entity.setEmail(request.getEmail());
-        entity.setPhoneNumber(request.getPhoneNumber());
-        entity.setFullName(request.getFullName());
+        entity.setUsername(trimOrNull(request.getUsername()));
+        entity.setEmail(trimOrNull(request.getEmail()));
+        entity.setPhoneNumber(trimOrNull(request.getPhoneNumber()));
+        entity.setFullName(trimOrNull(request.getFullName()));
         entity.setRole(request.getRole());
         if (request.getProfileImage() != null && !request.getProfileImage().isBlank()) {
             entity.setProfileImage(request.getProfileImage());
@@ -44,5 +48,11 @@ public class StaffConverter {
         if (request.getActive() != null) {
             entity.setActive(request.getActive());
         }
+    }
+
+    private String trimOrNull(String value) {
+        if (value == null) return null;
+        String trimmed = value.trim();
+        return trimmed.isEmpty() ? null : trimmed;
     }
 }

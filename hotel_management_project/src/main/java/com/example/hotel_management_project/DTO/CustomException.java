@@ -10,6 +10,11 @@ public class CustomException extends RuntimeException{
         this.errorCode = errorCode;
     }
 
+    public CustomException(ErrorCode errorCode, String customMessage) {
+        super(customMessage != null && !customMessage.isBlank() ? customMessage : errorCode.getMessage());
+        this.errorCode = errorCode;
+    }
+
     public ErrorCode getErrorCode() {
         return errorCode;
     }

@@ -15,6 +15,8 @@ import java.util.List;
 public interface ServiceRepo extends JpaRepository<Service, Long> {
     boolean existsByName(String name);
     boolean existsByNameAndIdNot(String name, Long id);
+    boolean existsByNameIgnoreCaseAndActiveTrue(String name);
+    boolean existsByNameIgnoreCaseAndActiveTrueAndIdNot(String name, Long id);
 
     @Query("SELECT s FROM Service s WHERE s.active = true")
     Page<Service> findByActiveTrue(Pageable pageable);

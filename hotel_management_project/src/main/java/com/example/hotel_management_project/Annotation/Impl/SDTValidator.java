@@ -7,10 +7,10 @@ import jakarta.validation.ConstraintValidatorContext;
 public class SDTValidator implements ConstraintValidator<SDT, String> {
     @Override
     public boolean isValid(String value, ConstraintValidatorContext context) {
-        if (value.equals("") || value.isBlank()) {
+        if (value == null || value.isBlank()) {
             return true;
         }
         // Check if the value is a valid phone number (10 digits)
-        return value.matches("^\\d{10}$");
+        return value.trim().matches("^\\d{10}$");
     }
 }

@@ -22,7 +22,6 @@ public class StaffRequest {
     @Size(min = 6, max = 255, message = "Mật khẩu phải từ 6 ký tự trở lên")
     private String password;
 
-    @NotBlank(message = "Số điện thoại không được để trống")
     @SDT
     private String phoneNumber;
 
@@ -30,7 +29,6 @@ public class StaffRequest {
     @Size(max = 30, message = "Họ và tên không được vượt quá 30 ký tự")
     private String fullName;
 
-    @NotBlank(message = "Chức danh không được để trống")
     @Size(max = 50, message = "Chức danh không được vượt quá 50 ký tự")
     private String jobTitle;
 

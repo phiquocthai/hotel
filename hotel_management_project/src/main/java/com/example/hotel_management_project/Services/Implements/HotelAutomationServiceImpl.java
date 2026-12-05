@@ -109,11 +109,15 @@ public class HotelAutomationServiceImpl implements HotelAutomationService {
 
                 Room room = booking.getRoom();
                 if (room != null) {
-                    List<Booking> activeList = bookingRepo.findByRoomIdAndStatusIn(
+                    List<Booking> activeNowList = bookingRepo.findByRoomIdAndStatusIn(
                             room.getId(), List.of(BookingStatus.DANG_O, BookingStatus.DAT_TRUOC)).stream()
                             .filter(b -> !b.getId().equals(booking.getId()))
+                            .filter(b -> b.getStatus() == BookingStatus.DANG_O
+                                    || (b.getCheckInDate() != null && !b.getCheckInDate().isAfter(today)))
                             .toList();
-                    if (activeList.isEmpty() && room.getStatus() != RoomStatus.DANG_BAO_TRI) {
+                    if (activeNowList.isEmpty()
+                            && room.getStatus() != RoomStatus.DANG_BAO_TRI
+                            && room.getStatus() != RoomStatus.DANG_DON) {
                         room.setStatus(RoomStatus.TRONG);
                         roomRepo.save(room);
                     }
@@ -126,12 +130,10 @@ public class HotelAutomationServiceImpl implements HotelAutomationService {
     }
 
     /**
-     * 2. Đến ngày trả phòng thực tế / dự kiến, hoặc trạng thái đặt phòng là DA_TRA
-     * (Đã trả phòng):
-     * - Đơn đặt phòng chuyển sang DA_TRA.
-     * - Trạng thái phòng chuyển sang DANG_DON (Đang dọn) để dọn dẹp vệ sinh.
-     * - Đảm bảo nếu đơn đặt phòng đã trả thì phòng không bao giờ bị kẹt ở trạng
-     * thái Đang ở.
+     * 2. Đồng bộ trạng thái trả phòng & dọn phòng khi ĐÃ CÓ thời gian trả thực tế:
+     * - Không tự ý trả phòng theo expectedCheckOutDate lúc 00:01 sáng khi khách chưa làm thủ tục trả phòng.
+     * - Chỉ hoàn tất đơn sang DA_TRA và chuyển phòng sang DANG_DON khi actualCheckOutTime <= hiện tại.
+     * - Đồng bộ phòng cho đơn Đang ở (DANG_O) và đơn Đặt trước có ngày nhận <= hôm nay.
      */
     @Override
     @Transactional(propagation = Propagation.REQUIRES_NEW)
@@ -140,25 +142,17 @@ public class HotelAutomationServiceImpl implements HotelAutomationService {
         LocalDate today = LocalDate.now();
         LocalDateTime now = LocalDateTime.now();
 
-        // Bước 1: Quét các đơn đặt phòng DANG_O đã đến ngày trả thực tế hoặc ngày trả
-        // dự kiến
+        // Bước 1: Chỉ hoàn tất các đơn DANG_O đã ghi nhận actualCheckOutTime đến hạn
         List<Booking> stayingList = bookingRepo.findByStatusWithDetails(BookingStatus.DANG_O);
         for (Booking booking : stayingList) {
-            LocalDate expectedCheckOut = booking.getExpectedCheckOutDate();
             LocalDateTime actualCheckOutTime = booking.getActualCheckOutTime();
 
-            boolean isDueActual = actualCheckOutTime != null && !now.isBefore(actualCheckOutTime);
-            boolean isDueExpected = expectedCheckOut != null && !today.isBefore(expectedCheckOut);
-
-            if (isDueActual || isDueExpected) {
+            if (actualCheckOutTime != null && !now.isBefore(actualCheckOutTime)) {
                 booking.setStatus(BookingStatus.DA_TRA);
-                if (booking.getActualCheckOutTime() == null) {
-                    booking.setActualCheckOutTime(now);
-                }
 
-                String checkoutNote = "[Hệ thống] Đã đến ngày trả phòng ("
-                        + (actualCheckOutTime != null ? actualCheckOutTime.toLocalDate() : expectedCheckOut)
-                        + "), tự động hoàn tất lưu trú và chuyển trạng thái phòng sang Đang dọn.";
+                String checkoutNote = "[Hệ thống] Đã đến giờ trả phòng thực tế ("
+                        + actualCheckOutTime.toLocalDate()
+                        + "), hoàn tất đơn đặt phòng và chuyển phòng sang Đang dọn.";
                 if (booking.getNote() != null && !booking.getNote().isBlank()) {
                     if (!booking.getNote().contains("[Hệ thống]")) {
                         booking.setNote(booking.getNote() + " | " + checkoutNote);
@@ -169,27 +163,32 @@ public class HotelAutomationServiceImpl implements HotelAutomationService {
 
                 Room room = booking.getRoom();
                 if (room != null && room.getStatus() != RoomStatus.DANG_BAO_TRI) {
-                    room.setStatus(RoomStatus.DANG_DON);
-                    roomRepo.save(room);
+                    List<Booking> otherStaying = bookingRepo.findByRoomIdAndStatusIn(
+                            room.getId(), List.of(BookingStatus.DANG_O)).stream()
+                            .filter(b -> !b.getId().equals(booking.getId()))
+                            .toList();
+                    if (otherStaying.isEmpty()) {
+                        room.setStatus(RoomStatus.DANG_DON);
+                        roomRepo.save(room);
+                    }
                 }
 
                 bookingRepo.save(booking);
                 count++;
-                log.info("Tự động trả phòng đơn đặt ID #{} và chuyển phòng {} sang trạng thái Đang dọn.",
+                log.info("Hoàn tất trả phòng đơn đặt ID #{} và chuyển phòng {} sang trạng thái Đang dọn.",
                         booking.getId(), room != null ? room.getRoomNumber() : "N/A");
             }
         }
 
         // Bước 2: Đồng bộ phòng cho các đơn đặt phòng đã trả (DA_TRA):
-        // Nếu đặt phòng là Đã trả phòng mà phòng vẫn đang ở trạng thái 'Đang ở', chuyển
-        // ngay sang 'Đang dọn'
+        // Nếu đặt phòng là Đã trả phòng mà phòng vẫn đang ở trạng thái 'Đang ở', chuyển ngay sang 'Đang dọn'
         List<Booking> checkedOutList = bookingRepo.findByStatusWithDetails(BookingStatus.DA_TRA);
         for (Booking b : checkedOutList) {
             Room r = b.getRoom();
             if (r != null && r.getStatus() == RoomStatus.DANG_O) {
                 List<Booking> activeList = bookingRepo.findByRoomIdAndStatusIn(
                         r.getId(), List.of(BookingStatus.DANG_O));
-                if (activeList.isEmpty() && r.getStatus() != RoomStatus.DANG_BAO_TRI) {
+                if (activeList.isEmpty()) {
                     r.setStatus(RoomStatus.DANG_DON);
                     roomRepo.save(r);
                     log.info("Đồng bộ phòng {}: đơn đặt phòng đã trả -> chuyển trạng thái phòng sang Đang dọn.",
@@ -198,10 +197,12 @@ public class HotelAutomationServiceImpl implements HotelAutomationService {
             }
         }
 
-        // Bước 3: Đảm bảo phòng đang có khách ở (DANG_O) -> DANG_O và phòng đặt trước
-        // (DAT_TRUOC) -> DAT_TRUOC
-        List<Booking> currentStaying = bookingRepo.findByStatusWithDetails(BookingStatus.DANG_O);
-        for (Booking b : currentStaying) {
+        // Bước 3: Đảm bảo phòng đang có khách ở (DANG_O) -> DANG_O,
+        // và phòng chỉ chuyển TRONG -> DAT_TRUOC với các đơn có ngày nhận <= hôm nay (không khóa phòng cho đơn tương lai)
+        for (Booking b : stayingList) {
+            if (b.getStatus() != BookingStatus.DANG_O) {
+                continue;
+            }
             Room r = b.getRoom();
             if (r != null && r.getStatus() != RoomStatus.DANG_O && r.getStatus() != RoomStatus.DANG_BAO_TRI) {
                 r.setStatus(RoomStatus.DANG_O);
@@ -214,11 +215,12 @@ public class HotelAutomationServiceImpl implements HotelAutomationService {
         List<Booking> currentReserved = bookingRepo.findByStatusWithDetails(BookingStatus.DAT_TRUOC);
         for (Booking b : currentReserved) {
             Room r = b.getRoom();
-            if (r != null && r.getStatus() == RoomStatus.TRONG) {
+            if (r != null && r.getStatus() == RoomStatus.TRONG
+                    && b.getCheckInDate() != null && !b.getCheckInDate().isAfter(today)) {
                 r.setStatus(RoomStatus.DAT_TRUOC);
                 roomRepo.save(r);
-                log.info("Đồng bộ phòng {}: đơn đặt phòng đặt trước -> chuyển trạng thái phòng sang Đặt trước.",
-                        r.getRoomNumber());
+                log.info("Đồng bộ phòng {}: đơn đặt phòng đến ngày nhận ({}) -> chuyển trạng thái phòng sang Đặt trước.",
+                        r.getRoomNumber(), b.getCheckInDate());
             }
         }
 

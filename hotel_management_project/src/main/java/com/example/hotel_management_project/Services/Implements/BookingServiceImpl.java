@@ -68,14 +68,20 @@ public class BookingServiceImpl implements BookingService {
 
         // Chuẩn nghiệp vụ PMS: Đặt phòng mới luôn ở trạng thái ĐẶT TRƯỚC (DAT_TRUOC),
         // KHÔNG có Ngày nhận thực tế (chỉ ghi nhận khi nhân viên thực hiện thao tác Nhận phòng / Check-in).
-        validateRoomAvailableForBooking(room, null);
+        LocalDate checkInDate = request.getCheckInDate() != null ? request.getCheckInDate() : LocalDate.now();
+        LocalDate expectedOutDate = request.getExpectedCheckOutDate();
+        validateRoomAvailableForBooking(room, null, checkInDate, expectedOutDate);
 
         request.setStatus(BookingStatus.DAT_TRUOC);
         request.setActualCheckInTime(null);
         request.setActualCheckOutTime(null);
 
-        room.setStatus(RoomStatus.DAT_TRUOC);
-        roomRepo.save(room);
+        // Chỉ chuyển phòng sang ĐẶT TRƯỚC ngay nếu ngày nhận <= hôm nay;
+        // đơn đặt trước cho ngày tương lai vẫn giữ trạng thái hiện tại của phòng (VD: TRONG) để khách hôm nay thuê được.
+        if (room.getStatus() == RoomStatus.TRONG && !checkInDate.isAfter(LocalDate.now())) {
+            room.setStatus(RoomStatus.DAT_TRUOC);
+            roomRepo.save(room);
+        }
 
         Booking booking = bookingConverter.toBookingEntity(request, customer, room);
         booking.setStatus(BookingStatus.DAT_TRUOC);
@@ -132,7 +138,7 @@ public class BookingServiceImpl implements BookingService {
 
         if (checkRoom != null && (effectiveStatus == BookingStatus.DAT_TRUOC || effectiveStatus == BookingStatus.DANG_O)) {
             if (isRoomChanged || isReactivating) {
-                validateRoomAvailableForBooking(checkRoom, booking.getId());
+                validateRoomAvailableForBooking(checkRoom, booking.getId(), effectiveIn, effectiveOut);
             } else if (effectiveStatus == BookingStatus.DANG_O && oldStatus != BookingStatus.DANG_O) {
                 if (checkRoom.getStatus() == RoomStatus.DANG_BAO_TRI) {
                     throw new CustomException(ErrorCode.ROOM_UNDER_MAINTENANCE);
@@ -140,7 +146,9 @@ public class BookingServiceImpl implements BookingService {
                 if (checkRoom.getStatus() == RoomStatus.DANG_DON) {
                     throw new CustomException(ErrorCode.ROOM_NOT_READY);
                 }
-                ensureNoOtherActiveBooking(checkRoom.getId(), booking.getId());
+                ensureNoOtherActiveBooking(checkRoom.getId(), booking.getId(), effectiveIn, effectiveOut);
+            } else {
+                ensureNoOtherActiveBooking(checkRoom.getId(), booking.getId(), effectiveIn, effectiveOut);
             }
         }
 
@@ -168,10 +176,7 @@ public class BookingServiceImpl implements BookingService {
                     saved.setActualCheckOutTime(null);
                     saved = bookingRepo.save(saved);
                 }
-                if (targetRoom.getStatus() != RoomStatus.DANG_BAO_TRI) {
-                    targetRoom.setStatus(RoomStatus.DAT_TRUOC);
-                    roomRepo.save(targetRoom);
-                }
+                releaseRoomIfNoActiveBooking(targetRoom, null);
             } else if (saved.getStatus() == BookingStatus.DA_TRA) {
                 if (saved.getActualCheckOutTime() == null) {
                     saved.setActualCheckOutTime(LocalDateTime.now());
@@ -275,6 +280,17 @@ public class BookingServiceImpl implements BookingService {
             throw new CustomException(ErrorCode.BOOKING_CANNOT_CANCEL_OR_CHECKIN);
         }
 
+        LocalDateTime effectiveActualIn = request.getActualCheckInTime() != null
+                ? request.getActualCheckInTime()
+                : LocalDateTime.now();
+        LocalDate newOutDate = request.getActualCheckOutDate() != null
+                ? request.getActualCheckOutDate()
+                : request.getExpectedCheckOutDate();
+        LocalDate effectiveOutForCheck = newOutDate != null ? newOutDate : booking.getExpectedCheckOutDate();
+        if (effectiveOutForCheck != null && effectiveOutForCheck.isBefore(effectiveActualIn.toLocalDate())) {
+            throw new CustomException(ErrorCode.INVALID_BOOKING_DATE);
+        }
+
         Room room = booking.getRoom();
         if (room != null) {
             if (room.getStatus() == RoomStatus.DANG_BAO_TRI) {
@@ -283,27 +299,17 @@ public class BookingServiceImpl implements BookingService {
             if (room.getStatus() == RoomStatus.DANG_DON) {
                 throw new CustomException(ErrorCode.ROOM_NOT_READY);
             }
-            ensureNoOtherActiveBooking(room.getId(), booking.getId());
+            ensureNoOtherActiveBooking(room.getId(), booking.getId(), effectiveActualIn.toLocalDate(), effectiveOutForCheck);
 
             room.setStatus(RoomStatus.DANG_O);
             roomRepo.save(room);
         }
 
         booking.setStatus(BookingStatus.DANG_O);
-
-        LocalDateTime effectiveActualIn = request.getActualCheckInTime() != null
-                ? request.getActualCheckInTime()
-                : LocalDateTime.now();
         booking.setActualCheckInTime(effectiveActualIn);
         booking.setActualCheckOutTime(null);
 
-        LocalDate newOutDate = request.getActualCheckOutDate() != null
-                ? request.getActualCheckOutDate()
-                : request.getExpectedCheckOutDate();
         if (newOutDate != null) {
-            if (newOutDate.isBefore(effectiveActualIn.toLocalDate())) {
-                throw new CustomException(ErrorCode.INVALID_BOOKING_DATE);
-            }
             booking.setExpectedCheckOutDate(newOutDate);
         }
 
@@ -379,25 +385,32 @@ public class BookingServiceImpl implements BookingService {
     }
 
     /**
-     * Kiểm tra phòng phải ở trạng thái TRỐNG và không có đơn đặt trước / đang ở nào khác.
+     * Kiểm tra phòng khả dụng cho khoảng ngày [targetStart, targetEnd):
+     * - Đặt ngay hôm nay (targetStart <= today): phòng hiện tại phải ở trạng thái TRONG.
+     * - Đặt trước cho ngày tương lai (targetStart > today): chỉ cần không trùng lịch với các đơn DANG_O / DAT_TRUOC hiện có.
      */
-    private void validateRoomAvailableForBooking(Room room, Long excludeBookingId) {
+    private void validateRoomAvailableForBooking(Room room, Long excludeBookingId, LocalDate targetStart, LocalDate targetEnd) {
         if (room.getStatus() == RoomStatus.DANG_BAO_TRI) {
             throw new CustomException(ErrorCode.ROOM_UNDER_MAINTENANCE);
         }
-        if (room.getStatus() == RoomStatus.DANG_O) {
-            throw new CustomException(ErrorCode.ROOM_ALREADY_OCCUPIED);
+        LocalDate effectiveStart = targetStart != null ? targetStart : LocalDate.now();
+        if (!effectiveStart.isAfter(LocalDate.now())) {
+            if (room.getStatus() == RoomStatus.DANG_O) {
+                throw new CustomException(ErrorCode.ROOM_ALREADY_OCCUPIED);
+            }
+            if (room.getStatus() == RoomStatus.DAT_TRUOC) {
+                throw new CustomException(ErrorCode.ROOM_ALREADY_RESERVED);
+            }
+            if (room.getStatus() == RoomStatus.DANG_DON) {
+                throw new CustomException(ErrorCode.ROOM_NOT_READY);
+            }
         }
-        if (room.getStatus() == RoomStatus.DAT_TRUOC) {
-            throw new CustomException(ErrorCode.ROOM_ALREADY_RESERVED);
-        }
-        if (room.getStatus() == RoomStatus.DANG_DON) {
-            throw new CustomException(ErrorCode.ROOM_NOT_READY);
-        }
-        ensureNoOtherActiveBooking(room.getId(), excludeBookingId);
+        ensureNoOtherActiveBooking(room.getId(), excludeBookingId, effectiveStart, targetEnd);
     }
 
-    private void ensureNoOtherActiveBooking(Long roomId, Long excludeBookingId) {
+    private void ensureNoOtherActiveBooking(Long roomId, Long excludeBookingId, LocalDate targetStart, LocalDate targetEnd) {
+        LocalDate today = LocalDate.now();
+        LocalDate queryStart = targetStart != null ? targetStart : today;
         List<Booking> activeList = bookingRepo.findByRoomIdAndStatusIn(
                 roomId, List.of(BookingStatus.DANG_O, BookingStatus.DAT_TRUOC));
         for (Booking b : activeList) {
@@ -405,32 +418,60 @@ public class BookingServiceImpl implements BookingService {
                 continue;
             }
             if (b.getStatus() == BookingStatus.DANG_O) {
-                throw new CustomException(ErrorCode.ROOM_ALREADY_OCCUPIED);
+                LocalDate stayStart = b.getActualCheckInTime() != null
+                        ? b.getActualCheckInTime().toLocalDate()
+                        : (b.getCheckInDate() != null ? b.getCheckInDate() : today);
+                LocalDate stayEnd = b.getExpectedCheckOutDate();
+                if (!queryStart.isAfter(today) || datesOverlap(stayStart, stayEnd, queryStart, targetEnd)) {
+                    throw new CustomException(ErrorCode.ROOM_ALREADY_OCCUPIED);
+                }
             }
             if (b.getStatus() == BookingStatus.DAT_TRUOC) {
-                throw new CustomException(ErrorCode.ROOM_ALREADY_RESERVED);
+                if (datesOverlap(b.getCheckInDate(), b.getExpectedCheckOutDate(), queryStart, targetEnd)) {
+                    throw new CustomException(ErrorCode.ROOM_ALREADY_RESERVED,
+                            "Phòng đã có đơn đặt trước trùng khoảng thời gian ("
+                                    + b.getCheckInDate() + " – "
+                                    + (b.getExpectedCheckOutDate() != null ? b.getExpectedCheckOutDate() : b.getCheckInDate())
+                                    + ")");
+                }
             }
         }
     }
 
+    private boolean datesOverlap(LocalDate s1, LocalDate e1, LocalDate s2, LocalDate e2) {
+        if (s1 == null || s2 == null) {
+            return true;
+        }
+        LocalDate effE1 = (e1 != null && e1.isAfter(s1)) ? e1 : s1.plusDays(1);
+        LocalDate effE2 = (e2 != null && e2.isAfter(s2)) ? e2 : s2.plusDays(1);
+        return s1.isBefore(effE2) && s2.isBefore(effE1);
+    }
+
     /**
-     * Giải phóng phòng về TRONG khi hủy hoặc đổi phòng nếu không còn lượt đặt/ở nào khác.
+     * Giải phóng phòng về TRONG khi hủy hoặc đổi phòng nếu không còn lượt ở hoặc đặt trước đến hạn hôm nay.
      */
     private void releaseRoomIfNoActiveBooking(Room room, Long excludeBookingId) {
         if (room == null || room.getStatus() == RoomStatus.DANG_BAO_TRI) {
             return;
         }
+        LocalDate today = LocalDate.now();
         List<Booking> remaining = bookingRepo.findByRoomIdAndStatusIn(
                         room.getId(), List.of(BookingStatus.DANG_O, BookingStatus.DAT_TRUOC)).stream()
                 .filter(b -> excludeBookingId == null || !excludeBookingId.equals(b.getId()))
                 .toList();
 
         boolean hasStaying = remaining.stream().anyMatch(b -> b.getStatus() == BookingStatus.DANG_O);
-        boolean hasReserved = remaining.stream().anyMatch(b -> b.getStatus() == BookingStatus.DAT_TRUOC);
+        boolean hasReservedDueToday = remaining.stream().anyMatch(b ->
+                b.getStatus() == BookingStatus.DAT_TRUOC
+                        && b.getCheckInDate() != null
+                        && !b.getCheckInDate().isAfter(today));
 
         if (hasStaying) {
             room.setStatus(RoomStatus.DANG_O);
-        } else if (hasReserved) {
+        } else if (room.getStatus() == RoomStatus.DANG_DON) {
+            // Giữ nguyên trạng thái đang dọn cho đến khi buồng phòng hoàn tất
+            return;
+        } else if (hasReservedDueToday) {
             room.setStatus(RoomStatus.DAT_TRUOC);
         } else {
             room.setStatus(RoomStatus.TRONG);

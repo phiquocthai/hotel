@@ -12,6 +12,7 @@ import com.example.hotel_management_project.Services.WorkShiftService;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.stream.Collectors;
@@ -62,9 +63,9 @@ public class WorkShiftServiceImpl implements WorkShiftService {
     }
 
     @Override
+    @Transactional
     public WorkShiftResponse createWorkShift(WorkShiftRequest workShiftRequest) {
-        // Implementation for creating a new work shift
-        checkWorkShift(workShiftRequest);
+        validateWorkShift(workShiftRequest, null);
         WorkShift workShift = workShiftConverter.toWorkShiftEntity(workShiftRequest);
         if (workShift.getActive() == null) {
             workShift.setActive(true);
@@ -72,42 +73,56 @@ public class WorkShiftServiceImpl implements WorkShiftService {
         WorkShift savedWorkShift = workShiftRepo.save(workShift);
         return workShiftConverter.toWorkShiftResponse(savedWorkShift);
     }
+
     @Override
+    @Transactional
     public WorkShiftResponse updateWorkShift(Long id, WorkShiftRequest workShiftRequest) {
-        // Implementation for updating an existing work shift
         WorkShift existingWorkShift = workShiftRepo.findById(id)
                 .orElseThrow(() -> new CustomException(ErrorCode.WORK_SHIFT_NOT_FOUND));
-        checkWorkShift(workShiftRequest);
+        validateWorkShift(workShiftRequest, id);
         existingWorkShift.setShiftName(workShiftRequest.getName());
         existingWorkShift.setStartTime(workShiftRequest.getStartTime());
         existingWorkShift.setEndTime(workShiftRequest.getEndTime());
 
-        WorkShift workShift= workShiftRepo.save(existingWorkShift);
-        WorkShiftResponse workShiftResponse= workShiftConverter.toWorkShiftResponse(workShift);
-        return workShiftResponse;
+        WorkShift workShift = workShiftRepo.save(existingWorkShift);
+        return workShiftConverter.toWorkShiftResponse(workShift);
     }
+
     @Override
+    @Transactional
     public void deleteWorkShiftById(Long id) {
         WorkShift workShift = workShiftRepo.findById(id)
                 .orElseThrow(() -> new CustomException(ErrorCode.WORK_SHIFT_NOT_FOUND));
         workShift.setActive(false);
         workShiftRepo.save(workShift);
     }
+
     public void checkWorkShift(WorkShiftRequest workShiftRequest) {
+        validateWorkShift(workShiftRequest, null);
+    }
 
-        if (workShiftRepo.existsByShiftName(workShiftRequest.getName())) {
+    private void validateWorkShift(WorkShiftRequest workShiftRequest, Long excludeId) {
+        if (workShiftRequest.getStartTime() == null || workShiftRequest.getEndTime() == null
+                || workShiftRequest.getStartTime().equals(workShiftRequest.getEndTime())) {
+            throw new CustomException(ErrorCode.INVALID_WORK_SHIFT_TIME,
+                    "Giờ kết thúc phải khác giờ bắt đầu (hỗ trợ cả ca qua đêm như 22:00 – 06:00)");
+        }
+
+        String normalizedName = workShiftRequest.getName() != null ? workShiftRequest.getName().trim() : "";
+        boolean nameExists = excludeId == null
+                ? workShiftRepo.existsByShiftNameIgnoreCaseAndActiveTrue(normalizedName)
+                : workShiftRepo.existsByShiftNameIgnoreCaseAndActiveTrueAndIdNot(normalizedName, excludeId);
+        if (nameExists) {
             throw new CustomException(ErrorCode.WORK_SHIFT_EXISTED);
         }
 
-        if (!workShiftRequest.getStartTime().isBefore(workShiftRequest.getEndTime())) {
-            throw new CustomException(ErrorCode.INVALID_WORK_SHIFT_TIME);
+        boolean timeExists = excludeId == null
+                ? workShiftRepo.existsByStartTimeAndEndTimeAndActiveTrue(
+                        workShiftRequest.getStartTime(), workShiftRequest.getEndTime())
+                : workShiftRepo.existsByStartTimeAndEndTimeAndActiveTrueAndIdNot(
+                        workShiftRequest.getStartTime(), workShiftRequest.getEndTime(), excludeId);
+        if (timeExists) {
+            throw new CustomException(ErrorCode.WORK_SHIFT_TIME_OVERLAPPED);
         }
-
-        if (workShiftRepo.existsByStartTimeAndEndTime(
-                workShiftRequest.getStartTime(),
-                workShiftRequest.getEndTime())) {
-            throw new CustomException(ErrorCode.WORK_SHIFT_EXISTED);
-        }
-
     }
 }

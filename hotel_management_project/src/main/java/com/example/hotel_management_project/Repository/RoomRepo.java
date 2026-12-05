@@ -14,6 +14,7 @@ import java.util.List;
 @Repository
 public interface RoomRepo extends JpaRepository<Room, Long> {
     boolean existsByRoomNumber(String roomNumber);
+    boolean existsByRoomTypeIdAndActiveTrue(Long roomTypeId);
 
     @Query("SELECT r FROM Room r WHERE r.active = true")
     Page<Room> findByActiveTrue(Pageable pageable);

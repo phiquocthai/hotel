@@ -51,14 +51,14 @@ public class CustomerController {
                                                       @RequestParam(required = false, defaultValue = "10") int pageSize,
                                                       @RequestParam(required = false, defaultValue = "id") String sortBy,
                                                       @RequestParam(required = false, defaultValue = "asc") String sortDir,
-
+                                                      @RequestParam(required = false) String keyword,
                                                       @ModelAttribute CustomerRequest request)
     {
         Sort sort = sortDir.equalsIgnoreCase("asc") ? Sort.by(sortBy).ascending() : Sort.by(sortBy).descending();
 
         Pageable pageable = PageRequest.of(Math.max(0, pageNo - 1), Math.max(1, pageSize), sort);
 
-        PageResponse<CustomerResponse> customerPage = customerService.getCustomer(pageable,request);
+        PageResponse<CustomerResponse> customerPage = customerService.getCustomer(pageable, request, keyword);
         return customerPage;
 
     }

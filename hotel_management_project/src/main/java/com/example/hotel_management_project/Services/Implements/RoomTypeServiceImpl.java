@@ -5,6 +5,7 @@ import com.example.hotel_management_project.DTO.Request.RoomTypeRequest;
 import com.example.hotel_management_project.DTO.Response.PageResponse;
 import com.example.hotel_management_project.DTO.Response.RoomTypeResponse;
 import com.example.hotel_management_project.Models.Entity.RoomType;
+import com.example.hotel_management_project.Repository.RoomRepo;
 import com.example.hotel_management_project.Repository.RoomTypeRepo;
 import com.example.hotel_management_project.Services.RoomTypeService;
 import com.example.hotel_management_project.DTO.CustomException;
@@ -34,15 +35,18 @@ public class RoomTypeServiceImpl implements RoomTypeService {
 
     private final RoomTypeRepo roomTypeRepo;
     private final RoomTypeConverter roomTypeConverter;
+    private final RoomRepo roomRepo;
 
-    public RoomTypeServiceImpl(RoomTypeRepo roomTypeRepo, RoomTypeConverter roomTypeConverter) {
+    public RoomTypeServiceImpl(RoomTypeRepo roomTypeRepo, RoomTypeConverter roomTypeConverter, RoomRepo roomRepo) {
         this.roomTypeRepo = roomTypeRepo;
         this.roomTypeConverter = roomTypeConverter;
+        this.roomRepo = roomRepo;
     }
 
     @Override
     public RoomTypeResponse createRoomType(RoomTypeRequest request) {
-        if (roomTypeRepo.existsByName(request.getName())) {
+        String name = request.getName() != null ? request.getName().trim() : "";
+        if (roomTypeRepo.existsByNameIgnoreCase(name)) {
             throw new CustomException(ErrorCode.ROOM_TYPE_EXISTED); 
         }
 
@@ -59,7 +63,8 @@ public class RoomTypeServiceImpl implements RoomTypeService {
         RoomType existingRoomType = roomTypeRepo.findById(id)
                 .orElseThrow(() -> new CustomException(ErrorCode.ROOM_TYPE_NOT_FOUND));
 
-        if (!existingRoomType.getName().equals(request.getName()) && roomTypeRepo.existsByName(request.getName())) {
+        String name = request.getName() != null ? request.getName().trim() : "";
+        if (roomTypeRepo.existsByNameIgnoreCaseAndIdNot(name, id)) {
             throw new CustomException(ErrorCode.ROOM_TYPE_EXISTED);
         }
 
@@ -125,6 +130,9 @@ public class RoomTypeServiceImpl implements RoomTypeService {
     public void deleteRoomType(Long id) {
         RoomType roomType = roomTypeRepo.findById(id)
                 .orElseThrow(() -> new CustomException(ErrorCode.ROOM_TYPE_NOT_FOUND));
+        if (roomRepo.existsByRoomTypeIdAndActiveTrue(id)) {
+            throw new CustomException(ErrorCode.ROOM_TYPE_IN_USE);
+        }
         roomType.setActive(false);
         roomTypeRepo.save(roomType);
     }

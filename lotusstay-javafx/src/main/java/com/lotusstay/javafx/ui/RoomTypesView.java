@@ -540,37 +540,44 @@ public class RoomTypesView {
         dialog.getDialogPane().getButtonTypes().addAll(ButtonType.CANCEL, ButtonType.OK);
         Util.styleDialogButtons(dialog, isEdit ? "Lưu thay đổi" : "Thêm loại phòng", "Hủy bỏ");
 
-        dialog.setResultConverter(bt -> {
-            if (bt == ButtonType.OK) {
+        Button okBtn = (Button) dialog.getDialogPane().lookupButton(ButtonType.OK);
+        if (okBtn != null) {
+            okBtn.addEventFilter(javafx.event.ActionEvent.ACTION, ev -> {
                 String nameVal = name.getText().trim();
                 if (nameVal.isBlank()) {
                     Util.error("Tên loại phòng không được để trống.");
-                    return null;
+                    ev.consume();
+                    return;
                 }
                 if (nameVal.length() > 50) {
                     Util.error("Tên loại phòng không được vượt quá 50 ký tự.");
-                    return null;
+                    ev.consume();
+                    return;
                 }
-                BigDecimal priceVal;
                 try {
-                    priceVal = new BigDecimal(price.getText().trim());
+                    BigDecimal priceVal = new BigDecimal(price.getText().trim());
                     if (priceVal.compareTo(BigDecimal.ZERO) <= 0) throw new IllegalArgumentException();
                 } catch (Exception ex) {
                     Util.error("Giá cơ bản phải là số dương lớn hơn 0.");
-                    return null;
+                    ev.consume();
+                    return;
                 }
-                int maxG;
                 try {
-                    maxG = Integer.parseInt(maxGuests.getText().trim());
+                    int maxG = Integer.parseInt(maxGuests.getText().trim());
                     if (maxG <= 0) throw new IllegalArgumentException();
                 } catch (Exception ex) {
                     Util.error("Số người tối đa phải là số nguyên lớn hơn 0.");
-                    return null;
+                    ev.consume();
                 }
+            });
+        }
 
+        dialog.setResultConverter(bt -> {
+            if (bt == ButtonType.OK) {
+                String nameVal = name.getText().trim();
                 String codeVal = isEdit ? existing.code : null;
-                final BigDecimal finalPrice = priceVal;
-                final Integer finalMaxGuests = maxG;
+                final BigDecimal finalPrice = new BigDecimal(price.getText().trim());
+                final Integer finalMaxGuests = Integer.parseInt(maxGuests.getText().trim());
 
                 Util.runAsync(() -> {
                     String finalImagePath = isEdit ? existingImage : null;

@@ -7,6 +7,7 @@ import com.lotusstay.javafx.net.PageResponse;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
+import javafx.event.ActionEvent;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.control.*;
@@ -26,28 +27,36 @@ public class AttendanceView {
 
     private static final int DEFAULT_PAGE_SIZE = 10;
     private static final DateTimeFormatter DATE_FMT = DateTimeFormatter.ofPattern("dd/MM/yyyy");
-    private static final DateTimeFormatter ISO_FMT  = DateTimeFormatter.ofPattern("yyyy-MM-dd");
+    private static final DateTimeFormatter ISO_FMT = DateTimeFormatter.ofPattern("yyyy-MM-dd");
 
     public static class ShiftFilterOption {
         public Long id;
         public String name;
+
         public ShiftFilterOption(Long id, String name) {
             this.id = id;
             this.name = name;
         }
+
         @Override
-        public String toString() { return name; }
+        public String toString() {
+            return name;
+        }
     }
 
     public static class StatusFilterOption {
         public String code;
         public String label;
+
         public StatusFilterOption(String code, String label) {
             this.code = code;
             this.label = label;
         }
+
         @Override
-        public String toString() { return label; }
+        public String toString() {
+            return label;
+        }
     }
 
     public static BorderPane build() {
@@ -65,7 +74,8 @@ public class AttendanceView {
         Label title = new Label("Bảng chấm công");
         title.getStyleClass().add("page-heading");
 
-        Label sub = new Label("Ghi nhận thời gian vào/ra thực tế, đối soát giờ làm và quản lý tình trạng đủ công, đi trễ, vắng mặt");
+        Label sub = new Label(
+                "Ghi nhận thời gian vào/ra thực tế, đối soát giờ làm và quản lý tình trạng đủ công, đi trễ, vắng mặt");
         sub.getStyleClass().add("page-subtitle");
         titleBox.getChildren().addAll(title, sub);
 
@@ -80,30 +90,17 @@ public class AttendanceView {
         shiftFilterCombo.getItems().add(allShiftsOption);
         Util.runAsync(ApiService::workShifts, shifts -> {
             for (WorkShift ws : shifts) {
-                String lbl = ws.shiftName + (ws.startTime != null && ws.endTime != null ? " (" + ws.startTime + " - " + ws.endTime + ")" : "");
+                String lbl = ws.shiftName
+                        + (ws.startTime != null && ws.endTime != null ? " (" + ws.startTime + " - " + ws.endTime + ")"
+                                : "");
                 shiftFilterCombo.getItems().add(new ShiftFilterOption(ws.id, lbl));
             }
         });
         shiftFilterCombo.setValue(allShiftsOption);
 
         DatePicker dateFilter = new DatePicker();
-        dateFilter.setPromptText("dd/MM/yyyy");
+        Util.applyVnDateFormat(dateFilter);
         dateFilter.setPrefWidth(140);
-        dateFilter.setConverter(new javafx.util.StringConverter<>() {
-            @Override
-            public String toString(LocalDate date) {
-                return date != null ? DATE_FMT.format(date) : "";
-            }
-            @Override
-            public LocalDate fromString(String string) {
-                if (string == null || string.isBlank()) return null;
-                try {
-                    return LocalDate.parse(string.trim(), DATE_FMT);
-                } catch (Exception e) {
-                    return null;
-                }
-            }
-        });
 
         ComboBox<StatusFilterOption> statusFilterCombo = new ComboBox<>();
         statusFilterCombo.setMinWidth(180);
@@ -114,8 +111,7 @@ public class AttendanceView {
                 new StatusFilterOption("DU_CONG", "Đủ công"),
                 new StatusFilterOption("DI_TRE", "Đi trễ"),
                 new StatusFilterOption("VE_SOM", "Về sớm"),
-                new StatusFilterOption("VANG_MAT", "Vắng mặt")
-        );
+                new StatusFilterOption("VANG_MAT", "Vắng mặt"));
         statusFilterCombo.setValue(allStatusOption);
 
         Button searchBtn = new Button("🔍 Tìm kiếm");
@@ -131,7 +127,8 @@ public class AttendanceView {
         sortOrder.getItems().addAll("STT tăng dần", "STT giảm dần");
         sortOrder.setValue("STT tăng dần");
 
-        HBox toolbar = new HBox(10, staffSearchField, shiftFilterCombo, dateFilter, statusFilterCombo, searchBtn, refreshBtn, toolSpacer);
+        HBox toolbar = new HBox(10, staffSearchField, shiftFilterCombo, dateFilter, statusFilterCombo, searchBtn,
+                refreshBtn, toolSpacer);
         toolbar.setAlignment(Pos.CENTER_LEFT);
 
         // ── Table ─────────────────────────────────────────────────────────
@@ -159,9 +156,11 @@ public class AttendanceView {
                 sortOrder.setValue("STT tăng dần");
             }
         });
+        final boolean[] suppressSortReload = new boolean[] { false };
         sortOrder.valueProperty().addListener((obs, oldV, newV) -> {
             idHeader.setText("STT " + ("STT giảm dần".equals(newV) ? "▼" : "▲"));
-            if (reloadPageRef[0] != null) reloadPageRef[0].run();
+            if (!suppressSortReload[0] && reloadPageRef[0] != null)
+                reloadPageRef[0].run();
         });
         idCol.setCellValueFactory(d -> new SimpleStringProperty(
                 d.getValue().id != null ? String.valueOf(d.getValue().id) : "—"));
@@ -174,7 +173,8 @@ public class AttendanceView {
                     setGraphic(null);
                 } else {
                     setText(item);
-                    setStyle("-fx-font-family: 'Inter', sans-serif; -fx-font-weight: 800; -fx-text-fill: #F59E0B; -fx-font-size: 14px; -fx-padding: 11 10;");
+                    setStyle(
+                            "-fx-font-family: 'Inter', sans-serif; -fx-font-weight: 800; -fx-text-fill: #F59E0B; -fx-font-size: 14px; -fx-padding: 11 10;");
                     setAlignment(Pos.CENTER);
                 }
             }
@@ -197,7 +197,8 @@ public class AttendanceView {
                     setText(null);
                 } else {
                     setText(item);
-                    setStyle("-fx-font-family: 'Inter', sans-serif; -fx-font-weight: 800; -fx-text-fill: #FFFFFF; -fx-font-size: 14px; -fx-padding: 11 12;");
+                    setStyle(
+                            "-fx-font-family: 'Inter', sans-serif; -fx-font-weight: 800; -fx-text-fill: #FFFFFF; -fx-font-size: 14px; -fx-padding: 11 12;");
                     setAlignment(Pos.CENTER_LEFT);
                 }
             }
@@ -220,7 +221,8 @@ public class AttendanceView {
                     setText(null);
                 } else {
                     setText(item);
-                    setStyle("-fx-font-family: 'Inter', sans-serif; -fx-font-size: 13.5px; -fx-text-fill: #F59E0B; -fx-font-weight: 700; -fx-padding: 11 12;");
+                    setStyle(
+                            "-fx-font-family: 'Inter', sans-serif; -fx-font-size: 13.5px; -fx-text-fill: #F59E0B; -fx-font-weight: 700; -fx-padding: 11 12;");
                     setAlignment(Pos.CENTER_LEFT);
                 }
             }
@@ -240,7 +242,8 @@ public class AttendanceView {
                     setText(null);
                 } else {
                     setText(item);
-                    setStyle("-fx-font-family: 'Inter', sans-serif; -fx-font-size: 13.5px; -fx-text-fill: #CBD5E1; -fx-font-weight: 600; -fx-padding: 11 12;");
+                    setStyle(
+                            "-fx-font-family: 'Inter', sans-serif; -fx-font-size: 13.5px; -fx-text-fill: #CBD5E1; -fx-font-weight: 600; -fx-padding: 11 12;");
                     setAlignment(Pos.CENTER_LEFT);
                 }
             }
@@ -260,7 +263,8 @@ public class AttendanceView {
                     setText(null);
                 } else {
                     setText(item);
-                    setStyle("-fx-font-family: 'Inter', sans-serif; -fx-font-size: 13.5px; -fx-text-fill: #F1F5F9; -fx-font-weight: 600; -fx-padding: 11 10;");
+                    setStyle(
+                            "-fx-font-family: 'Inter', sans-serif; -fx-font-size: 13.5px; -fx-text-fill: #F1F5F9; -fx-font-weight: 600; -fx-padding: 11 10;");
                     setAlignment(Pos.CENTER);
                 }
             }
@@ -280,7 +284,8 @@ public class AttendanceView {
                     setText(null);
                 } else {
                     setText(item);
-                    setStyle("-fx-font-family: 'Inter', sans-serif; -fx-font-size: 13.5px; -fx-text-fill: #F1F5F9; -fx-font-weight: 600; -fx-padding: 11 10;");
+                    setStyle(
+                            "-fx-font-family: 'Inter', sans-serif; -fx-font-size: 13.5px; -fx-text-fill: #F1F5F9; -fx-font-weight: 600; -fx-padding: 11 10;");
                     setAlignment(Pos.CENTER);
                 }
             }
@@ -328,7 +333,8 @@ public class AttendanceView {
                     setGraphic(null);
                 } else {
                     setText(item);
-                    setStyle("-fx-font-family: 'Inter', sans-serif; -fx-font-size: 13px; -fx-text-fill: #94A3B8; -fx-padding: 11 12;");
+                    setStyle(
+                            "-fx-font-family: 'Inter', sans-serif; -fx-font-size: 13px; -fx-text-fill: #94A3B8; -fx-padding: 11 12;");
                     setAlignment(Pos.CENTER_LEFT);
                 }
             }
@@ -347,10 +353,12 @@ public class AttendanceView {
         paginationBar.setPadding(new Insets(12, 0, 4, 0));
 
         Label recordInfoLabel = new Label("Hiển thị 0 bản ghi chấm công");
-        recordInfoLabel.setStyle("-fx-font-family: 'Inter', sans-serif; -fx-font-size: 13px; -fx-text-fill: #94A3B8; -fx-font-weight: 600;");
+        recordInfoLabel.setStyle(
+                "-fx-font-family: 'Inter', sans-serif; -fx-font-size: 13px; -fx-text-fill: #94A3B8; -fx-font-weight: 600;");
 
         Label sizeLabel = new Label("Số bản ghi / trang:");
-        sizeLabel.setStyle("-fx-font-family: 'Inter', sans-serif; -fx-font-size: 12.5px; -fx-text-fill: #94A3B8; -fx-font-weight: 500;");
+        sizeLabel.setStyle(
+                "-fx-font-family: 'Inter', sans-serif; -fx-font-size: 12.5px; -fx-text-fill: #94A3B8; -fx-font-weight: 500;");
 
         ComboBox<Integer> pageSizeCombo = new ComboBox<>(FXCollections.observableArrayList(5, 10, 15, 20));
         pageSizeCombo.setValue(DEFAULT_PAGE_SIZE);
@@ -367,8 +375,8 @@ public class AttendanceView {
         paginationBar.getChildren().addAll(leftPagingBox, pagSpacer, pageButtonsBox);
 
         // ── State phân trang & hàm load ───────────────────────────────────
-        int[] currentPage = new int[]{1};
-        int[] currentPageSize = new int[]{DEFAULT_PAGE_SIZE};
+        int[] currentPage = new int[] { 1 };
+        int[] currentPageSize = new int[] { DEFAULT_PAGE_SIZE };
 
         @SuppressWarnings("unchecked")
         java.util.function.Consumer<Integer>[] loadPageHolder = new java.util.function.Consumer[1];
@@ -379,18 +387,25 @@ public class AttendanceView {
             String staffQuery = staffSearchField.getText() == null ? "" : staffSearchField.getText().trim();
             ShiftFilterOption selShift = shiftFilterCombo.getValue();
             Long shiftId = selShift != null ? selShift.id : null;
-            LocalDate selDate = dateFilter.getValue();
+            LocalDate selDate = Util.commitAndGetDate(dateFilter);
             String dateQuery = selDate != null ? ISO_FMT.format(selDate) : null;
             StatusFilterOption selStatus = statusFilterCombo.getValue();
             String statusQuery = (selStatus != null && !"ALL".equalsIgnoreCase(selStatus.code)) ? selStatus.code : null;
 
             String sDir = "STT giảm dần".equals(sortOrder.getValue()) ? "desc" : "asc";
-            Util.runAsync(() -> ApiService.attendancePage(currentPage[0], currentPageSize[0], staffQuery, shiftId, dateQuery, statusQuery, sDir),
+            Util.runAsync(
+                    () -> ApiService.attendancePage(currentPage[0], currentPageSize[0], staffQuery, shiftId, dateQuery,
+                            statusQuery, sDir),
                     (PageResponse<Attendance> page) -> {
-                        data.setAll(page.getContent() != null ? page.getContent() : List.of());
+                        List<Attendance> content = page.getContent() != null ? page.getContent() : List.of();
+                        int totalPages = Math.max(1, page.totalPages);
+                        if (content.isEmpty() && currentPage[0] > 1 && currentPage[0] > totalPages) {
+                            loadPageHolder[0].accept(totalPages);
+                            return;
+                        }
+                        data.setAll(content);
                         table.scrollTo(0);
 
-                        int totalPages = Math.max(1, page.totalPages);
                         long totalElements = page.totalElements;
                         currentPage[0] = page.pageNo;
 
@@ -399,10 +414,12 @@ public class AttendanceView {
                         } else {
                             int from = (page.pageNo - 1) * page.pageSize + 1;
                             int to = (int) Math.min((long) page.pageNo * page.pageSize, totalElements);
-                            recordInfoLabel.setText("Hiển thị " + from + " – " + to + " trên tổng " + totalElements + " bản ghi chấm công");
+                            recordInfoLabel.setText("Hiển thị " + from + " – " + to + " trên tổng " + totalElements
+                                    + " bản ghi chấm công");
                         }
 
-                        renderPageButtons(pageButtonsBox, currentPage[0], totalPages, newPage -> loadPageHolder[0].accept(newPage));
+                        renderPageButtons(pageButtonsBox, currentPage[0], totalPages,
+                                newPage -> loadPageHolder[0].accept(newPage));
                     });
         };
 
@@ -411,7 +428,7 @@ public class AttendanceView {
         // ── Action cell: Nút Sửa (xanh) & Nút Xóa (đỏ) ─────────────────────
         actionCol.setCellFactory(col -> new TableCell<>() {
             private final Button editBtn = new Button("Sửa");
-            private final Button delBtn  = new Button("Xóa");
+            private final Button delBtn = new Button("Xóa");
             private final HBox box = new HBox(8, editBtn, delBtn);
 
             {
@@ -437,7 +454,8 @@ public class AttendanceView {
                 delBtn.setOnAction(e -> {
                     Attendance att = getTableView().getItems().get(getIndex());
                     String staffName = (att.shiftAssignment != null && att.shiftAssignment.staff != null)
-                            ? att.shiftAssignment.staff.fullName : "nhân viên";
+                            ? att.shiftAssignment.staff.fullName
+                            : "nhân viên";
                     Alert confirm = new Alert(Alert.AlertType.CONFIRMATION,
                             "Bạn có chắc chắn muốn xóa bản ghi chấm công STT #" + att.id + " của " + staffName + "?");
                     confirm.setHeaderText("Xác nhận xóa chấm công");
@@ -466,7 +484,13 @@ public class AttendanceView {
             staffSearchField.clear();
             shiftFilterCombo.setValue(allShiftsOption);
             dateFilter.setValue(null);
+            if (dateFilter.getEditor() != null) {
+                dateFilter.getEditor().clear();
+            }
             statusFilterCombo.setValue(allStatusOption);
+            suppressSortReload[0] = true;
+            sortOrder.setValue("STT tăng dần");
+            suppressSortReload[0] = false;
             loadPageHolder[0].accept(1);
         });
 
@@ -534,7 +558,8 @@ public class AttendanceView {
         Button b = new Button(String.valueOf(page));
         b.setStyle(pageButtonStyle(active));
         b.setOnAction(e -> {
-            if (!active) onSelect.accept(page);
+            if (!active)
+                onSelect.accept(page);
         });
         return b;
     }
@@ -558,9 +583,11 @@ public class AttendanceView {
     // ── Dialog sửa chấm công (Modern Card Modal) ────────────────────────────
     private static void openEditDialog(Attendance att, Runnable reload) {
         String staffName = (att.shiftAssignment != null && att.shiftAssignment.staff != null)
-                ? att.shiftAssignment.staff.fullName : "—";
+                ? att.shiftAssignment.staff.fullName
+                : "—";
         String shiftName = (att.shiftAssignment != null && att.shiftAssignment.workShift != null)
-                ? att.shiftAssignment.workShift.shiftName : "—";
+                ? att.shiftAssignment.workShift.shiftName
+                : "—";
         String workDate = att.shiftAssignment != null ? formatDisplayDate(att.shiftAssignment.workDate) : "—";
 
         Dialog<Void> dialog = new Dialog<>();
@@ -596,16 +623,20 @@ public class AttendanceView {
         statusBox.setMaxWidth(Double.MAX_VALUE);
         statusBox.setConverter(new javafx.util.StringConverter<>() {
             public String toString(String s) {
-                if (s == null) return "";
+                if (s == null)
+                    return "";
                 return switch (s) {
-                    case "DU_CONG"  -> "Đủ công";
-                    case "DI_TRE"   -> "Đi trễ";
-                    case "VE_SOM"   -> "Về sớm";
+                    case "DU_CONG" -> "Đủ công";
+                    case "DI_TRE" -> "Đi trễ";
+                    case "VE_SOM" -> "Về sớm";
                     case "VANG_MAT" -> "Vắng mặt";
                     default -> s;
                 };
             }
-            public String fromString(String s) { return s; }
+
+            public String fromString(String s) {
+                return s;
+            }
         });
 
         TextField noteField = new TextField(att.note != null ? att.note : "");
@@ -616,9 +647,15 @@ public class AttendanceView {
         HBox.setHgrow(ciBox, Priority.ALWAYS);
         HBox.setHgrow(coBox, Priority.ALWAYS);
 
+        Label overnightHint = new Label(
+                "ℹ️ Nếu là ca đêm (giờ ra nhỏ hơn giờ vào), hệ thống tự cộng +1 ngày cho giờ ra.");
+        overnightHint.setWrapText(true);
+        overnightHint.setStyle("-fx-font-size: 11.5px; -fx-text-fill: #94A3B8;");
+
         VBox attCard = Util.createSectionCard("2. GIỜ VÀO / RA THỰC TẾ & TRẠNG THÁI", "#10B981");
         attCard.getChildren().addAll(
                 new HBox(12, ciBox, coBox),
+                overnightHint,
                 Util.labeledField("Trạng thái công (*)", statusBox),
                 Util.labeledField("Ghi chú", noteField));
 
@@ -626,60 +663,91 @@ public class AttendanceView {
         modalContent.setPadding(new Insets(16, 20, 14, 20));
         modalContent.setPrefWidth(500);
 
-        Util.setScrollableContent(dialog, modalContent, 520);
+        Util.setScrollableContent(dialog, modalContent, 540);
         dialog.getDialogPane().getButtonTypes().addAll(ButtonType.CANCEL, ButtonType.OK);
         Util.styleDialogButtons(dialog, "Lưu thay đổi", "Hủy bỏ");
 
-        dialog.setResultConverter(bt -> {
-            if (bt == ButtonType.OK) {
-                String ci   = checkInField.getText().trim();
-                String co   = checkOutField.getText().trim().isEmpty() ? null : checkOutField.getText().trim();
-                String stat = statusBox.getValue();
-                String note = noteField.getText().trim();
-                Util.runAsync(() -> ApiService.updateAttendance(att.id, ci, co, stat, note), a -> reload.run());
+        Long shiftAssignmentId = att.shiftAssignment != null ? att.shiftAssignment.id : null;
+        String rawWorkDate = att.shiftAssignment != null ? att.shiftAssignment.workDate : null;
+
+        Button okBtn = (Button) dialog.getDialogPane().lookupButton(ButtonType.OK);
+        okBtn.addEventFilter(ActionEvent.ACTION, ev -> {
+            if (shiftAssignmentId == null) {
+                Util.error("Bản ghi chấm công thiếu mã phân ca (shiftAssignmentId), không thể cập nhật.");
+                ev.consume();
+                return;
             }
-            return null;
+            String ci = checkInField.getText() != null ? checkInField.getText().trim() : "";
+            String co = checkOutField.getText() != null ? checkOutField.getText().trim() : "";
+            String stat = statusBox.getValue();
+
+            if (!"VANG_MAT".equals(stat) && ci.isEmpty()) {
+                Util.error("Vui lòng nhập Giờ vào thực tế (HH:mm) hoặc chọn trạng thái Vắng mặt.");
+                ev.consume();
+                return;
+            }
+            if (!ci.isEmpty() && !ci.matches("^([01]?\\d|2[0-3]):[0-5]\\d$")) {
+                Util.error("Giờ vào thực tế phải đúng định dạng HH:mm (VD: 06:00 hoặc 22:30).");
+                ev.consume();
+                return;
+            }
+            if (!co.isEmpty() && !co.matches("^([01]?\\d|2[0-3]):[0-5]\\d$")) {
+                Util.error("Giờ ra thực tế phải đúng định dạng HH:mm (VD: 14:00 hoặc 06:00).");
+                ev.consume();
+                return;
+            }
+
+            String finalCi = ci.isEmpty() ? null : ci;
+            String finalCo = co.isEmpty() ? null : co;
+            String note = noteField.getText() != null ? noteField.getText().trim() : "";
+            Util.runAsync(() -> ApiService.updateAttendance(
+                    att.id, shiftAssignmentId, rawWorkDate, finalCi, finalCo, stat, note), a -> reload.run());
         });
         dialog.showAndWait();
     }
 
     private static String statusLabel(String s) {
-        if (s == null) return "—";
+        if (s == null)
+            return "—";
         return switch (s.toUpperCase()) {
-            case "DU_CONG"  -> "ĐỦ CÔNG";
-            case "DI_TRE"   -> "ĐI TRỄ";
-            case "VE_SOM"   -> "VỀ SỚM";
+            case "DU_CONG" -> "ĐỦ CÔNG";
+            case "DI_TRE" -> "ĐI TRỄ";
+            case "VE_SOM" -> "VỀ SỚM";
             case "VANG_MAT" -> "VẮNG MẶT";
             default -> s;
         };
     }
 
     private static String statusBadgeClass(String s) {
-        if (s == null) return "badge-trong";
+        if (s == null)
+            return "badge-trong";
         return switch (s.toUpperCase()) {
-            case "DU_CONG"  -> "badge-dang_o";
-            case "DI_TRE"   -> "badge-orange";
-            case "VE_SOM"   -> "badge-bao_tri";
+            case "DU_CONG" -> "badge-trong";
+            case "DI_TRE" -> "badge-orange";
+            case "VE_SOM" -> "badge-blue";
             case "VANG_MAT" -> "badge-huy";
             default -> "badge-trong";
         };
     }
 
     private static String formatDisplayDate(String dateStr) {
-        if (dateStr == null || dateStr.isBlank()) return "—";
+        if (dateStr == null || dateStr.isBlank())
+            return "—";
         try {
             if (dateStr.contains("-")) {
                 LocalDate d = LocalDate.parse(dateStr.trim(), ISO_FMT);
                 return DATE_FMT.format(d);
             }
-        } catch (Exception ignored) {}
+        } catch (Exception ignored) {
+        }
         return dateStr;
     }
 
     private static VBox buildFormField(String labelText, Control inputControl) {
         VBox box = new VBox(6);
         Label label = new Label(labelText);
-        label.setStyle("-fx-font-family: 'Inter', sans-serif; -fx-font-size: 13px; -fx-font-weight: 700; -fx-text-fill: #E2E8F0;");
+        label.setStyle(
+                "-fx-font-family: 'Inter', sans-serif; -fx-font-size: 13px; -fx-font-weight: 700; -fx-text-fill: #E2E8F0;");
         box.getChildren().addAll(label, inputControl);
         return box;
     }

@@ -174,6 +174,25 @@ public class Util {
     }
 
     /**
+     * Đồng bộ giá trị người dùng gõ tay trong ô DatePicker trước khi đọc getValue().
+     */
+    public static LocalDate commitAndGetDate(DatePicker dp) {
+        if (dp == null) {
+            return null;
+        }
+        String text = dp.getEditor() != null ? dp.getEditor().getText() : null;
+        if (text == null || text.isBlank()) {
+            dp.setValue(null);
+            return null;
+        }
+        LocalDate parsed = parseFlexibleDate(text);
+        if (parsed != null) {
+            dp.setValue(parsed);
+        }
+        return dp.getValue();
+    }
+
+    /**
      * Tạo khung trường nhập liệu gồm nhãn rõ nét phía trên và control phía dưới.
      */
     public static VBox labeledField(String label, Node field) {

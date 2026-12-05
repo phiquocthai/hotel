@@ -15,6 +15,10 @@ import java.util.List;
 public interface WorkShiftRepo extends JpaRepository<WorkShift, Long> {
     boolean existsByShiftName(String shiftName);
     boolean existsByStartTimeAndEndTime(LocalTime startTime, LocalTime endTime);
+    boolean existsByShiftNameIgnoreCaseAndActiveTrue(String shiftName);
+    boolean existsByShiftNameIgnoreCaseAndActiveTrueAndIdNot(String shiftName, Long id);
+    boolean existsByStartTimeAndEndTimeAndActiveTrue(LocalTime startTime, LocalTime endTime);
+    boolean existsByStartTimeAndEndTimeAndActiveTrueAndIdNot(LocalTime startTime, LocalTime endTime, Long id);
 
     @Query("SELECT w FROM WorkShift w WHERE w.active = true")
     Page<WorkShift> findByActiveTrue(Pageable pageable);

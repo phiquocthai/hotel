@@ -776,25 +776,33 @@ public class RoomsView {
         dialog.getDialogPane().getButtonTypes().addAll(ButtonType.CANCEL, ButtonType.OK);
         Util.styleDialogButtons(dialog, isEdit ? "Lưu thay đổi" : "Thêm phòng", "Hủy bỏ");
 
-        dialog.setResultConverter(bt -> {
-            if (bt == ButtonType.OK) {
+        Button roomOkBtn = (Button) dialog.getDialogPane().lookupButton(ButtonType.OK);
+        if (roomOkBtn != null) {
+            roomOkBtn.addEventFilter(javafx.event.ActionEvent.ACTION, ev -> {
                 String numVal = number.getText().trim();
                 if (numVal.isBlank()) {
                     Util.error("Số phòng không được để trống.");
-                    return null;
+                    ev.consume();
+                    return;
                 }
                 if (typeBox.getValue() == null) {
                     Util.error("Vui lòng chọn loại phòng.");
-                    return null;
+                    ev.consume();
+                    return;
                 }
-                int fl;
                 try {
-                    fl = Integer.parseInt(floor.getText().trim());
+                    Integer.parseInt(floor.getText().trim());
                 } catch (Exception ex) {
                     Util.error("Tầng phải là số nguyên.");
-                    return null;
+                    ev.consume();
                 }
+            });
+        }
 
+        dialog.setResultConverter(bt -> {
+            if (bt == ButtonType.OK) {
+                String numVal = number.getText().trim();
+                int fl = Integer.parseInt(floor.getText().trim());
                 Long typeId = typeBox.getValue().id;
                 String st = statusBox.getValue();
                 String noteVal = notes.getText().trim();
@@ -861,17 +869,37 @@ public class RoomsView {
         Util.setScrollableContent(dialog, form, 540);
         dialog.getDialogPane().getButtonTypes().addAll(ButtonType.CANCEL, ButtonType.OK);
 
-        dialog.setResultConverter(bt -> {
-            if (bt == ButtonType.OK) {
+        Button okBtn = (Button) dialog.getDialogPane().lookupButton(ButtonType.OK);
+        if (okBtn != null) {
+            okBtn.addEventFilter(javafx.event.ActionEvent.ACTION, ev -> {
                 Long customerId = customerBox.getValue() != null ? customerBox.getValue().id : null;
-                if (customerId == null && (newName.getText() == null || newName.getText().isBlank())) {
+                String nameVal = newName.getText() != null ? newName.getText().trim() : "";
+                String phoneVal = newPhone.getText() != null ? newPhone.getText().trim() : "";
+                if (customerId == null && nameVal.isBlank()) {
                     Util.error("Vui lòng chọn khách hàng hoặc nhập tên khách mới.");
-                    return null;
+                    ev.consume();
+                    return;
+                }
+                if (customerId == null && nameVal.length() > 30) {
+                    Util.error("Tên khách hàng mới không được vượt quá 30 ký tự.");
+                    ev.consume();
+                    return;
+                }
+                if (customerId == null && !phoneVal.isEmpty() && !phoneVal.matches("^\\d{10}$")) {
+                    Util.error("Số điện thoại khách mới phải gồm đúng 10 chữ số (hoặc để trống).");
+                    ev.consume();
+                    return;
                 }
                 if (checkOut.getValue() == null || checkOut.getValue().isBefore(today)) {
                     Util.error("Ngày trả dự kiến phải bằng hoặc sau hôm nay (" + today.format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy")) + ").");
-                    return null;
+                    ev.consume();
                 }
+            });
+        }
+
+        dialog.setResultConverter(bt -> {
+            if (bt == ButtonType.OK) {
+                Long customerId = customerBox.getValue() != null ? customerBox.getValue().id : null;
                 LocalDate selectedOut = checkOut.getValue();
                 Util.runAsync(() -> {
                     Booking created = ApiService.createBooking(

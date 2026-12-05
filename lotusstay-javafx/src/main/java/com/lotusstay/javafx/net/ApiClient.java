@@ -83,10 +83,14 @@ public class ApiClient {
         try {
             HttpResponse<String> resp = CLIENT.send(request, HttpResponse.BodyHandlers.ofString());
             if (resp.statusCode() == 401) {
-                throw new ApiException("Phiên đăng nhập không hợp lệ hoặc đã hết hạn. Vui lòng đăng nhập lại.");
+                String serverMsg = extractMessage(resp.body());
+                throw new ApiException(serverMsg != null ? serverMsg
+                        : "Phiên đăng nhập không hợp lệ hoặc đã hết hạn. Vui lòng đăng nhập lại.");
             }
             if (resp.statusCode() == 403) {
-                throw new ApiException("Bạn không có quyền thực hiện hành động này.");
+                String serverMsg = extractMessage(resp.body());
+                throw new ApiException(serverMsg != null ? serverMsg
+                        : "Bạn không có quyền thực hiện hành động này.");
             }
             if (resp.statusCode() >= 400) {
                 throw new ApiException(readError(resp));

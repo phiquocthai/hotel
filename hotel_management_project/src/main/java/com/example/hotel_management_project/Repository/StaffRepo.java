@@ -13,11 +13,15 @@ import org.springframework.stereotype.Repository;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Optional;
 
 @Repository
 public interface StaffRepo extends JpaRepository<Staff, Long> {
     boolean existsByUsername(String username);
     boolean existsByEmail(String email);
+    boolean existsByUsernameIgnoreCase(String username);
+    boolean existsByEmailIgnoreCase(String email);
+    Optional<Staff> findByUsername(String username);
 
     @Query("SELECT s FROM Staff s WHERE s.active = true")
     Page<Staff> findByActiveTrue(Pageable pageable);

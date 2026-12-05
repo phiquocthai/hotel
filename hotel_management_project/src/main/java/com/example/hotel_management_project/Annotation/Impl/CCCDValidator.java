@@ -7,9 +7,9 @@ import jakarta.validation.ConstraintValidatorContext;
 public class CCCDValidator implements ConstraintValidator<CCCD, String> {
     @Override
     public boolean isValid(String value, ConstraintValidatorContext context) {
-        if(value.equals("") || value.isBlank()){
+        if (value == null || value.isBlank()) {
             return true;
         }
-        return value.matches("^[0-9]{12}$");
+        return value.trim().matches("^[0-9]{12}$");
     }
 }

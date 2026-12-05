@@ -443,13 +443,19 @@ public class PaymentMethodsView {
         dialog.getDialogPane().getButtonTypes().addAll(ButtonType.CANCEL, ButtonType.OK);
         Util.styleDialogButtons(dialog, isEdit ? "Lưu thay đổi" : "Thêm phương thức", "Hủy bỏ");
 
+        Button okBtn = (Button) dialog.getDialogPane().lookupButton(ButtonType.OK);
+        if (okBtn != null) {
+            okBtn.addEventFilter(javafx.event.ActionEvent.ACTION, ev -> {
+                if (name.getText().trim().isBlank()) {
+                    Util.error("Tên phương thức thanh toán không được để trống.");
+                    ev.consume();
+                }
+            });
+        }
+
         dialog.setResultConverter(bt -> {
             if (bt == ButtonType.OK) {
                 String nameVal = name.getText().trim();
-                if (nameVal.isBlank()) {
-                    Util.error("Tên phương thức thanh toán không được để trống.");
-                    return null;
-                }
                 boolean isCash = isCashMethod(nameVal);
                 String bankVal = isCash ? "" : bankName.getText().trim();
                 String accVal = isCash ? "" : accNum.getText().trim();

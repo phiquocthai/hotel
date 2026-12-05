@@ -8,6 +8,7 @@ import com.lotusstay.javafx.net.PageResponse;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
+import javafx.event.ActionEvent;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.control.*;
@@ -16,7 +17,10 @@ import javafx.scene.paint.Color;
 
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
+import java.time.temporal.ChronoUnit;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Set;
 
 /**
  * Giao diện Phân ca làm việc — Chuẩn Dark Luxury Theme:
@@ -96,23 +100,8 @@ public class ShiftAssignmentView {
         shiftFilterCombo.setValue(allShiftsOption);
 
         DatePicker dateFilter = new DatePicker();
-        dateFilter.setPromptText("dd/MM/yyyy");
+        Util.applyVnDateFormat(dateFilter);
         dateFilter.setPrefWidth(150);
-        dateFilter.setConverter(new javafx.util.StringConverter<>() {
-            @Override
-            public String toString(LocalDate date) {
-                return date != null ? DATE_FMT.format(date) : "";
-            }
-            @Override
-            public LocalDate fromString(String string) {
-                if (string == null || string.isBlank()) return null;
-                try {
-                    return LocalDate.parse(string.trim(), DATE_FMT);
-                } catch (Exception e) {
-                    return null;
-                }
-            }
-        });
 
         Button searchBtn = new Button("🔍 Tìm kiếm");
         searchBtn.getStyleClass().add("btn-outline");
@@ -156,9 +145,10 @@ public class ShiftAssignmentView {
                 sortOrder.setValue("STT tăng dần");
             }
         });
+        final boolean[] suppressSortReload = new boolean[]{false};
         sortOrder.valueProperty().addListener((obs, oldV, newV) -> {
             idHeader.setText("STT " + ("STT giảm dần".equals(newV) ? "▼" : "▲"));
-            if (reloadPageRef[0] != null) reloadPageRef[0].run();
+            if (!suppressSortReload[0] && reloadPageRef[0] != null) reloadPageRef[0].run();
         });
         idCol.setCellFactory(col -> new TableCell<>() {
             @Override
@@ -321,16 +311,21 @@ public class ShiftAssignmentView {
             String staffQuery = staffSearchField.getText() == null ? "" : staffSearchField.getText().trim();
             ShiftFilterOption selShift = shiftFilterCombo.getValue();
             Long shiftId = selShift != null ? selShift.id : null;
-            LocalDate selDate = dateFilter.getValue();
+            LocalDate selDate = Util.commitAndGetDate(dateFilter);
             String dateQuery = selDate != null ? DATE_FMT.format(selDate) : null;
 
             String sDir = "STT giảm dần".equals(sortOrder.getValue()) ? "desc" : "asc";
             Util.runAsync(() -> ApiService.shiftAssignmentPage(currentPage[0], currentPageSize[0], staffQuery, shiftId, dateQuery, sDir),
                     (PageResponse<ShiftAssignment> page) -> {
-                        data.setAll(page.getContent() != null ? page.getContent() : List.of());
+                        List<ShiftAssignment> content = page.getContent() != null ? page.getContent() : List.of();
+                        int totalPages = Math.max(1, page.totalPages);
+                        if (content.isEmpty() && currentPage[0] > 1 && currentPage[0] > totalPages) {
+                            loadPageHolder[0].accept(totalPages);
+                            return;
+                        }
+                        data.setAll(content);
                         table.scrollTo(0);
 
-                        int totalPages = Math.max(1, page.totalPages);
                         long totalElements = page.totalElements;
                         currentPage[0] = page.pageNo;
 
@@ -378,12 +373,17 @@ public class ShiftAssignmentView {
 
                 delBtn.setOnAction(e -> {
                     ShiftAssignment sa = getTableView().getItems().get(getIndex());
-                    Alert confirm = new Alert(Alert.AlertType.CONFIRMATION,
-                            "Xóa phân ca của nhân viên \"" + (sa.staff != null ? sa.staff.fullName : "")
-                                    + "\" vào ngày " + sa.workDate + "?");
-                    confirm.setHeaderText("Xác nhận xóa phân ca");
+                    String baseMsg = "Xóa phân ca của nhân viên \"" + (sa.staff != null ? sa.staff.fullName : "")
+                            + "\" (" + (sa.workShift != null ? sa.workShift.shiftName : "")
+                            + ") ngày " + sa.workDate + "?";
+                    if (sa.attendance != null) {
+                        baseMsg += "\n\n⚠️ Cảnh báo: Ca trực này đã có dữ liệu chấm công (#" + sa.attendance.id
+                                + " — " + sa.attendance.statusLabel() + "). Nếu xóa phân ca, bản ghi chấm công đi kèm cũng sẽ bị xóa!";
+                    }
+                    Alert confirm = new Alert(Alert.AlertType.CONFIRMATION, baseMsg);
+                    confirm.setHeaderText(sa.attendance != null ? "Cảnh báo xóa phân ca đã chấm công" : "Xác nhận xóa phân ca");
                     confirm.setTitle("LotusStay — Xác nhận");
-                    applyTheme(confirm);
+                    Util.applyTheme(confirm);
                     confirm.showAndWait()
                             .filter(bt -> bt == ButtonType.OK)
                             .ifPresent(bt -> Util.runAsyncVoid(
@@ -407,6 +407,12 @@ public class ShiftAssignmentView {
             staffSearchField.clear();
             shiftFilterCombo.setValue(allShiftsOption);
             dateFilter.setValue(null);
+            if (dateFilter.getEditor() != null) {
+                dateFilter.getEditor().clear();
+            }
+            suppressSortReload[0] = true;
+            sortOrder.setValue("STT tăng dần");
+            suppressSortReload[0] = false;
             loadPageHolder[0].accept(1);
         });
 
@@ -514,18 +520,19 @@ public class ShiftAssignmentView {
         applyTheme(dialog);
         dialog.getDialogPane().setStyle("-fx-background-color: #0A0D14;");
 
-        String badgeText = isEdit && existing.id != null ? "Mã phân ca #" + existing.id : "Lịch trực nhân sự";
+        String badgeText = isEdit && existing.id != null ? "Mã phân ca #" + existing.id : "Xếp lịch đơn / nhiều ngày";
         HBox banner = Util.createDialogTopBanner(
                 isEdit ? "Chỉnh sửa phân ca làm việc" : "Phân ca làm việc mới",
                 badgeText,
                 "#38BDF8");
 
         ComboBox<Staff> staffBox = new ComboBox<>();
-        staffBox.setPromptText("— Đang tải danh sách nhân viên... —");
+        staffBox.setPromptText("— Đang tải nhân viên đang hoạt động... —");
         staffBox.setMaxWidth(Double.MAX_VALUE);
         staffBox.setConverter(new javafx.util.StringConverter<>() {
             public String toString(Staff s) {
-                return s == null ? "" : s.fullName + " (" + s.username + ")";
+                if (s == null) return "";
+                return (s.username != null && !s.username.isBlank()) ? s.fullName + " (" + s.username + ")" : s.fullName;
             }
             public Staff fromString(String s) {
                 return null;
@@ -535,14 +542,129 @@ public class ShiftAssignmentView {
         LocalDate initialDate = isEdit && existing.workDate != null
                 ? Util.parseFlexibleDate(existing.workDate)
                 : LocalDate.now();
-        DatePicker datePicker = new DatePicker(initialDate != null ? initialDate : LocalDate.now());
-        Util.applyVnDateFormat(datePicker);
-        datePicker.setMaxWidth(Double.MAX_VALUE);
+        if (initialDate == null) initialDate = LocalDate.now();
 
-        VBox staffDateCard = Util.createSectionCard("1. NHÂN VIÊN & NGÀY LÀM VIỆC", "#38BDF8");
-        staffDateCard.getChildren().addAll(
-                Util.labeledField("Nhân viên phụ trách (*)", staffBox),
-                Util.labeledField("Ngày làm việc (*)", datePicker));
+        DatePicker fromPicker = new DatePicker(initialDate);
+        DatePicker toPicker = new DatePicker(initialDate);
+        Util.applyVnDateFormat(fromPicker, toPicker);
+        fromPicker.setMaxWidth(Double.MAX_VALUE);
+        toPicker.setMaxWidth(Double.MAX_VALUE);
+
+        String[] dayNames = {"T2", "T3", "T4", "T5", "T6", "T7", "CN"};
+        CheckBox[] dayChecks = new CheckBox[7];
+        FlowPane weekdaysRow = new FlowPane(10, 6);
+        for (int i = 0; i < 7; i++) {
+            CheckBox cb = new CheckBox(dayNames[i]);
+            cb.setSelected(true);
+            cb.setStyle("-fx-text-fill: #E2E8F0; -fx-font-weight: 700; -fx-font-size: 12.5px;");
+            dayChecks[i] = cb;
+            weekdaysRow.getChildren().add(cb);
+        }
+
+        CheckBox skipExistingCb = new CheckBox("Tự bỏ qua ngày đã có lịch ca hoặc trùng giờ trước đó");
+        skipExistingCb.setSelected(true);
+        skipExistingCb.setStyle("-fx-text-fill: #34D399; -fx-font-weight: 700; -fx-font-size: 12.5px;");
+
+        Label rangePreviewLbl = new Label();
+        rangePreviewLbl.setWrapText(true);
+        rangePreviewLbl.setStyle("-fx-text-fill: #38BDF8; -fx-font-size: 12.5px; -fx-font-weight: 700;");
+
+        VBox multiDayOptionsBox = new VBox(8);
+        VBox staffDateCard = Util.createSectionCard(
+                isEdit ? "1. NHÂN VIÊN & NGÀY LÀM VIỆC" : "1. NHÂN VIÊN & KHOẢNG NGÀY LÀM VIỆC", "#38BDF8");
+
+        if (isEdit) {
+            staffDateCard.getChildren().addAll(
+                    Util.labeledField("Nhân viên phụ trách (*)", staffBox),
+                    Util.labeledField("Ngày làm việc (*)", fromPicker));
+        } else {
+            Label dayFilterLbl = new Label("Áp dụng các thứ trong tuần:");
+            dayFilterLbl.setStyle("-fx-font-size: 12px; -fx-font-weight: 700; -fx-text-fill: #94A3B8;");
+
+            Button allDaysBtn = new Button("Cả tuần");
+            allDaysBtn.getStyleClass().add("preset-chip");
+            allDaysBtn.setOnAction(e -> {
+                for (CheckBox cb : dayChecks) cb.setSelected(true);
+            });
+            Button monSatBtn = new Button("T2 – T7");
+            monSatBtn.getStyleClass().add("preset-chip");
+            monSatBtn.setOnAction(e -> {
+                for (int i = 0; i < 7; i++) dayChecks[i].setSelected(i < 6);
+            });
+            Button monFriBtn = new Button("T2 – T6");
+            monFriBtn.getStyleClass().add("preset-chip");
+            monFriBtn.setOnAction(e -> {
+                for (int i = 0; i < 7; i++) dayChecks[i].setSelected(i < 5);
+            });
+            HBox weekdayHeader = new HBox(8, dayFilterLbl, new Region(), allDaysBtn, monSatBtn, monFriBtn);
+            HBox.setHgrow(weekdayHeader.getChildren().get(1), Priority.ALWAYS);
+            weekdayHeader.setAlignment(Pos.CENTER_LEFT);
+
+            multiDayOptionsBox.getChildren().addAll(weekdayHeader, weekdaysRow, skipExistingCb);
+
+            Runnable updateRangePreview = () -> {
+                LocalDate f = fromPicker.getValue();
+                LocalDate t = toPicker.getValue();
+                if (f == null || t == null) {
+                    multiDayOptionsBox.setVisible(false);
+                    multiDayOptionsBox.setManaged(false);
+                    rangePreviewLbl.setText("Chọn Từ ngày và Đến ngày để phân ca.");
+                    return;
+                }
+                if (t.isBefore(f)) {
+                    multiDayOptionsBox.setVisible(false);
+                    multiDayOptionsBox.setManaged(false);
+                    rangePreviewLbl.setText("⚠️ Đến ngày phải bằng hoặc sau Từ ngày.");
+                    return;
+                }
+                boolean isMulti = t.isAfter(f);
+                multiDayOptionsBox.setVisible(isMulti);
+                multiDayOptionsBox.setManaged(isMulti);
+                if (!isMulti) {
+                    rangePreviewLbl.setText("Phân ca đơn: 1 ngày (" + DATE_FMT.format(f) + ")");
+                    return;
+                }
+                long span = ChronoUnit.DAYS.between(f, t) + 1;
+                if (span > 90) {
+                    rangePreviewLbl.setText("⚠️ Khoảng chọn " + span + " ngày vượt quá giới hạn tối đa 90 ngày/lần.");
+                    return;
+                }
+                int count = 0;
+                for (LocalDate d = f; !d.isAfter(t); d = d.plusDays(1)) {
+                    if (dayChecks[d.getDayOfWeek().getValue() - 1].isSelected()) {
+                        count++;
+                    }
+                }
+                rangePreviewLbl.setText("Sẽ phân ca cho " + count + " ngày làm việc ("
+                        + DATE_FMT.format(f) + " → " + DATE_FMT.format(t) + ")");
+            };
+
+            fromPicker.valueProperty().addListener((o, ov, nv) -> {
+                if (nv != null && toPicker.getValue() != null && toPicker.getValue().isBefore(nv)) {
+                    toPicker.setValue(nv);
+                }
+                updateRangePreview.run();
+            });
+            toPicker.valueProperty().addListener((o, ov, nv) -> updateRangePreview.run());
+            for (CheckBox cb : dayChecks) {
+                cb.selectedProperty().addListener((o, ov, nv) -> updateRangePreview.run());
+            }
+            allDaysBtn.addEventHandler(ActionEvent.ACTION, e -> updateRangePreview.run());
+            monSatBtn.addEventHandler(ActionEvent.ACTION, e -> updateRangePreview.run());
+            monFriBtn.addEventHandler(ActionEvent.ACTION, e -> updateRangePreview.run());
+            updateRangePreview.run();
+
+            VBox fromBox = Util.labeledField("Từ ngày (*)", fromPicker);
+            VBox toBox = Util.labeledField("Đến ngày (*)", toPicker);
+            HBox.setHgrow(fromBox, Priority.ALWAYS);
+            HBox.setHgrow(toBox, Priority.ALWAYS);
+
+            staffDateCard.getChildren().addAll(
+                    Util.labeledField("Nhân viên phụ trách (*)", staffBox),
+                    new HBox(12, fromBox, toBox),
+                    multiDayOptionsBox,
+                    rangePreviewLbl);
+        }
 
         ComboBox<WorkShift> shiftBox = new ComboBox<>();
         shiftBox.setPromptText("— Đang tải ca làm việc... —");
@@ -568,11 +690,19 @@ public class ShiftAssignmentView {
         endTimeField.setFocusTraversable(false);
         endTimeField.setStyle(lockFieldBase + " -fx-text-fill: #A78BFA;");
 
+        Label timeNote = new Label("🔒 Giờ bắt đầu và kết thúc tự động lấy theo ca đã chọn.");
+        timeNote.setStyle("-fx-font-size: 11.5px; -fx-text-fill: #94A3B8; -fx-font-style: italic;");
+
         Runnable updateTimes = () -> {
             WorkShift curWs = shiftBox.getValue();
             if (curWs != null) {
                 startTimeField.setText(curWs.startTime != null && !curWs.startTime.isBlank() ? curWs.startTime : "—");
                 endTimeField.setText(curWs.endTime != null && !curWs.endTime.isBlank() ? curWs.endTime : "—");
+                if (curWs.startTime != null && curWs.endTime != null && curWs.endTime.compareTo(curWs.startTime) <= 0) {
+                    timeNote.setText("🌙 Ca qua đêm (kết thúc sáng ngày hôm sau) · Tự động kiểm tra chồng lấn giờ trực.");
+                } else {
+                    timeNote.setText("🔒 Giờ bắt đầu và kết thúc tự động lấy theo ca đã chọn.");
+                }
             } else {
                 startTimeField.setText("—");
                 endTimeField.setText("—");
@@ -584,9 +714,6 @@ public class ShiftAssignmentView {
         quickShiftLabel.setStyle("-fx-font-size: 12px; -fx-font-weight: 700; -fx-text-fill: #F59E0B;");
         FlowPane quickChips = new FlowPane(8, 8);
         VBox quickShiftBox = new VBox(6, quickShiftLabel, quickChips);
-
-        Label timeNote = new Label("🔒 Giờ bắt đầu và kết thúc tự động lấy theo ca đã chọn.");
-        timeNote.setStyle("-fx-font-size: 11.5px; -fx-text-fill: #94A3B8; -fx-font-style: italic;");
 
         VBox startBox = Util.labeledField("Giờ bắt đầu (theo ca)", startTimeField);
         VBox endBox = Util.labeledField("Giờ kết thúc (theo ca)", endTimeField);
@@ -600,20 +727,28 @@ public class ShiftAssignmentView {
                 new HBox(12, startBox, endBox),
                 timeNote);
 
-        // Tải bất đồng bộ danh sách nhân viên và ca làm việc để không đơ giao diện
-        Util.runAsync(ApiService::staff, staffList -> {
+        // Chỉ tải nhân viên đang hoạt động (active = true) để không phân nhầm nhân viên đã khóa
+        Util.runAsync(ApiService::activeStaff, staffList -> {
             staffBox.getItems().setAll(staffList);
             if (isEdit && existing.staff != null) {
+                Staff matched = null;
                 for (Staff s : staffList) {
                     if ((existing.staff.id != null && existing.staff.id.equals(s.id))
                             || (existing.staff.fullName != null && existing.staff.fullName.equalsIgnoreCase(s.fullName))) {
-                        staffBox.setValue(s);
+                        matched = s;
                         break;
                     }
                 }
+                if (matched == null && existing.staff.id != null) {
+                    staffBox.getItems().add(0, existing.staff);
+                    matched = existing.staff;
+                }
+                if (matched != null) {
+                    staffBox.setValue(matched);
+                }
             }
-            if (staffBox.getValue() == null && !staffList.isEmpty()) {
-                staffBox.setValue(staffList.get(0));
+            if (staffBox.getValue() == null && !staffBox.getItems().isEmpty()) {
+                staffBox.setValue(staffBox.getItems().get(0));
             }
         });
 
@@ -627,46 +762,99 @@ public class ShiftAssignmentView {
                 quickChips.getChildren().add(chipBtn);
             }
             if (isEdit && existing.workShift != null) {
+                WorkShift matched = null;
                 for (WorkShift ws : shiftList) {
                     if ((existing.workShift.id != null && existing.workShift.id.equals(ws.id))
                             || (existing.workShift.shiftName != null && existing.workShift.shiftName.equalsIgnoreCase(ws.shiftName))) {
-                        shiftBox.setValue(ws);
+                        matched = ws;
                         break;
                     }
                 }
+                if (matched == null && existing.workShift.id != null) {
+                    shiftBox.getItems().add(0, existing.workShift);
+                    matched = existing.workShift;
+                }
+                if (matched != null) {
+                    shiftBox.setValue(matched);
+                }
             }
-            if (shiftBox.getValue() == null && !shiftList.isEmpty()) {
-                shiftBox.setValue(shiftList.get(0));
+            if (shiftBox.getValue() == null && !shiftBox.getItems().isEmpty()) {
+                shiftBox.setValue(shiftBox.getItems().get(0));
             }
             updateTimes.run();
         });
 
         VBox modalContent = new VBox(12, banner, staffDateCard, shiftCard);
         modalContent.setPadding(new Insets(16, 20, 14, 20));
-        modalContent.setPrefWidth(540);
+        modalContent.setPrefWidth(560);
 
-        Util.setScrollableContent(dialog, modalContent, 560);
+        Util.setScrollableContent(dialog, modalContent, 600);
         dialog.getDialogPane().getButtonTypes().addAll(ButtonType.CANCEL, ButtonType.OK);
         Util.styleDialogButtons(dialog, isEdit ? "Lưu thay đổi" : "Lưu phân ca", "Hủy bỏ");
 
-        dialog.setResultConverter(bt -> {
-            if (bt == ButtonType.OK) {
-                Staff s = staffBox.getValue();
-                WorkShift w = shiftBox.getValue();
-                LocalDate pickedDate = datePicker.getValue();
-                if (s == null || w == null || pickedDate == null) {
-                    Util.info("Vui lòng chọn đầy đủ nhân viên, ca làm và ngày làm việc.");
-                    return null;
-                }
-                String dateStr = DATE_FMT.format(pickedDate);
-                if (isEdit) {
-                    Util.runAsync(() -> ApiService.updateShiftAssignment(existing.id, s.id, w.id, dateStr), updated -> reload.run());
-                } else {
-                    Util.runAsync(() -> ApiService.createShiftAssignment(s.id, w.id, dateStr), sa -> reload.run());
+        Button okBtn = (Button) dialog.getDialogPane().lookupButton(ButtonType.OK);
+        okBtn.addEventFilter(ActionEvent.ACTION, ev -> {
+            Staff s = staffBox.getValue();
+            WorkShift w = shiftBox.getValue();
+            LocalDate fromD = Util.commitAndGetDate(fromPicker);
+            LocalDate toD = isEdit ? fromD : Util.commitAndGetDate(toPicker);
+
+            if (s == null || s.id == null) {
+                Util.error("Danh sách nhân viên chưa sẵn sàng hoặc chưa chọn nhân viên.");
+                ev.consume();
+                return;
+            }
+            if (w == null || w.id == null) {
+                Util.error("Vui lòng chọn ca làm việc.");
+                ev.consume();
+                return;
+            }
+            if (fromD == null || (!isEdit && toD == null)) {
+                Util.error("Vui lòng chọn ngày làm việc hợp lệ (dd/MM/yyyy).");
+                ev.consume();
+                return;
+            }
+            if (!isEdit && toD.isBefore(fromD)) {
+                Util.error("Đến ngày phải bằng hoặc sau Từ ngày.");
+                ev.consume();
+                return;
+            }
+            if (!isEdit && ChronoUnit.DAYS.between(fromD, toD) + 1 > 90) {
+                Util.error("Chỉ hỗ trợ phân ca tối đa 90 ngày trong một lần.");
+                ev.consume();
+                return;
+            }
+
+            if (isEdit) {
+                String dateStr = DATE_FMT.format(fromD);
+                Util.runAsync(() -> ApiService.updateShiftAssignment(existing.id, s.id, w.id, dateStr),
+                        updated -> reload.run());
+                return;
+            }
+
+            if (fromD.equals(toD)) {
+                String dateStr = DATE_FMT.format(fromD);
+                Util.runAsync(() -> ApiService.createShiftAssignment(s.id, w.id, dateStr),
+                        sa -> reload.run());
+                return;
+            }
+
+            Set<Integer> selectedDays = new LinkedHashSet<>();
+            for (int i = 0; i < 7; i++) {
+                if (dayChecks[i].isSelected()) {
+                    selectedDays.add(i + 1);
                 }
             }
-            return null;
+            if (selectedDays.isEmpty()) {
+                Util.error("Vui lòng chọn ít nhất 1 thứ trong tuần để phân ca.");
+                ev.consume();
+                return;
+            }
+            boolean skipDup = skipExistingCb.isSelected();
+            Util.runAsync(() -> ApiService.createShiftAssignmentBatch(
+                    s.id, w.id, fromD, toD, selectedDays, skipDup), res -> reload.run());
         });
+
         dialog.showAndWait();
     }
 

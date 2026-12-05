@@ -14,8 +14,16 @@ import java.util.List;
 @Repository
 public interface ShiftAssignmentRepo extends JpaRepository<ShiftAssignment, Long> {
     boolean existsByStaffIdAndWorkShiftIdAndWorkDate(Long staffId, Long workShiftId, LocalDate workDate);
+    boolean existsByStaffId(Long staffId);
     List<ShiftAssignment> findByStaffId(Long staffId);
     List<ShiftAssignment> findByWorkDate(LocalDate workDate);
+
+    @Query("SELECT sa FROM ShiftAssignment sa JOIN FETCH sa.workShift " +
+            "WHERE sa.staff.id = :staffId AND sa.workDate BETWEEN :fromDate AND :toDate")
+    List<ShiftAssignment> findByStaffIdAndWorkDateBetweenWithShift(
+            @Param("staffId") Long staffId,
+            @Param("fromDate") LocalDate fromDate,
+            @Param("toDate") LocalDate toDate);
 
     @Query(value = "SELECT sa FROM ShiftAssignment sa " +
             "JOIN sa.staff s " +

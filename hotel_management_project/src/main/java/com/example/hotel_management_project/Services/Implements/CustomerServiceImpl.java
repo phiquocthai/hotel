@@ -17,6 +17,7 @@ import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
 import java.util.Objects;
+import java.util.UUID;
 import java.util.stream.Collectors;
 
 @Service
@@ -35,11 +36,23 @@ public class CustomerServiceImpl implements CustomerService {
 
     @Override
     public CustomerResponse createCustomer(CustomerRequest request) {
-        if (customerRepo.existsByEmail(request.getEmail())) {
-            throw new CustomException(ErrorCode.CUSTOMER_EXISTED);
+        Customer customer = customerConverter.toCustomerEntity(request);
+
+        if (customer.getEmail() == null) {
+            customer.setEmail("guest." + System.currentTimeMillis() + "."
+                    + UUID.randomUUID().toString().substring(0, 6) + "@noemail.lotusstay.local");
+        } else if (customerRepo.existsByEmailIgnoreCase(customer.getEmail())) {
+            throw new CustomException(ErrorCode.CUSTOMER_EXISTED, "Email khách hàng đã tồn tại");
         }
 
-        Customer customer = customerConverter.toCustomerEntity(request);
+        if (customer.getCitizenId() != null && customerRepo.existsByCitizenId(customer.getCitizenId())) {
+            throw new CustomException(ErrorCode.CUSTOMER_EXISTED, "Số CCCD đã tồn tại trong hệ thống");
+        }
+
+        if (customer.getActive() == null) {
+            customer.setActive(true);
+        }
+
         customer = customerRepo.save(customer);
         return customerConverter.toCustomerResponse(customer);
     }
@@ -49,8 +62,20 @@ public class CustomerServiceImpl implements CustomerService {
         Customer existingCustomer = customerRepo.findById(id)
                 .orElseThrow(() -> new CustomException(ErrorCode.CUSTOMER_NOT_FOUND));
 
-        if (!existingCustomer.getEmail().equals(request.getEmail()) && customerRepo.existsByEmail(request.getEmail())) {
-            throw new CustomException(ErrorCode.CUSTOMER_EXISTED);
+        String requestedEmail = (request.getEmail() != null && !request.getEmail().isBlank())
+                ? request.getEmail().trim()
+                : existingCustomer.getEmail();
+        if (requestedEmail != null
+                && !requestedEmail.equalsIgnoreCase(existingCustomer.getEmail())
+                && customerRepo.existsByEmailIgnoreCaseAndIdNot(requestedEmail, id)) {
+            throw new CustomException(ErrorCode.CUSTOMER_EXISTED, "Email khách hàng đã tồn tại");
+        }
+
+        String requestedCitizenId = (request.getCitizenId() != null && !request.getCitizenId().isBlank())
+                ? request.getCitizenId().trim()
+                : null;
+        if (requestedCitizenId != null && customerRepo.existsByCitizenIdAndIdNot(requestedCitizenId, id)) {
+            throw new CustomException(ErrorCode.CUSTOMER_EXISTED, "Số CCCD đã tồn tại trong hệ thống");
         }
 
         String oldImagePath = existingCustomer.getImagePath();
@@ -63,7 +88,8 @@ public class CustomerServiceImpl implements CustomerService {
     }
 
     @Override
-    public PageResponse<CustomerResponse> getCustomer(Pageable pageable, CustomerRequest customerRequest) {
+    public PageResponse<CustomerResponse> getCustomer(Pageable pageable, CustomerRequest customerRequest, String keyword) {
+        String trimmedKeyword = (keyword != null && !keyword.trim().isEmpty()) ? keyword.trim() : null;
         String fullName = (customerRequest != null && customerRequest.getFullName() != null && !customerRequest.getFullName().trim().isEmpty())
                 ? customerRequest.getFullName().trim() : null;
         String citizenId = (customerRequest != null && customerRequest.getCitizenId() != null && !customerRequest.getCitizenId().trim().isEmpty())
@@ -73,7 +99,7 @@ public class CustomerServiceImpl implements CustomerService {
         String phoneNumber = (customerRequest != null && customerRequest.getPhoneNumber() != null && !customerRequest.getPhoneNumber().trim().isEmpty())
                 ? customerRequest.getPhoneNumber().trim() : null;
 
-        Page<Customer> page = customerRepo.searchCustomers(fullName, citizenId, email, phoneNumber, pageable);
+        Page<Customer> page = customerRepo.searchCustomers(trimmedKeyword, fullName, citizenId, email, phoneNumber, pageable);
 
         List<CustomerResponse> content = page.getContent().stream()
                 .map(customerConverter::toCustomerResponse)

@@ -77,7 +77,8 @@ public class ServicesServiceImpl implements ServicesService {
 
     @Override
     public ServiceResponse createService(ServiceRequest request) {
-        if (serviceRepo.existsByName(request.getName())) {
+        String name = request.getName() != null ? request.getName().trim() : "";
+        if (serviceRepo.existsByNameIgnoreCaseAndActiveTrue(name)) {
             throw new CustomException(ErrorCode.SERVICE_EXISTED);
         }
 
@@ -94,7 +95,8 @@ public class ServicesServiceImpl implements ServicesService {
         Service existingService = serviceRepo.findById(id)
                 .orElseThrow(() -> new CustomException(ErrorCode.SERVICE_NOT_FOUND));
 
-        if (!existingService.getName().equals(request.getName()) && serviceRepo.existsByName(request.getName())) {
+        String name = request.getName() != null ? request.getName().trim() : "";
+        if (serviceRepo.existsByNameIgnoreCaseAndActiveTrueAndIdNot(name, id)) {
             throw new CustomException(ErrorCode.SERVICE_EXISTED);
         }
 

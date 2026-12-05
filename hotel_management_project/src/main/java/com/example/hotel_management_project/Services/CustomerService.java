@@ -10,7 +10,7 @@ public interface CustomerService {
     CustomerResponse createCustomer(CustomerRequest request);
     CustomerResponse updateCustomer(Long id, CustomerRequest request);
 
-    PageResponse<CustomerResponse> getCustomer(Pageable pageable, CustomerRequest request);
+    PageResponse<CustomerResponse> getCustomer(Pageable pageable, CustomerRequest request, String keyword);
     PageResponse<CustomerResponse> getAllCustomers(Pageable pageable);
     void deleteCustomer(Long id);
 

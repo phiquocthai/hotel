@@ -846,77 +846,103 @@ public class BookingsView {
             cancelBtn.setText("Hủy bỏ");
         }
 
+        okBtn.addEventFilter(javafx.event.ActionEvent.ACTION, ev -> {
+            if (roomBox.getValue() == null) {
+                Util.error("Vui lòng chọn phòng trống.");
+                ev.consume();
+                return;
+            }
+            Room selRoom = roomBox.getValue();
+            String rStatus = selRoom.status != null ? selRoom.status.toUpperCase() : "";
+            if ("BAO_TRI".equals(rStatus) || "DANG_BAO_TRI".equals(rStatus)) {
+                Util.error("Không thể đặt phòng! Phòng " + selRoom.number + " hiện đang bảo trì.");
+                ev.consume();
+                return;
+            }
+            if ("DANG_O".equals(rStatus)) {
+                Util.error("Không thể đặt phòng! Phòng " + selRoom.number + " hiện đang có khách lưu trú.");
+                ev.consume();
+                return;
+            }
+            if ("DAT_TRUOC".equals(rStatus)) {
+                Util.error("Không thể đặt phòng! Phòng " + selRoom.number + " hiện đang ở trạng thái Đặt trước.");
+                ev.consume();
+                return;
+            }
+            if (!"TRONG".equals(rStatus)) {
+                Util.error("Không thể đặt phòng! Chỉ các phòng ở trạng thái 'Trống' mới được phép đặt.");
+                ev.consume();
+                return;
+            }
+
+            if (rbExisting.isSelected()) {
+                if (customerBox.getValue() == null) {
+                    Util.error("Vui lòng chọn khách hàng có sẵn hoặc chuyển sang nhập khách mới.");
+                    ev.consume();
+                    return;
+                }
+            } else {
+                String cName = newName.getText().trim();
+                String cPhone = newPhone.getText().trim();
+                String cCccd = newCitizenId.getText().trim();
+                if (cName.isBlank()) {
+                    Util.error("Họ và tên khách hàng không được để trống.");
+                    ev.consume();
+                    return;
+                }
+                if (cName.length() > 30) {
+                    Util.error("Họ và tên khách hàng không được vượt quá 30 ký tự.");
+                    ev.consume();
+                    return;
+                }
+                if (cPhone.isBlank() || !cPhone.matches("^\\d{10}$")) {
+                    Util.error("Số điện thoại không được để trống và phải gồm đúng 10 chữ số.");
+                    ev.consume();
+                    return;
+                }
+                if (!cCccd.isEmpty() && !cCccd.matches("^\\d{12}$")) {
+                    Util.error("Số CCCD phải gồm đúng 12 chữ số (hoặc để trống).");
+                    ev.consume();
+                    return;
+                }
+            }
+
+            if (checkIn.getValue() == null || checkOut.getValue() == null) {
+                Util.error("Vui lòng chọn ngày nhận dự kiến và ngày trả dự kiến.");
+                ev.consume();
+                return;
+            }
+            if (checkIn.getValue().isBefore(LocalDate.now())) {
+                Util.error("Ngày nhận phòng dự kiến không được nhỏ hơn ngày hôm nay (" + LocalDate.now().format(DateTimeFormatter.ofPattern("dd/MM/yyyy")) + ").");
+                ev.consume();
+                return;
+            }
+            if (checkOut.getValue().isBefore(checkIn.getValue())) {
+                Util.error("Ngày trả phòng dự kiến phải bằng hoặc sau ngày nhận phòng dự kiến.");
+                ev.consume();
+                return;
+            }
+            if (selRoom.roomType != null && selRoom.roomType.maxGuests != null && guestsSpinner.getValue() != null) {
+                if (guestsSpinner.getValue() > selRoom.roomType.maxGuests) {
+                    Util.error("Số lượng khách (" + guestsSpinner.getValue() + " người) vượt quá số người tối đa cho phép của phòng " + selRoom.number + " (" + selRoom.roomType.maxGuests + " người)!");
+                    ev.consume();
+                }
+            }
+        });
+
         dialog.setResultConverter(bt -> {
             if (bt == ButtonType.OK) {
-                if (roomBox.getValue() == null) {
-                    Util.error("Vui lòng chọn phòng trống.");
-                    return null;
-                }
-
-                Room selRoom = roomBox.getValue();
-                String rStatus = selRoom.status != null ? selRoom.status.toUpperCase() : "";
-                if ("BAO_TRI".equals(rStatus) || "DANG_BAO_TRI".equals(rStatus)) {
-                    Util.error("Không thể đặt phòng! Phòng " + selRoom.number + " hiện đang bảo trì.");
-                    return null;
-                }
-                if ("DANG_O".equals(rStatus)) {
-                    Util.error("Không thể đặt phòng! Phòng " + selRoom.number + " hiện đang có khách lưu trú.");
-                    return null;
-                }
-                if ("DAT_TRUOC".equals(rStatus)) {
-                    Util.error("Không thể đặt phòng! Phòng " + selRoom.number + " hiện đang ở trạng thái Đặt trước.");
-                    return null;
-                }
-                if (!"TRONG".equals(rStatus)) {
-                    Util.error("Không thể đặt phòng! Chỉ các phòng ở trạng thái 'Trống' mới được phép đặt.");
-                    return null;
-                }
-
                 Long customerId = null;
                 String cName = null;
                 String cPhone = null;
                 String cCccd = null;
 
                 if (rbExisting.isSelected()) {
-                    if (customerBox.getValue() == null) {
-                        Util.error("Vui lòng chọn khách hàng có sẵn hoặc chuyển sang nhập khách mới.");
-                        return null;
-                    }
                     customerId = customerBox.getValue().id;
                 } else {
                     cName = newName.getText().trim();
                     cPhone = newPhone.getText().trim();
                     cCccd = newCitizenId.getText().trim();
-                    if (cName.isBlank()) {
-                        Util.error("Họ và tên khách hàng không được để trống.");
-                        return null;
-                    }
-                    if (cPhone.isBlank()) {
-                        Util.error("Số điện thoại không được để trống.");
-                        return null;
-                    }
-                }
-
-                if (checkIn.getValue() == null || checkOut.getValue() == null) {
-                    Util.error("Vui lòng chọn ngày nhận dự kiến và ngày trả dự kiến.");
-                    return null;
-                }
-
-                if (checkIn.getValue().isBefore(LocalDate.now())) {
-                    Util.error("Ngày nhận phòng dự kiến không được nhỏ hơn ngày hôm nay (" + LocalDate.now().format(DateTimeFormatter.ofPattern("dd/MM/yyyy")) + ").");
-                    return null;
-                }
-
-                if (checkOut.getValue().isBefore(checkIn.getValue())) {
-                    Util.error("Ngày trả phòng dự kiến phải bằng hoặc sau ngày nhận phòng dự kiến.");
-                    return null;
-                }
-
-                if (selRoom != null && selRoom.roomType != null && selRoom.roomType.maxGuests != null && guestsSpinner.getValue() != null) {
-                    if (guestsSpinner.getValue() > selRoom.roomType.maxGuests) {
-                        Util.error("Số lượng khách (" + guestsSpinner.getValue() + " người) vượt quá số người tối đa cho phép của phòng " + selRoom.number + " (" + selRoom.roomType.maxGuests + " người)!");
-                        return null;
-                    }
                 }
 
                 final Long finalCustomerId = customerId;
@@ -1074,80 +1100,90 @@ public class BookingsView {
             cancelBtn.setText("Hủy bỏ");
         }
 
+        okBtn.addEventFilter(javafx.event.ActionEvent.ACTION, ev -> {
+            Long customerId = customerBox.getValue() != null ? customerBox.getValue().id : (existing.customer != null ? existing.customer.id : null);
+            if (customerId == null) {
+                Util.error("Vui lòng chọn khách hàng.");
+                ev.consume();
+                return;
+            }
+            Long roomId = roomBox.getValue() != null ? roomBox.getValue().id : (existing.room != null ? existing.room.id : null);
+            if (roomId == null) {
+                Util.error("Vui lòng chọn phòng.");
+                ev.consume();
+                return;
+            }
+            Room selRoomEdit = roomBox.getValue();
+            if (selRoomEdit != null) {
+                String rStat = selRoomEdit.status != null ? selRoomEdit.status.toUpperCase() : "";
+                if ("BAO_TRI".equals(rStat) || "DANG_BAO_TRI".equals(rStat)) {
+                    Util.error("Không thể gán phòng " + selRoomEdit.number + " vì phòng đang trong trạng thái bảo trì!");
+                    ev.consume();
+                    return;
+                }
+            }
+            if (checkIn.getValue() == null || checkOut.getValue() == null) {
+                Util.error("Vui lòng chọn ngày nhận và ngày trả phòng.");
+                ev.consume();
+                return;
+            }
+            if (checkOut.getValue().isBefore(checkIn.getValue())) {
+                Util.error("Ngày trả phòng dự kiến phải bằng hoặc sau ngày nhận phòng.");
+                ev.consume();
+                return;
+            }
+            if (selRoomEdit != null && selRoomEdit.roomType != null && selRoomEdit.roomType.maxGuests != null && guestsSpinner.getValue() != null) {
+                if (guestsSpinner.getValue() > selRoomEdit.roomType.maxGuests) {
+                    Util.error("Số lượng khách (" + guestsSpinner.getValue() + " người) vượt quá số người tối đa cho phép của phòng " + selRoomEdit.number + " (" + selRoomEdit.roomType.maxGuests + " người)!");
+                    ev.consume();
+                    return;
+                }
+            }
+            String stKey = switch (statusBox.getValue() != null ? statusBox.getValue() : "") {
+                case "Đang lưu trú" -> "DANG_O";
+                case "Đã trả phòng" -> "DA_TRA";
+                case "Đã hủy" -> "DA_HUY";
+                default -> "DAT_TRUOC";
+            };
+            if ("DANG_O".equals(stKey) && !"DANG_O".equalsIgnoreCase(existing.status) && selRoomEdit != null) {
+                String rStat = selRoomEdit.status != null ? selRoomEdit.status.toUpperCase() : "";
+                boolean sameRoomReserved = existing.room != null && selRoomEdit.id != null
+                        && existing.room.id != null && existing.room.id.equals(selRoomEdit.id)
+                        && "DAT_TRUOC".equals(rStat)
+                        && ("DAT_TRUOC".equalsIgnoreCase(existing.status) || "CHO_XAC_NHAN".equalsIgnoreCase(existing.status));
+                if (!"TRONG".equals(rStat) && !sameRoomReserved) {
+                    Util.error("Không thể chuyển sang trạng thái Đang lưu trú! Phòng " + selRoomEdit.number + " chưa sẵn sàng.");
+                    ev.consume();
+                    return;
+                }
+            }
+            if ("DAT_TRUOC".equals(stKey) && selRoomEdit != null) {
+                boolean sameRoom = existing.room != null && selRoomEdit.id != null
+                        && existing.room.id != null && existing.room.id.equals(selRoomEdit.id);
+                String rStat = selRoomEdit.status != null ? selRoomEdit.status.toUpperCase() : "";
+                if (!sameRoom && !"TRONG".equals(rStat)) {
+                    Util.error("Không thể chuyển sang phòng " + selRoomEdit.number + " vì phòng không ở trạng thái Trống!");
+                    ev.consume();
+                }
+            }
+        });
+
         dialog.setResultConverter(bt -> {
             if (bt == ButtonType.OK) {
-                Long customerId = customerBox.getValue() != null ? customerBox.getValue().id : (existing.customer != null ? existing.customer.id : null);
-                if (customerId == null) {
-                    Util.error("Vui lòng chọn khách hàng.");
-                    return null;
-                }
-
-                Long roomId = roomBox.getValue() != null ? roomBox.getValue().id : (existing.room != null ? existing.room.id : null);
-                if (roomId == null) {
-                    Util.error("Vui lòng chọn phòng.");
-                    return null;
-                }
-
-                Room selRoomEdit = roomBox.getValue();
-                if (selRoomEdit != null) {
-                    String rStat = selRoomEdit.status != null ? selRoomEdit.status.toUpperCase() : "";
-                    if ("BAO_TRI".equals(rStat) || "DANG_BAO_TRI".equals(rStat)) {
-                        Util.error("Không thể gán phòng " + selRoomEdit.number + " vì phòng đang trong trạng thái bảo trì!");
-                        return null;
-                    }
-                }
-
-                if (checkIn.getValue() == null || checkOut.getValue() == null) {
-                    Util.error("Vui lòng chọn ngày nhận và ngày trả phòng.");
-                    return null;
-                }
-
-                if (checkOut.getValue().isBefore(checkIn.getValue())) {
-                    Util.error("Ngày trả phòng dự kiến phải bằng hoặc sau ngày nhận phòng.");
-                    return null;
-                }
-
-                if (selRoomEdit != null && selRoomEdit.roomType != null && selRoomEdit.roomType.maxGuests != null && guestsSpinner.getValue() != null) {
-                    if (guestsSpinner.getValue() > selRoomEdit.roomType.maxGuests) {
-                        Util.error("Số lượng khách (" + guestsSpinner.getValue() + " người) vượt quá số người tối đa cho phép của phòng " + selRoomEdit.number + " (" + selRoomEdit.roomType.maxGuests + " người)!");
-                        return null;
-                    }
-                }
-
+                Long customerId = customerBox.getValue() != null ? customerBox.getValue().id : existing.customer.id;
+                Long roomId = roomBox.getValue() != null ? roomBox.getValue().id : existing.room.id;
                 String stKey = switch (statusBox.getValue() != null ? statusBox.getValue() : "") {
                     case "Đang lưu trú" -> "DANG_O";
                     case "Đã trả phòng" -> "DA_TRA";
                     case "Đã hủy" -> "DA_HUY";
                     default -> "DAT_TRUOC";
                 };
-
                 final Long finalCustId = customerId;
                 final Long finalRoomId = roomId;
                 final String inStr = checkIn.getValue().toString();
                 final String outStr = checkOut.getValue().toString();
                 final Integer guests = guestsSpinner.getValue();
                 final String notes = notesArea.getText() != null ? notesArea.getText().trim() : "";
-
-                if ("DANG_O".equals(stKey) && !"DANG_O".equalsIgnoreCase(existing.status) && selRoomEdit != null) {
-                    String rStat = selRoomEdit.status != null ? selRoomEdit.status.toUpperCase() : "";
-                    boolean sameRoomReserved = existing.room != null && selRoomEdit.id != null
-                            && existing.room.id != null && existing.room.id.equals(selRoomEdit.id)
-                            && "DAT_TRUOC".equals(rStat)
-                            && ("DAT_TRUOC".equalsIgnoreCase(existing.status) || "CHO_XAC_NHAN".equalsIgnoreCase(existing.status));
-                    if (!"TRONG".equals(rStat) && !sameRoomReserved) {
-                        Util.error("Không thể chuyển sang trạng thái Đang lưu trú! Phòng " + selRoomEdit.number + " chưa sẵn sàng.");
-                        return null;
-                    }
-                }
-                if ("DAT_TRUOC".equals(stKey) && selRoomEdit != null) {
-                    boolean sameRoom = existing.room != null && selRoomEdit.id != null
-                            && existing.room.id != null && existing.room.id.equals(selRoomEdit.id);
-                    String rStat = selRoomEdit.status != null ? selRoomEdit.status.toUpperCase() : "";
-                    if (!sameRoom && !"TRONG".equals(rStat)) {
-                        Util.error("Không thể chuyển sang phòng " + selRoomEdit.number + " vì phòng không ở trạng thái Trống!");
-                        return null;
-                    }
-                }
 
                 Util.runAsync(() -> ApiService.updateBooking(
                         existing.id, finalCustId, finalRoomId, inStr, outStr, guests, notes, stKey),
@@ -1235,32 +1271,40 @@ public class BookingsView {
         Button cancelBtn = (Button) dialog.getDialogPane().lookupButton(ButtonType.CANCEL);
         if (cancelBtn != null) cancelBtn.setText("Hủy bỏ");
 
+        submitBtn.addEventFilter(javafx.event.ActionEvent.ACTION, ev -> {
+            Booking sel = bookingBox.getValue();
+            if (sel == null || sel.id == null) {
+                Util.error("Vui lòng chọn đơn đặt phòng cần nhận.");
+                ev.consume();
+                return;
+            }
+            if (sel.room != null) {
+                String rStat = sel.room.status != null ? sel.room.status.toUpperCase() : "";
+                if ("BAO_TRI".equals(rStat) || "DANG_BAO_TRI".equals(rStat)) {
+                    Util.error("Không thể nhận phòng! Phòng " + sel.room.number + " hiện đang bảo trì.");
+                    ev.consume();
+                    return;
+                }
+                if ("DANG_DON".equals(rStat)) {
+                    Util.error("Không thể nhận phòng! Phòng " + sel.room.number + " đang dọn dẹp, chưa sẵn sàng.");
+                    ev.consume();
+                    return;
+                }
+                if ("DANG_O".equals(rStat)) {
+                    Util.error("Không thể nhận phòng! Phòng " + sel.room.number + " hiện đang có khách lưu trú.");
+                    ev.consume();
+                    return;
+                }
+            }
+            if (checkOutPicker.getValue() == null || checkOutPicker.getValue().isBefore(now.toLocalDate())) {
+                Util.error("Ngày trả phòng phải bằng hoặc sau ngày nhận phòng hôm nay (" + now.toLocalDate().format(DateTimeFormatter.ofPattern("dd/MM/yyyy")) + ").");
+                ev.consume();
+            }
+        });
+
         dialog.setResultConverter(bt -> {
             if (bt == ButtonType.OK) {
                 Booking sel = bookingBox.getValue();
-                if (sel == null || sel.id == null) {
-                    Util.error("Vui lòng chọn đơn đặt phòng cần nhận.");
-                    return null;
-                }
-                if (sel.room != null) {
-                    String rStat = sel.room.status != null ? sel.room.status.toUpperCase() : "";
-                    if ("BAO_TRI".equals(rStat) || "DANG_BAO_TRI".equals(rStat)) {
-                        Util.error("Không thể nhận phòng! Phòng " + sel.room.number + " hiện đang bảo trì.");
-                        return null;
-                    }
-                    if ("DANG_DON".equals(rStat)) {
-                        Util.error("Không thể nhận phòng! Phòng " + sel.room.number + " đang dọn dẹp, chưa sẵn sàng.");
-                        return null;
-                    }
-                    if ("DANG_O".equals(rStat)) {
-                        Util.error("Không thể nhận phòng! Phòng " + sel.room.number + " hiện đang có khách lưu trú.");
-                        return null;
-                    }
-                }
-                if (checkOutPicker.getValue() == null || checkOutPicker.getValue().isBefore(now.toLocalDate())) {
-                    Util.error("Ngày trả phòng phải bằng hoặc sau ngày nhận phòng hôm nay (" + now.toLocalDate().format(DateTimeFormatter.ofPattern("dd/MM/yyyy")) + ").");
-                    return null;
-                }
                 String notes = notesArea.getText() != null ? notesArea.getText().trim() : "";
                 Util.runAsync(() -> ApiService.checkInBooking(sel.id, now, checkOutPicker.getValue(), notes),
                         res -> reload.run());
@@ -1356,17 +1400,20 @@ public class BookingsView {
             cancelBtn.setText("Hủy bỏ");
         }
 
+        submitBtn.addEventFilter(javafx.event.ActionEvent.ACTION, ev -> {
+            if (actualOutPicker.getValue() == null) {
+                Util.error("Vui lòng chọn ngày trả phòng.");
+                ev.consume();
+                return;
+            }
+            if (actualOutPicker.getValue().isBefore(now.toLocalDate())) {
+                Util.error("Ngày trả phòng phải bằng hoặc sau ngày nhận phòng hôm nay (" + now.toLocalDate().format(DateTimeFormatter.ofPattern("dd/MM/yyyy")) + ").");
+                ev.consume();
+            }
+        });
+
         dialog.setResultConverter(bt -> {
             if (bt == ButtonType.OK) {
-                if (actualOutPicker.getValue() == null) {
-                    Util.error("Vui lòng chọn ngày trả phòng.");
-                    return null;
-                }
-                if (actualOutPicker.getValue().isBefore(now.toLocalDate())) {
-                    Util.error("Ngày trả phòng phải bằng hoặc sau ngày nhận phòng hôm nay (" + now.toLocalDate().format(DateTimeFormatter.ofPattern("dd/MM/yyyy")) + ").");
-                    return null;
-                }
-
                 String notes = notesArea.getText() != null ? notesArea.getText().trim() : "";
 
                 Util.runAsync(() -> ApiService.checkInBooking(existing.id, now, actualOutPicker.getValue(), notes),

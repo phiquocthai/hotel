@@ -22,6 +22,8 @@ public interface InvoiceRepo extends JpaRepository<Invoice, Long> {
 
     boolean existsByBookingId(Long bookingId);
 
+    boolean existsByStaffId(Long staffId);
+
     @Query("SELECT i FROM Invoice i " +
             "LEFT JOIN FETCH i.booking b " +
             "LEFT JOIN FETCH b.customer c " +

@@ -229,11 +229,15 @@ public class CustomersView {
             String sDir = "STT giảm dần".equals(sortOrder.getValue()) ? "desc" : "asc";
             Util.runAsync(() -> ApiService.customerPage(currentPage[0], currentPageSize[0], q, sDir),
                     (PageResponse<Customer> page) -> {
+                        int totalPages = Math.max(1, page.totalPages);
+                        long totalElements = page.totalElements;
+                        if (totalElements > 0 && currentPage[0] > totalPages) {
+                            loadPageHolder[0].accept(totalPages);
+                            return;
+                        }
                         tableData.setAll(page.getContent() != null ? page.getContent() : List.of());
                         table.scrollTo(0);
 
-                        int totalPages = Math.max(1, page.totalPages);
-                        long totalElements = page.totalElements;
                         currentPage[0] = page.pageNo;
 
                         // Cập nhật nhãn thông tin bản ghi theo dữ liệu thực từ backend
@@ -474,8 +478,9 @@ public class CustomersView {
         dialog.getDialogPane().getButtonTypes().addAll(ButtonType.CANCEL, ButtonType.OK);
         Util.styleDialogButtons(dialog, isEdit ? "Lưu thay đổi" : "Thêm khách hàng", "Hủy bỏ");
 
-        dialog.setResultConverter(bt -> {
-            if (bt == ButtonType.OK) {
+        Button okBtn = (Button) dialog.getDialogPane().lookupButton(ButtonType.OK);
+        if (okBtn != null) {
+            okBtn.addEventFilter(javafx.event.ActionEvent.ACTION, ev -> {
                 String fullName = name.getText().trim();
                 String phoneVal = phone.getText().trim();
                 String emailVal = email.getText().trim();
@@ -483,8 +488,37 @@ public class CustomersView {
 
                 if (fullName.isEmpty()) {
                     Util.error("Họ và tên không được để trống.");
-                    return null;
+                    ev.consume();
+                    return;
                 }
+                if (fullName.length() > 30) {
+                    Util.error("Họ và tên không được vượt quá 30 ký tự.");
+                    ev.consume();
+                    return;
+                }
+                if (!phoneVal.isEmpty() && !phoneVal.matches("^\\d{10}$")) {
+                    Util.error("Số điện thoại phải gồm đúng 10 chữ số (hoặc để trống).");
+                    ev.consume();
+                    return;
+                }
+                if (!cccdVal.isEmpty() && !cccdVal.matches("^\\d{12}$")) {
+                    Util.error("Số CCCD phải gồm đúng 12 chữ số (hoặc để trống).");
+                    ev.consume();
+                    return;
+                }
+                if (!emailVal.isEmpty() && !emailVal.matches("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$")) {
+                    Util.error("Định dạng email không hợp lệ.");
+                    ev.consume();
+                }
+            });
+        }
+
+        dialog.setResultConverter(bt -> {
+            if (bt == ButtonType.OK) {
+                String fullName = name.getText().trim();
+                String phoneVal = phone.getText().trim();
+                String emailVal = email.getText().trim();
+                String cccdVal = cccd.getText().trim();
 
                 if (isEdit) {
                     Util.runAsync(() -> {

@@ -11,6 +11,7 @@ import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
 import java.util.*;
 import java.util.stream.Collectors;
@@ -693,21 +694,8 @@ public class ApiService {
         } else {
             String q = query.trim();
             String enc = java.net.URLEncoder.encode(q, java.nio.charset.StandardCharsets.UTF_8);
-            if (q.contains("@")) {
-                path = "/api/customer/search?pageNo=" + safePage + "&pageSize=" + safeSize
-                        + "&sortBy=id&sortDir=" + sDir + "&email=" + enc;
-            } else if (q.matches("\\d{10,12}")) {
-                if (q.length() == 12) {
-                    path = "/api/customer/search?pageNo=" + safePage + "&pageSize=" + safeSize
-                            + "&sortBy=id&sortDir=" + sDir + "&citizenId=" + enc;
-                } else {
-                    path = "/api/customer/search?pageNo=" + safePage + "&pageSize=" + safeSize
-                            + "&sortBy=id&sortDir=" + sDir + "&phoneNumber=" + enc;
-                }
-            } else {
-                path = "/api/customer/search?pageNo=" + safePage + "&pageSize=" + safeSize
-                        + "&sortBy=id&sortDir=" + sDir + "&fullName=" + enc;
-            }
+            path = "/api/customer/search?pageNo=" + safePage + "&pageSize=" + safeSize
+                    + "&sortBy=id&sortDir=" + sDir + "&keyword=" + enc;
         }
         PageResponse<JsonNode> page = ApiClient.get(path, new TypeReference<PageResponse<JsonNode>>() {
         });
@@ -732,13 +720,13 @@ public class ApiService {
         if (page.getContent() != null) {
             for (JsonNode n : page.getContent()) {
                 Customer c = new Customer();
-                c.id = n.has("id") ? n.get("id").asLong() : null;
-                c.fullName = n.has("fullName") ? n.get("fullName").asText() : "";
-                c.citizenId = n.has("citizenId") ? n.get("citizenId").asText() : "";
-                c.email = n.has("email") ? n.get("email").asText() : "";
-                c.phone = n.has("phoneNumber") ? n.get("phoneNumber").asText() : "";
+                c.id = n.hasNonNull("id") ? n.get("id").asLong() : null;
+                c.fullName = n.hasNonNull("fullName") ? n.get("fullName").asText() : "";
+                c.citizenId = n.hasNonNull("citizenId") ? n.get("citizenId").asText() : "";
+                c.email = n.hasNonNull("email") ? n.get("email").asText() : "";
+                c.phone = n.hasNonNull("phoneNumber") ? n.get("phoneNumber").asText() : "";
                 c.imagePath = n.hasNonNull("imagePath") ? n.get("imagePath").asText() : null;
-                c.active = !n.has("active") || n.get("active").asBoolean();
+                c.active = !n.hasNonNull("active") || n.get("active").asBoolean();
                 list.add(c);
             }
         }
@@ -773,10 +761,10 @@ public class ApiService {
     public static Customer createCustomer(String code, String fullName, String phone, String email, String idNumber,
             String imagePath) {
         Map<String, Object> req = new HashMap<>();
-        req.put("fullName", fullName);
-        req.put("citizenId", idNumber != null && !idNumber.isBlank() ? idNumber : "000000000000");
-        req.put("email", email != null && !email.isBlank() ? email : "khachhang@hotel.vn");
-        req.put("phoneNumber", phone != null && !phone.isBlank() ? phone : "0900000000");
+        req.put("fullName", fullName != null ? fullName.trim() : null);
+        req.put("citizenId", idNumber != null && !idNumber.isBlank() ? idNumber.trim() : null);
+        req.put("email", email != null && !email.isBlank() ? email.trim() : null);
+        req.put("phoneNumber", phone != null && !phone.isBlank() ? phone.trim() : null);
         if (imagePath != null && !imagePath.isBlank()) {
             req.put("imagePath", imagePath.trim());
         }
@@ -794,9 +782,18 @@ public class ApiService {
         c.active = true;
         if (resp != null && resp.result != null) {
             JsonNode n = resp.result;
-            if (n.has("id")) {
+            if (n.hasNonNull("id")) {
                 c.id = n.get("id").asLong();
                 c.code = String.format("KH%03d", c.id);
+            }
+            if (n.hasNonNull("email")) {
+                c.email = n.get("email").asText();
+            }
+            if (n.hasNonNull("citizenId")) {
+                c.citizenId = n.get("citizenId").asText();
+            }
+            if (n.hasNonNull("phoneNumber")) {
+                c.phone = n.get("phoneNumber").asText();
             }
             if (n.hasNonNull("imagePath")) {
                 c.imagePath = n.get("imagePath").asText();
@@ -813,10 +810,10 @@ public class ApiService {
     public static Customer updateCustomer(Long id, String code, String fullName, String phone, String email,
             String idNumber, String imagePath) {
         Map<String, Object> req = new HashMap<>();
-        req.put("fullName", fullName);
-        req.put("citizenId", idNumber != null && !idNumber.isBlank() ? idNumber : "000000000000");
-        req.put("email", email != null && !email.isBlank() ? email : "khachhang@hotel.vn");
-        req.put("phoneNumber", phone != null && !phone.isBlank() ? phone : "0900000000");
+        req.put("fullName", fullName != null ? fullName.trim() : null);
+        req.put("citizenId", idNumber != null && !idNumber.isBlank() ? idNumber.trim() : null);
+        req.put("email", email != null && !email.isBlank() ? email.trim() : null);
+        req.put("phoneNumber", phone != null && !phone.isBlank() ? phone.trim() : null);
         req.put("imagePath", imagePath != null && !imagePath.isBlank() ? imagePath.trim() : null);
 
         ApiResponse<JsonNode> resp = ApiClient.put("/api/customer/" + id, req,
@@ -1032,7 +1029,8 @@ public class ApiService {
         }
         if (discountType != null && !discountType.isBlank() && !"Tất cả hình thức".equalsIgnoreCase(discountType)
                 && !"ALL".equalsIgnoreCase(discountType)) {
-            String dt = "Phần trăm (%)".equalsIgnoreCase(discountType) ? "PHAN_TRAM" : "SO_TIEN";
+            String dt = ("Phần trăm (%)".equalsIgnoreCase(discountType.trim())
+                    || "PHAN_TRAM".equalsIgnoreCase(discountType.trim())) ? "PHAN_TRAM" : "SO_TIEN";
             sb.append("&discountType=").append(dt);
         }
         if (active != null) {
@@ -1295,35 +1293,27 @@ public class ApiService {
     public static String uploadPaymentMethodQr(File file) {
         if (file == null || !file.exists())
             return null;
-        try {
-            ApiResponse<Map<String, String>> resp = ApiClient.uploadFile(
-                    "/api/payment-methods/upload-qr", file, "file",
-                    new TypeReference<ApiResponse<Map<String, String>>>() {
-                    });
-            if (resp != null && resp.result != null && resp.result.containsKey("imageUrl")) {
-                return resp.result.get("imageUrl");
-            }
-        } catch (Exception e) {
-            System.err.println("Upload payment method QR failed: " + e.getMessage());
+        ApiResponse<Map<String, String>> resp = ApiClient.uploadFile(
+                "/api/payment-methods/upload-qr", file, "file",
+                new TypeReference<ApiResponse<Map<String, String>>>() {
+                });
+        if (resp != null && resp.result != null && resp.result.containsKey("imageUrl")) {
+            return resp.result.get("imageUrl");
         }
-        return null;
+        throw new ApiClient.ApiException("Không nhận được đường dẫn ảnh QR từ máy chủ.");
     }
 
     public static PaymentMethodItem uploadPaymentMethodQr(Long id, File file) {
         if (id == null || file == null || !file.exists())
             return null;
-        try {
-            ApiResponse<JsonNode> resp = ApiClient.uploadFile(
-                    "/api/payment-methods/" + id + "/qr", file, "file",
-                    new TypeReference<ApiResponse<JsonNode>>() {
-                    });
-            if (resp != null && resp.result != null) {
-                return mapPaymentMethod(resp.result);
-            }
-        } catch (Exception e) {
-            System.err.println("Upload payment method QR failed: " + e.getMessage());
+        ApiResponse<JsonNode> resp = ApiClient.uploadFile(
+                "/api/payment-methods/" + id + "/qr", file, "file",
+                new TypeReference<ApiResponse<JsonNode>>() {
+                });
+        if (resp != null && resp.result != null) {
+            return mapPaymentMethod(resp.result);
         }
-        return null;
+        throw new ApiClient.ApiException("Không thể cập nhật ảnh QR phương thức thanh toán.");
     }
 
     public static void deletePaymentMethod(Long id) {
@@ -1343,6 +1333,11 @@ public class ApiService {
             list.add(mapStaff(n));
         }
         return list;
+    }
+
+    public static List<Staff> activeStaff() {
+        PageResponse<Staff> p = staffPage(1, 1000, null, null, Boolean.TRUE, "asc");
+        return p.content != null ? p.content : new ArrayList<>();
     }
 
     private static Staff mapStaff(JsonNode n) {
@@ -1434,35 +1429,27 @@ public class ApiService {
     public static String uploadStaffImage(File file) {
         if (file == null || !file.exists())
             return null;
-        try {
-            ApiResponse<Map<String, String>> resp = ApiClient.uploadFile(
-                    "/api/staff/upload-image", file, "file",
-                    new TypeReference<ApiResponse<Map<String, String>>>() {
-                    });
-            if (resp != null && resp.result != null && resp.result.containsKey("imageUrl")) {
-                return resp.result.get("imageUrl");
-            }
-        } catch (Exception e) {
-            System.err.println("Upload staff image failed: " + e.getMessage());
+        ApiResponse<Map<String, String>> resp = ApiClient.uploadFile(
+                "/api/staff/upload-image", file, "file",
+                new TypeReference<ApiResponse<Map<String, String>>>() {
+                });
+        if (resp != null && resp.result != null && resp.result.containsKey("imageUrl")) {
+            return resp.result.get("imageUrl");
         }
-        return null;
+        throw new ApiClient.ApiException("Không nhận được đường dẫn ảnh nhân viên từ máy chủ.");
     }
 
     public static Staff uploadStaffImage(Long staffId, File file) {
         if (staffId == null || file == null || !file.exists())
             return null;
-        try {
-            ApiResponse<JsonNode> resp = ApiClient.uploadFile(
-                    "/api/staff/" + staffId + "/image", file, "file",
-                    new TypeReference<ApiResponse<JsonNode>>() {
-                    });
-            if (resp != null && resp.result != null) {
-                return mapStaff(resp.result);
-            }
-        } catch (Exception e) {
-            System.err.println("Upload staff image failed: " + e.getMessage());
+        ApiResponse<JsonNode> resp = ApiClient.uploadFile(
+                "/api/staff/" + staffId + "/image", file, "file",
+                new TypeReference<ApiResponse<JsonNode>>() {
+                });
+        if (resp != null && resp.result != null) {
+            return mapStaff(resp.result);
         }
-        return null;
+        throw new ApiClient.ApiException("Không thể cập nhật ảnh nhân viên.");
     }
 
     public static Staff createStaff(String username, String password, String fullName,
@@ -1474,13 +1461,14 @@ public class ApiService {
     public static Staff createStaff(String username, String password, String fullName,
             String email, String phone, String jobTitle,
             String role, String shift, String profileImage) {
+        String trimmedUser = username != null ? username.trim() : "";
         Map<String, Object> req = new HashMap<>();
-        req.put("username", username);
-        req.put("password", password != null && !password.isBlank() ? password : "password123");
-        req.put("fullName", fullName);
-        req.put("email", email != null && !email.isBlank() ? email : username + "@hotel.vn");
-        req.put("phoneNumber", phone != null && !phone.isBlank() ? phone : "0900000000");
-        req.put("jobTitle", jobTitle != null && !jobTitle.isBlank() ? jobTitle : "Nhân viên");
+        req.put("username", trimmedUser);
+        req.put("password", password != null && !password.isBlank() ? password.trim() : "123456");
+        req.put("fullName", fullName != null ? fullName.trim() : "");
+        req.put("email", email != null && !email.isBlank() ? email.trim() : trimmedUser + "@hotel.vn");
+        req.put("phoneNumber", phone != null && !phone.isBlank() ? phone.trim() : null);
+        req.put("jobTitle", jobTitle != null && !jobTitle.isBlank() ? jobTitle.trim() : "Nhân viên");
         req.put("role", role != null ? role.toUpperCase() : "RECEPTION");
         req.put("active", true);
         if (profileImage != null && !profileImage.isBlank()) {
@@ -1492,10 +1480,10 @@ public class ApiService {
                 });
 
         Staff s = new Staff();
-        s.username = username;
+        s.username = trimmedUser;
         s.fullName = fullName;
-        s.email = email;
-        s.phone = phone;
+        s.email = (String) req.get("email");
+        s.phone = (String) req.get("phoneNumber");
         s.jobTitle = jobTitle;
         s.role = role;
         s.shift = shift;
@@ -1511,39 +1499,51 @@ public class ApiService {
     public static Staff updateStaff(Long id, String username, String fullName,
             String email, String phone, String jobTitle,
             String role, String shift) {
-        return updateStaff(id, username, fullName, email, phone, jobTitle, role, shift, null);
+        return updateStaff(id, username, fullName, email, phone, jobTitle, role, shift, null, null);
     }
 
     public static Staff updateStaff(Long id, String username, String fullName,
             String email, String phone, String jobTitle,
             String role, String shift, String profileImage) {
+        return updateStaff(id, username, fullName, email, phone, jobTitle, role, shift, profileImage, null);
+    }
+
+    public static Staff updateStaff(Long id, String username, String fullName,
+            String email, String phone, String jobTitle,
+            String role, String shift, String profileImage, Boolean active) {
+        String trimmedUser = username != null ? username.trim() : "";
         Map<String, Object> req = new HashMap<>();
-        req.put("username", username);
-        req.put("fullName", fullName);
-        req.put("email", email != null && !email.isBlank() ? email : username + "@hotel.vn");
-        req.put("phoneNumber", phone != null && !phone.isBlank() ? phone : "0900000000");
-        req.put("jobTitle", jobTitle != null && !jobTitle.isBlank() ? jobTitle : "Nhân viên");
+        req.put("username", trimmedUser);
+        req.put("fullName", fullName != null ? fullName.trim() : "");
+        req.put("email", email != null && !email.isBlank() ? email.trim() : trimmedUser + "@hotel.vn");
+        req.put("phoneNumber", phone != null && !phone.isBlank() ? phone.trim() : null);
+        req.put("jobTitle", jobTitle != null && !jobTitle.isBlank() ? jobTitle.trim() : "Nhân viên");
         req.put("role", role != null ? role.toUpperCase() : "RECEPTION");
-        req.put("active", true);
+        if (active != null) {
+            req.put("active", active);
+        }
         if (profileImage != null && !profileImage.isBlank()) {
             req.put("profileImage", profileImage);
         }
 
-        ApiClient.put("/api/staff/" + id, req, new TypeReference<ApiResponse<JsonNode>>() {
+        ApiResponse<JsonNode> resp = ApiClient.put("/api/staff/" + id, req, new TypeReference<ApiResponse<JsonNode>>() {
         });
 
+        if (resp != null && resp.result != null) {
+            return mapStaff(resp.result);
+        }
         Staff s = new Staff();
         s.id = id;
         s.code = String.format("TK%03d", id);
-        s.username = username;
+        s.username = trimmedUser;
         s.fullName = fullName;
-        s.email = email;
-        s.phone = phone;
+        s.email = (String) req.get("email");
+        s.phone = (String) req.get("phoneNumber");
         s.jobTitle = jobTitle;
         s.role = role;
         s.shift = shift;
         s.profileImage = profileImage;
-        s.status = "ACTIVE";
+        s.status = active != null ? (active ? "ACTIVE" : "INACTIVE") : "ACTIVE";
         return s;
     }
 
@@ -1552,15 +1552,18 @@ public class ApiService {
         });
         if (current != null && current.result != null) {
             JsonNode n = current.result;
-            boolean active = !n.has("active") || n.get("active").asBoolean();
+            boolean active = !n.hasNonNull("active") || n.get("active").asBoolean();
             Map<String, Object> req = new HashMap<>();
-            req.put("username", n.has("username") ? n.get("username").asText() : "");
-            req.put("fullName", n.has("fullName") ? n.get("fullName").asText() : "");
-            req.put("email", n.has("email") ? n.get("email").asText() : "");
-            req.put("phoneNumber", n.has("phoneNumber") ? n.get("phoneNumber").asText() : "0900000000");
-            req.put("jobTitle", n.has("jobTitle") ? n.get("jobTitle").asText() : "Nhân viên");
+            req.put("username", n.hasNonNull("username") ? n.get("username").asText() : "");
+            req.put("fullName", n.hasNonNull("fullName") ? n.get("fullName").asText() : "");
+            req.put("email", n.hasNonNull("email") ? n.get("email").asText() : "");
+            req.put("phoneNumber",
+                    n.hasNonNull("phoneNumber") && !n.get("phoneNumber").asText().isBlank()
+                            ? n.get("phoneNumber").asText().trim()
+                            : null);
+            req.put("jobTitle", n.hasNonNull("jobTitle") ? n.get("jobTitle").asText() : "Nhân viên");
             req.put("role",
-                    n.has("role")
+                    n.hasNonNull("role")
                             ? (n.get("role").isObject() ? n.get("role").get("name").asText() : n.get("role").asText())
                             : "RECEPTION");
             req.put("active", !active);
@@ -1824,6 +1827,29 @@ public class ApiService {
         return sa;
     }
 
+    public static Map<String, Object> createShiftAssignmentBatch(Long staffId, Long workShiftId,
+            LocalDate fromDate, LocalDate toDate, Set<Integer> daysOfWeek, boolean skipExisting) {
+        Map<String, Object> req = new HashMap<>();
+        req.put("staffId", staffId);
+        req.put("workShiftId", workShiftId);
+        req.put("fromDate", fromDate.format(DATE_ISO));
+        req.put("toDate", toDate.format(DATE_ISO));
+        if (daysOfWeek != null && !daysOfWeek.isEmpty()) {
+            req.put("daysOfWeek", new ArrayList<>(daysOfWeek));
+        }
+        req.put("skipExisting", skipExisting);
+
+        ApiResponse<JsonNode> resp = ApiClient.post("/api/shift-assignments/batch", req,
+                new TypeReference<ApiResponse<JsonNode>>() {
+                });
+        Map<String, Object> out = new HashMap<>();
+        if (resp != null && resp.result != null) {
+            out.put("createdCount", resp.result.hasNonNull("createdCount") ? resp.result.get("createdCount").asInt() : 0);
+            out.put("skippedCount", resp.result.hasNonNull("skippedCount") ? resp.result.get("skippedCount").asInt() : 0);
+        }
+        return out;
+    }
+
     public static ShiftAssignment updateShiftAssignment(Long id, Long staffId, Long workShiftId, String workDate) {
         Map<String, Object> req = new HashMap<>();
         req.put("staffId", staffId);
@@ -1882,7 +1908,7 @@ public class ApiService {
             url.append("&workShiftId=").append(workShiftId);
         }
         if (workDate != null && !workDate.isBlank()) {
-            url.append("&workDate=").append(workDate.trim());
+            url.append("&workDate=").append(formatToIsoDate(workDate.trim()));
         }
         if (status != null && !status.isBlank() && !"ALL".equalsIgnoreCase(status)) {
             url.append("&status=")
@@ -1898,7 +1924,7 @@ public class ApiService {
         res.pageNo = page.pageNo;
         res.pageSize = page.pageSize;
         res.totalElements = page.totalElements;
-        res.totalPages = page.totalPages;
+        res.totalPages = Math.max(1, page.totalPages);
         res.last = page.last;
 
         List<Attendance> list = new ArrayList<>();
@@ -1913,16 +1939,12 @@ public class ApiService {
 
     private static Attendance parseAttendanceNode(JsonNode n) {
         Attendance a = new Attendance();
-        a.id = n.has("id") && !n.get("id").isNull() ? n.get("id").asLong() : null;
-        a.checkInTime = n.has("checkInTime") && !n.get("checkInTime").isNull()
-                ? formatTime(n.get("checkInTime").asText())
-                : null;
-        a.checkOutTime = n.has("checkOutTime") && !n.get("checkOutTime").isNull()
-                ? formatTime(n.get("checkOutTime").asText())
-                : null;
-        a.status = n.has("status") && !n.get("status").isNull() ? mapBackendAttendanceStatus(n.get("status").asText())
+        a.id = n.hasNonNull("id") ? n.get("id").asLong() : null;
+        a.checkInTime = n.hasNonNull("checkInTime") ? formatTimeNode(n.get("checkInTime")) : null;
+        a.checkOutTime = n.hasNonNull("checkOutTime") ? formatTimeNode(n.get("checkOutTime")) : null;
+        a.status = n.hasNonNull("status") ? mapBackendAttendanceStatus(n.get("status").asText())
                 : "DU_CONG";
-        a.note = n.has("note") && !n.get("note").isNull() ? n.get("note").asText() : "";
+        a.note = n.hasNonNull("note") ? n.get("note").asText() : "";
 
         ShiftAssignment sa = new ShiftAssignment();
         if (n.has("shiftAssignmentId") && !n.get("shiftAssignmentId").isNull()) {
@@ -1947,14 +1969,31 @@ public class ApiService {
         return a;
     }
 
-    public static Attendance createAttendance(Long shiftAssignmentId, String checkIn, String checkOut, String status,
-            String note) {
+    private static String buildAttendanceDateTimeIso(LocalDate workDate, String timeStr,
+            LocalTime checkInRef, boolean isCheckOut) {
+        if (timeStr == null || timeStr.isBlank()) {
+            return null;
+        }
+        String normalized = ensureTimeSeconds(timeStr);
+        LocalTime t = LocalTime.parse(normalized);
+        LocalDate baseDate = workDate != null ? workDate : LocalDate.now();
+        if (isCheckOut && checkInRef != null && !t.isAfter(checkInRef)) {
+            baseDate = baseDate.plusDays(1);
+        }
+        return LocalDateTime.of(baseDate, t).format(DateTimeFormatter.ISO_LOCAL_DATE_TIME);
+    }
+
+    public static Attendance createAttendance(Long shiftAssignmentId, String workDateStr, String checkIn,
+            String checkOut, String status, String note) {
+        LocalDate workDate = Util.parseFlexibleDate(workDateStr);
+        LocalTime inRef = (checkIn != null && !checkIn.isBlank()) ? LocalTime.parse(ensureTimeSeconds(checkIn)) : null;
+
         Map<String, Object> req = new HashMap<>();
         req.put("shiftAssignmentId", shiftAssignmentId);
         if (checkIn != null && !checkIn.isBlank())
-            req.put("checkInTime", ensureTimeSeconds(checkIn));
+            req.put("checkInTime", buildAttendanceDateTimeIso(workDate, checkIn, null, false));
         if (checkOut != null && !checkOut.isBlank())
-            req.put("checkOutTime", ensureTimeSeconds(checkOut));
+            req.put("checkOutTime", buildAttendanceDateTimeIso(workDate, checkOut, inRef, true));
         req.put("status", mapFeAttendanceStatusToVietnamese(status));
         req.put("note", note != null ? note : "");
 
@@ -1975,12 +2014,17 @@ public class ApiService {
         return a;
     }
 
-    public static Attendance updateAttendance(Long id, String checkIn, String checkOut, String status, String note) {
+    public static Attendance updateAttendance(Long id, Long shiftAssignmentId, String workDateStr,
+            String checkIn, String checkOut, String status, String note) {
+        LocalDate workDate = Util.parseFlexibleDate(workDateStr);
+        LocalTime inRef = (checkIn != null && !checkIn.isBlank()) ? LocalTime.parse(ensureTimeSeconds(checkIn)) : null;
+
         Map<String, Object> req = new HashMap<>();
+        req.put("shiftAssignmentId", shiftAssignmentId);
         if (checkIn != null && !checkIn.isBlank())
-            req.put("checkInTime", ensureTimeSeconds(checkIn));
+            req.put("checkInTime", buildAttendanceDateTimeIso(workDate, checkIn, null, false));
         if (checkOut != null && !checkOut.isBlank())
-            req.put("checkOutTime", ensureTimeSeconds(checkOut));
+            req.put("checkOutTime", buildAttendanceDateTimeIso(workDate, checkOut, inRef, true));
         req.put("status", mapFeAttendanceStatusToVietnamese(status));
         req.put("note", note != null ? note : "");
 
@@ -2161,10 +2205,10 @@ public class ApiService {
         Long effectiveCustomerId = customerId;
         if (effectiveCustomerId == null && newCustomerName != null && !newCustomerName.isBlank()) {
             Customer c = createCustomer(newCustomerName.trim(),
-                    newCustomerPhone != null ? newCustomerPhone.trim() : "",
-                    "guest." + System.currentTimeMillis() % 100000 + "@hotel.vn",
+                    newCustomerPhone != null && !newCustomerPhone.isBlank() ? newCustomerPhone.trim() : null,
+                    null,
                     newCustomerCitizenId != null && !newCustomerCitizenId.isBlank() ? newCustomerCitizenId.trim()
-                            : "000000000000");
+                            : null);
             effectiveCustomerId = c.id;
         }
 
@@ -2448,36 +2492,17 @@ public class ApiService {
         req.put("autoCheckOut", true);
         req.put("autoCheckout", true);
 
-        try {
-            ApiResponse<JsonNode> resp = ApiClient.post("/api/invoices/checkout", req,
-                    new TypeReference<ApiResponse<JsonNode>>() {
-                    });
-            if (resp != null && resp.result != null) {
-                return mapInvoice(resp.result);
-            }
-        } catch (Exception e) {
-            System.err.println("Checkout invoice error: " + e.getMessage());
+        ApiResponse<JsonNode> resp = ApiClient.post("/api/invoices/checkout", req,
+                new TypeReference<ApiResponse<JsonNode>>() {
+                });
+        if (resp != null && resp.result != null) {
+            return mapInvoice(resp.result);
         }
-
-        if (roomId != null) {
-            updateRoomStatus(roomId, "DANG_DON");
-        }
-        Invoice inv = new Invoice();
-        inv.code = "HD" + (System.currentTimeMillis() % 1000);
-        inv.paymentStatus = "DA_THANH_TOAN";
-        inv.total = (roomFee != null ? roomFee : BigDecimal.ZERO)
-                .add(penaltyFee != null ? penaltyFee : BigDecimal.ZERO);
-        inv.paidAmount = inv.total;
-        inv.remainingAmount = BigDecimal.ZERO;
-        return inv;
+        throw new ApiClient.ApiException("Không nhận được dữ liệu hóa đơn khi trả phòng.");
     }
 
     public static void deleteInvoice(Long id) {
-        try {
-            ApiClient.delete("/api/invoices/" + id);
-        } catch (Exception e) {
-            System.err.println("Xóa hóa đơn thất bại: " + e.getMessage());
-        }
+        ApiClient.delete("/api/invoices/" + id);
     }
 
     private static Invoice mapInvoice(JsonNode n) {
@@ -2726,8 +2751,12 @@ public class ApiService {
         if (time == null || time.isBlank())
             return "00:00:00";
         String t = time.trim();
-        if (t.length() == 5)
+        if (t.matches("^\\d{1}:\\d{2}$"))
+            return "0" + t + ":00";
+        if (t.matches("^\\d{2}:\\d{2}$"))
             return t + ":00";
+        if (t.matches("^\\d{1}:\\d{2}:\\d{2}$"))
+            return "0" + t;
         return t;
     }
 

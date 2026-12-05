@@ -407,24 +407,36 @@ public class ServicesView {
         dialog.getDialogPane().getButtonTypes().addAll(ButtonType.CANCEL, ButtonType.OK);
         Util.styleDialogButtons(dialog, isEdit ? "Lưu thay đổi" : "Thêm dịch vụ", "Hủy bỏ");
 
-        dialog.setResultConverter(bt -> {
-            if (bt == ButtonType.OK) {
+        Button okBtn = (Button) dialog.getDialogPane().lookupButton(ButtonType.OK);
+        if (okBtn != null) {
+            okBtn.addEventFilter(javafx.event.ActionEvent.ACTION, ev -> {
                 String nameVal = name.getText().trim();
                 if (nameVal.isBlank()) {
                     Util.error("Tên dịch vụ không được để trống.");
-                    return null;
+                    ev.consume();
+                    return;
                 }
-                BigDecimal priceVal;
+                if (nameVal.length() > 100) {
+                    Util.error("Tên dịch vụ không được vượt quá 100 ký tự.");
+                    ev.consume();
+                    return;
+                }
                 try {
-                    priceVal = new BigDecimal(price.getText().trim());
-                    if (priceVal.compareTo(BigDecimal.ZERO) <= 0)
+                    BigDecimal priceVal = new BigDecimal(price.getText().trim());
+                    if (priceVal.compareTo(BigDecimal.ZERO) <= 0) {
                         throw new IllegalArgumentException();
+                    }
                 } catch (Exception ex) {
                     Util.error("Đơn giá phải là số dương lớn hơn 0.");
-                    return null;
+                    ev.consume();
                 }
+            });
+        }
 
-                final BigDecimal finalPrice = priceVal;
+        dialog.setResultConverter(bt -> {
+            if (bt == ButtonType.OK) {
+                String nameVal = name.getText().trim();
+                final BigDecimal finalPrice = new BigDecimal(price.getText().trim());
 
                 if (isEdit) {
                     Util.runAsync(() -> ApiService.updateService(existing.id, null, nameVal, finalPrice),

@@ -18,6 +18,8 @@ public enum ErrorCode {
     // Staff
     STAFF_EXISTED(1011, "Nhân viên đã tồn tại", HttpStatus.BAD_REQUEST),
     STAFF_NOT_FOUND(1012, "Nhân viên không tồn tại", HttpStatus.BAD_REQUEST),
+    STAFF_HAS_HISTORY(1013, "Nhân viên đã có dữ liệu phân ca hoặc hóa đơn, không thể xóa (vui lòng dùng chức năng Khóa)", HttpStatus.BAD_REQUEST),
+    STAFF_FORBIDDEN_ACTION(1014, "Bạn không có quyền thao tác trên tài khoản Quản trị viên hoặc tự khóa/xóa chính mình", HttpStatus.FORBIDDEN),
 
     // Customer
     CUSTOMER_EXISTED(1021, "Khách hàng đã tồn tại", HttpStatus.BAD_REQUEST),
@@ -26,12 +28,15 @@ public enum ErrorCode {
     // Room Type
     ROOM_TYPE_EXISTED(1031, "Loại phòng đã tồn tại", HttpStatus.BAD_REQUEST),
     ROOM_TYPE_NOT_FOUND(1032, "Loại phòng không tồn tại", HttpStatus.BAD_REQUEST),
+    ROOM_TYPE_IN_USE(1033, "Loại phòng này đang có phòng sử dụng, không thể xóa", HttpStatus.BAD_REQUEST),
 
     // Work Shift
     WORK_SHIFT_EXISTED(1041, "Ca làm việc đã tồn tại", HttpStatus.BAD_REQUEST),
     WORK_SHIFT_NOT_FOUND(1042, "Ca làm việc không tồn tại", HttpStatus.BAD_REQUEST),
     WORK_SHIFT_TIME_OVERLAPPED(1043, "Thời gian ca làm việc bị trùng lặp với ca đã có", HttpStatus.BAD_REQUEST),
-    INVALID_WORK_SHIFT_TIME(1044, "Giờ kết thúc phải sau giờ bắt đầu", HttpStatus.BAD_REQUEST),
+    INVALID_WORK_SHIFT_TIME(1044, "Giờ kết thúc phải khác giờ bắt đầu", HttpStatus.BAD_REQUEST),
+    WORK_SHIFT_INACTIVE(1045, "Ca làm việc này đã ngừng áp dụng, không thể phân ca", HttpStatus.BAD_REQUEST),
+    STAFF_INACTIVE(1046, "Nhân viên đang bị khóa/ngừng hoạt động, không thể phân ca", HttpStatus.BAD_REQUEST),
 
     // Room
     ROOM_EXISTED(1051, "Phòng đã tồn tại", HttpStatus.BAD_REQUEST),
@@ -67,6 +72,8 @@ public enum ErrorCode {
     // Shift Assignment
     SHIFT_ASSIGNMENT_NOT_FOUND(1101, "Phân ca làm việc không tồn tại", HttpStatus.BAD_REQUEST),
     SHIFT_ASSIGNMENT_EXISTED(1102, "Nhân viên đã được phân vào ca làm việc này trong ngày", HttpStatus.BAD_REQUEST),
+    SHIFT_ASSIGNMENT_TIME_OVERLAP(1103, "Nhân viên đã có ca trực trùng hoặc chồng lấn khung giờ trong ngày", HttpStatus.BAD_REQUEST),
+    SHIFT_ASSIGNMENT_INVALID_RANGE(1104, "Khoảng ngày phân ca không hợp lệ", HttpStatus.BAD_REQUEST),
 
     // Attendance
     ATTENDANCE_NOT_FOUND(1111, "Bản ghi chấm công không tồn tại", HttpStatus.BAD_REQUEST),

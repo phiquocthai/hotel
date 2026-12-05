@@ -18,6 +18,10 @@ public class CustomerConverter {
 
     public Customer toCustomerEntity(CustomerRequest customerRequest) {
         Customer customerEntity = modelMapper.map(customerRequest, Customer.class);
+        customerEntity.setFullName(trimOrNull(customerRequest.getFullName()));
+        customerEntity.setCitizenId(trimOrNull(customerRequest.getCitizenId()));
+        customerEntity.setEmail(trimOrNull(customerRequest.getEmail()));
+        customerEntity.setPhoneNumber(trimOrNull(customerRequest.getPhoneNumber()));
         customerEntity.setImagePath(ImageStorageUtil.normalizeImagePath(customerRequest.getImagePath()));
         return customerEntity;
     }
@@ -27,10 +31,19 @@ public class CustomerConverter {
     }
 
     public void updateEntity(CustomerRequest request, Customer entity) {
-        entity.setFullName(request.getFullName());
-        entity.setCitizenId(request.getCitizenId());
-        entity.setEmail(request.getEmail());
-        entity.setPhoneNumber(request.getPhoneNumber());
+        entity.setFullName(trimOrNull(request.getFullName()));
+        entity.setCitizenId(trimOrNull(request.getCitizenId()));
+        String normalizedEmail = trimOrNull(request.getEmail());
+        if (normalizedEmail != null) {
+            entity.setEmail(normalizedEmail);
+        }
+        entity.setPhoneNumber(trimOrNull(request.getPhoneNumber()));
         entity.setImagePath(ImageStorageUtil.normalizeImagePath(request.getImagePath()));
+    }
+
+    private String trimOrNull(String value) {
+        if (value == null) return null;
+        String trimmed = value.trim();
+        return trimmed.isEmpty() ? null : trimmed;
     }
 }
