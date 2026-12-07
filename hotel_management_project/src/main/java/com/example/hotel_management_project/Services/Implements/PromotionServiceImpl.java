@@ -40,7 +40,9 @@ public class PromotionServiceImpl implements PromotionService {
             throw new CustomException(ErrorCode.INVALID_PROMOTION_DATE);
         }
 
-        if (promotionRepo.existsByCode(request.getCode())) {
+        String code = request.getCode() != null ? request.getCode().trim().toUpperCase() : "";
+        request.setCode(code);
+        if (promotionRepo.existsByCodeIgnoreCase(code)) {
             throw new CustomException(ErrorCode.PROMOTION_EXISTED);
         }
 
@@ -59,8 +61,9 @@ public class PromotionServiceImpl implements PromotionService {
             throw new CustomException(ErrorCode.INVALID_PROMOTION_DATE);
         }
 
-        if (!existingPromotion.getCode().equalsIgnoreCase(request.getCode())
-                && promotionRepo.existsByCode(request.getCode())) {
+        String code = request.getCode() != null ? request.getCode().trim().toUpperCase() : "";
+        request.setCode(code);
+        if (promotionRepo.existsByCodeIgnoreCaseAndIdNot(code, id)) {
             throw new CustomException(ErrorCode.PROMOTION_EXISTED);
         }
 

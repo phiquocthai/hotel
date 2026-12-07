@@ -785,13 +785,22 @@ public class RoomsView {
                     ev.consume();
                     return;
                 }
+                if (numVal.length() > 5) {
+                    Util.error("Số phòng không được vượt quá 5 ký tự.");
+                    ev.consume();
+                    return;
+                }
                 if (typeBox.getValue() == null) {
                     Util.error("Vui lòng chọn loại phòng.");
                     ev.consume();
                     return;
                 }
                 try {
-                    Integer.parseInt(floor.getText().trim());
+                    int fl = Integer.parseInt(floor.getText().trim());
+                 if (fl < 1) {
+                        Util.error("Tầng phải từ 1 trở lên.");
+                        ev.consume();
+                    }
                 } catch (Exception ex) {
                     Util.error("Tầng phải là số nguyên.");
                     ev.consume();

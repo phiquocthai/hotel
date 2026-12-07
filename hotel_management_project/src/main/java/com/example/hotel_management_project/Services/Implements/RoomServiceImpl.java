@@ -7,8 +7,10 @@ import com.example.hotel_management_project.DTO.Response.PageResponse;
 import com.example.hotel_management_project.DTO.Response.RoomResponse;
 import com.example.hotel_management_project.Models.Entity.Room;
 import com.example.hotel_management_project.Models.Entity.RoomType;
+import com.example.hotel_management_project.Models.Enums.BookingStatus;
 import com.example.hotel_management_project.Models.Enums.ErrorCode;
 import com.example.hotel_management_project.Models.Enums.RoomStatus;
+import com.example.hotel_management_project.Repository.BookingRepo;
 import com.example.hotel_management_project.Repository.RoomRepo;
 import com.example.hotel_management_project.Repository.RoomTypeRepo;
 import com.example.hotel_management_project.Services.HotelAutomationService;
@@ -27,6 +29,7 @@ public class RoomServiceImpl implements RoomService {
 
     private final RoomRepo roomRepo;
     private final RoomTypeRepo roomTypeRepo;
+    private final BookingRepo bookingRepo;
     private final RoomConverter roomConverter;
     private final HotelAutomationService hotelAutomationService;
 
@@ -39,13 +42,15 @@ public class RoomServiceImpl implements RoomService {
      */
     @Override
     public RoomResponse createRoom(RoomRequest request) {
-        if (roomRepo.existsByRoomNumber(request.getRoomNumber())) {
+        String roomNumber = request.getRoomNumber() != null ? request.getRoomNumber().trim() : "";
+        if (roomRepo.existsByRoomNumberIgnoreCase(roomNumber)) {
             throw new CustomException(ErrorCode.ROOM_EXISTED);
         }
 
         RoomType roomType = roomTypeRepo.findById(request.getRoomTypeId())
                 .orElseThrow(() -> new CustomException(ErrorCode.ROOM_TYPE_NOT_FOUND));
 
+        request.setRoomNumber(roomNumber);
         Room room = roomConverter.toRoomEntity(request, roomType);
         Room savedRoom = roomRepo.save(room);
         return roomConverter.toRoomResponse(savedRoom);
@@ -63,14 +68,15 @@ public class RoomServiceImpl implements RoomService {
         Room room = roomRepo.findById(id)
                 .orElseThrow(() -> new CustomException(ErrorCode.ROOM_NOT_FOUND));
 
-        if (!room.getRoomNumber().equalsIgnoreCase(request.getRoomNumber())
-                && roomRepo.existsByRoomNumber(request.getRoomNumber())) {
+        String roomNumber = request.getRoomNumber() != null ? request.getRoomNumber().trim() : "";
+        if (roomRepo.existsByRoomNumberIgnoreCaseAndIdNot(roomNumber, id)) {
             throw new CustomException(ErrorCode.ROOM_EXISTED);
         }
 
         RoomType roomType = roomTypeRepo.findById(request.getRoomTypeId())
                 .orElseThrow(() -> new CustomException(ErrorCode.ROOM_TYPE_NOT_FOUND));
 
+        request.setRoomNumber(roomNumber);
         roomConverter.updateEntity(request, room, roomType);
         Room updatedRoom = roomRepo.save(room);
         return roomConverter.toRoomResponse(updatedRoom);
@@ -138,6 +144,16 @@ public class RoomServiceImpl implements RoomService {
     public void deleteRoom(Long id) {
         Room room = roomRepo.findById(id)
                 .orElseThrow(() -> new CustomException(ErrorCode.ROOM_NOT_FOUND));
+        if (room.getStatus() == RoomStatus.DANG_O) {
+            throw new CustomException(ErrorCode.ROOM_ALREADY_OCCUPIED,
+                    "Phòng đang có khách lưu trú, không thể xóa.");
+        }
+        boolean hasActiveBooking = !bookingRepo.findByRoomIdAndStatusIn(
+                id, List.of(BookingStatus.DANG_O, BookingStatus.DAT_TRUOC)).isEmpty();
+        if (hasActiveBooking) {
+            throw new CustomException(ErrorCode.ROOM_ALREADY_RESERVED,
+                    "Phòng đang có đơn đặt trước hoặc đang lưu trú, vui lòng hủy/trả phòng trước khi xóa.");
+        }
         room.setActive(false);
         roomRepo.save(room);
     }

@@ -10,13 +10,13 @@ public class PaymentMethodConverter {
 
     public PaymentMethod toPaymentMethodEntity(PaymentMethodRequest request) {
         return PaymentMethod.builder()
-                .name(request.getName())
-                .qrImage(request.getQrImage())
-                .bankName(request.getBankName())
-                .accountNumber(request.getAccountNumber())
-                .accountHolderName(request.getAccountHolderName())
+                .name(trimOrNull(request.getName()))
+                .qrImage(trimOrNull(request.getQrImage()))
+                .bankName(trimOrNull(request.getBankName()))
+                .accountNumber(trimOrNull(request.getAccountNumber()))
+                .accountHolderName(trimOrNull(request.getAccountHolderName()))
                 .active(request.getActive() != null ? request.getActive() : true)
-                .note(request.getNote())
+                .note(trimOrNull(request.getNote()))
                 .build();
     }
 
@@ -38,14 +38,20 @@ public class PaymentMethodConverter {
     }
 
     public void updateEntity(PaymentMethodRequest request, PaymentMethod entity) {
-        entity.setName(request.getName());
-        entity.setQrImage(request.getQrImage());
-        entity.setBankName(request.getBankName());
-        entity.setAccountNumber(request.getAccountNumber());
-        entity.setAccountHolderName(request.getAccountHolderName());
-        entity.setNote(request.getNote());
+        entity.setName(trimOrNull(request.getName()));
+        entity.setQrImage(trimOrNull(request.getQrImage()));
+        entity.setBankName(trimOrNull(request.getBankName()));
+        entity.setAccountNumber(trimOrNull(request.getAccountNumber()));
+        entity.setAccountHolderName(trimOrNull(request.getAccountHolderName()));
+        entity.setNote(trimOrNull(request.getNote()));
         if (request.getActive() != null) {
             entity.setActive(request.getActive());
         }
+    }
+
+    private String trimOrNull(String value) {
+        if (value == null) return null;
+        String trimmed = value.trim();
+        return trimmed.isEmpty() ? null : trimmed;
     }
 }

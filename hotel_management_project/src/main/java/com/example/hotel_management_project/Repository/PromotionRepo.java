@@ -15,6 +15,8 @@ import java.util.Optional;
 @Repository
 public interface PromotionRepo extends JpaRepository<Promotion, Long> {
         boolean existsByCode(String code);
+        boolean existsByCodeIgnoreCase(String code);
+        boolean existsByCodeIgnoreCaseAndIdNot(String code, Long id);
 
         Optional<Promotion> findByCode(String code);
 

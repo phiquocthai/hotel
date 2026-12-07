@@ -32,7 +32,7 @@ CREATE TABLE `ca_lam_viec` (
   `ngay_sua` datetime DEFAULT NULL,
   PRIMARY KEY (`ma_ca`),
   UNIQUE KEY `ten_ca` (`ten_ca`)
-) ENGINE=InnoDB AUTO_INCREMENT=5 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=8 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -134,7 +134,7 @@ CREATE TABLE `dat_phong` (
   KEY `ma_phong` (`ma_phong`),
   CONSTRAINT `dat_phong_ibfk_1` FOREIGN KEY (`ma_khach_hang`) REFERENCES `khach_hang` (`ma_khach_hang`),
   CONSTRAINT `dat_phong_ibfk_2` FOREIGN KEY (`ma_phong`) REFERENCES `phong` (`ma_phong`)
-) ENGINE=InnoDB AUTO_INCREMENT=14 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=24 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -143,7 +143,7 @@ CREATE TABLE `dat_phong` (
 
 LOCK TABLES `dat_phong` WRITE;
 /*!40000 ALTER TABLE `dat_phong` DISABLE KEYS */;
-INSERT INTO `dat_phong` VALUES (1,1,1,'2026-10-20','2026-10-22','2026-10-20 14:00:00','2026-11-14 12:46:08',1,'Khách lưu trú 2 ngày | [Hệ thống] Đã đến ngày trả phòng (2026-10-22), tự động hoàn tất lưu trú và chuyển trạng thái phòng sang Đang dọn.','DA_TRA','2026-10-26 02:25:48',NULL),(2,2,2,'2026-10-21','2026-10-23','2026-10-21 14:10:00','2026-11-14 12:46:08',2,'Khách nhận phòng đúng giờ | [Hệ thống] Đã đến ngày trả phòng (2026-10-23), tự động hoàn tất lưu trú và chuyển trạng thái phòng sang Đang dọn.','DA_TRA','2026-10-26 02:25:48',NULL),(3,3,3,'2026-10-22','2026-10-25','2026-10-22 14:00:00','2026-11-14 12:46:08',4,'Gia đình lưu trú 3 ngày | [Hệ thống] Đã đến ngày trả phòng (2026-10-25), tự động hoàn tất lưu trú và chuyển trạng thái phòng sang Đang dọn.','DA_TRA','2026-10-26 02:25:48',NULL),(4,4,4,'2026-10-23','2026-10-25',NULL,NULL,2,'Khách đặt trước | [Hệ thống] Tự động hủy đơn do khách không đến nhận phòng sau 5 tiếng quy định.','DA_HUY','2026-10-26 02:25:48',NULL),(5,5,5,'2026-10-24','2026-10-27','2026-11-05 15:35:37','2026-11-14 12:46:08',3,'Khách đặt phòng VIP | [Hệ thống] Đã đến ngày trả phòng (2026-10-27), tự động hoàn tất lưu trú và chuyển trạng thái phòng sang Đang dọn.','DA_TRA','2026-10-26 02:25:48',NULL),(6,6,6,'2026-10-18','2026-10-20','2026-10-18 14:00:00','2026-10-20 11:00:00',1,'Khách đã trả phòng','DA_TRA','2026-10-26 02:25:48',NULL),(7,7,7,'2026-10-19','2026-10-21','2026-10-19 14:00:00','2026-10-21 10:30:00',2,'Khách đã hoàn tất lưu trú','DA_TRA','2026-10-26 02:25:48',NULL),(8,8,8,'2026-10-25','2026-10-27',NULL,NULL,2,'Khách đã hủy đặt phòng','DA_HUY','2026-10-26 02:25:48',NULL),(9,9,9,'2026-10-26','2026-10-29',NULL,NULL,3,'Khách đặt phòng cho chuyến công tác | [Hệ thống] Tự động hủy đơn do khách không đến nhận phòng sau 5 tiếng quy định.','DA_HUY','2026-10-26 02:25:48',NULL),(10,10,10,'2026-10-27','2026-10-30','2026-11-05 15:24:55','2026-11-14 12:46:08',4,'Khách đặt phòng gia đình | [Hệ thống] Đã đến ngày trả phòng (2026-10-30), tự động hoàn tất lưu trú và chuyển trạng thái phòng sang Đang dọn.','DA_TRA','2026-10-26 02:25:48',NULL),(13,3,7,'2026-12-02','2026-12-15',NULL,NULL,1,'','DAT_TRUOC',NULL,NULL);
+INSERT INTO `dat_phong` VALUES (1,1,1,'2026-10-20','2026-10-22','2026-10-20 14:00:00','2026-11-14 12:46:08',1,'Khách lưu trú 2 ngày | [Hệ thống] Đã đến ngày trả phòng (2026-10-22), tự động hoàn tất lưu trú và chuyển trạng thái phòng sang Đang dọn.','DA_TRA','2026-10-26 02:25:48',NULL),(2,2,2,'2026-10-21','2026-10-23','2026-10-21 14:10:00','2026-11-14 12:46:08',2,'Khách nhận phòng đúng giờ | [Hệ thống] Đã đến ngày trả phòng (2026-10-23), tự động hoàn tất lưu trú và chuyển trạng thái phòng sang Đang dọn.','DA_TRA','2026-10-26 02:25:48',NULL),(3,3,3,'2026-10-22','2026-10-25','2026-10-22 14:00:00','2026-11-14 12:46:08',4,'Gia đình lưu trú 3 ngày | [Hệ thống] Đã đến ngày trả phòng (2026-10-25), tự động hoàn tất lưu trú và chuyển trạng thái phòng sang Đang dọn.','DA_TRA','2026-10-26 02:25:48',NULL),(4,4,4,'2026-10-23','2026-10-25',NULL,NULL,2,'Khách đặt trước | [Hệ thống] Tự động hủy đơn do khách không đến nhận phòng sau 5 tiếng quy định.','DA_HUY','2026-10-26 02:25:48',NULL),(5,5,5,'2026-10-24','2026-10-27','2026-11-05 15:35:37','2026-11-14 12:46:08',3,'Khách đặt phòng VIP | [Hệ thống] Đã đến ngày trả phòng (2026-10-27), tự động hoàn tất lưu trú và chuyển trạng thái phòng sang Đang dọn.','DA_TRA','2026-10-26 02:25:48',NULL),(6,6,6,'2026-10-18','2026-10-20','2026-10-18 14:00:00','2026-10-20 11:00:00',1,'Khách đã trả phòng','DA_TRA','2026-10-26 02:25:48',NULL),(7,7,7,'2026-10-19','2026-10-21','2026-10-19 14:00:00','2026-10-21 10:30:00',2,'Khách đã hoàn tất lưu trú','DA_TRA','2026-10-26 02:25:48',NULL),(8,8,8,'2026-10-25','2026-10-27',NULL,NULL,2,'Khách đã hủy đặt phòng','DA_HUY','2026-10-26 02:25:48',NULL),(9,9,9,'2026-10-26','2026-10-29',NULL,NULL,3,'Khách đặt phòng cho chuyến công tác | [Hệ thống] Tự động hủy đơn do khách không đến nhận phòng sau 5 tiếng quy định.','DA_HUY','2026-10-26 02:25:48',NULL),(10,10,10,'2026-10-27','2026-10-30','2026-11-05 15:24:55','2026-11-14 12:46:08',4,'Khách đặt phòng gia đình | [Hệ thống] Đã đến ngày trả phòng (2026-10-30), tự động hoàn tất lưu trú và chuyển trạng thái phòng sang Đang dọn.','DA_TRA','2026-10-26 02:25:48',NULL),(13,3,7,'2026-12-02','2026-12-15',NULL,NULL,1,'[Hệ thống] Tự động hủy đơn do khách không đến nhận phòng sau 5 tiếng quy định.','DA_HUY',NULL,NULL),(14,7,4,'2026-12-05','2026-12-06',NULL,NULL,2,'Yêu cầu nơi yên tĩnh, view ngoài trời','DAT_TRUOC',NULL,NULL),(15,6,8,'2026-12-03','2026-12-07','2026-12-03 08:52:24',NULL,4,'Giường êm, nệm ấm, phòng sạch sẽ gọn gàng','DANG_O',NULL,NULL),(16,5,3,'2026-12-03','2026-12-05','2026-12-03 09:24:00','2026-12-05 08:27:56',4,'Khách Vip | [Hệ thống] Đã đến ngày trả phòng (2026-12-05), tự động hoàn tất lưu trú và chuyển trạng thái phòng sang Đang dọn.','DA_TRA',NULL,NULL);
 /*!40000 ALTER TABLE `dat_phong` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -162,7 +162,7 @@ CREATE TABLE `dich_vu` (
   `ngay_tao` datetime DEFAULT CURRENT_TIMESTAMP,
   `ngay_sua` datetime DEFAULT NULL,
   PRIMARY KEY (`ma_dich_vu`)
-) ENGINE=InnoDB AUTO_INCREMENT=6 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=8 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -211,7 +211,7 @@ CREATE TABLE `hoa_don` (
 
 LOCK TABLES `hoa_don` WRITE;
 /*!40000 ALTER TABLE `hoa_don` DISABLE KEYS */;
-INSERT INTO `hoa_don` VALUES (1,1,1,900000,200000,0,90000,1010000,'THANH_TOAN_MOT_PHAN','2026-10-26 02:25:48',NULL,3),(2,2,2,1300000,250000,0,195000,1355000,'DA_THANH_TOAN','2026-10-26 02:25:48',NULL,4),(3,3,3,2850000,300000,0,570000,2580000,'CHUA_THANH_TOAN','2026-10-26 02:25:48',NULL,1),(4,4,4,2400000,150000,0,600000,1950000,'CHUA_THANH_TOAN','2026-10-26 02:25:48',NULL,3),(5,5,5,5400000,300000,0,1620000,4080000,'DA_THANH_TOAN','2026-10-26 02:25:48',NULL,4),(6,6,6,900000,100000,50000,50000,1000000,'DA_THANH_TOAN','2026-10-26 02:25:48',NULL,1),(7,7,7,1300000,150000,0,100000,1350000,'DA_THANH_TOAN','2026-10-26 02:25:48',NULL,3),(8,8,8,1900000,0,0,200000,1700000,'CHUA_THANH_TOAN','2026-10-26 02:25:48',NULL,4),(9,9,9,3600000,250000,0,300000,3550000,'CHUA_THANH_TOAN','2026-10-26 02:25:48',NULL,1),(10,10,10,5400000,300000,0,300000,5400000,'DA_THANH_TOAN','2026-10-26 02:25:48',NULL,3);
+INSERT INTO `hoa_don` VALUES (1,1,1,900000,200000,0,90000,1010000,'THANH_TOAN_MOT_PHAN','2026-10-26 02:25:48','2026-12-05 12:36:02',3),(2,2,2,1300000,250000,0,195000,1355000,'DA_THANH_TOAN','2026-10-26 02:25:48','2026-12-05 12:36:02',4),(3,3,3,2850000,300000,0,570000,2580000,'CHUA_THANH_TOAN','2026-10-26 02:25:48','2026-12-05 12:36:02',1),(4,4,4,2400000,150000,0,600000,1950000,'CHUA_THANH_TOAN','2026-10-26 02:25:48','2026-12-05 12:36:02',3),(5,5,5,5400000,300000,0,1620000,4080000,'DA_THANH_TOAN','2026-10-26 02:25:48','2026-12-05 12:36:02',4),(6,6,6,900000,100000,50000,50000,1000000,'DA_THANH_TOAN','2026-10-26 02:25:48','2026-12-05 12:36:02',1),(7,7,7,1300000,150000,0,100000,1350000,'DA_THANH_TOAN','2026-10-26 02:25:48','2026-12-05 12:36:02',3),(8,8,8,1900000,0,0,200000,1700000,'CHUA_THANH_TOAN','2026-10-26 02:25:48','2026-12-05 12:36:02',4),(9,9,9,3600000,250000,0,300000,3550000,'CHUA_THANH_TOAN','2026-10-26 02:25:48','2026-12-05 12:36:02',1),(10,10,10,5400000,300000,0,300000,5400000,'DA_THANH_TOAN','2026-10-26 02:25:48','2026-12-05 12:36:02',3);
 /*!40000 ALTER TABLE `hoa_don` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -235,7 +235,7 @@ CREATE TABLE `khach_hang` (
   PRIMARY KEY (`ma_khach_hang`),
   UNIQUE KEY `email` (`email`),
   UNIQUE KEY `so_CCCD` (`so_CCCD`)
-) ENGINE=InnoDB AUTO_INCREMENT=11 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=23 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -268,7 +268,7 @@ CREATE TABLE `khuyen_mai` (
   `ngay_sua` datetime DEFAULT NULL,
   PRIMARY KEY (`ma_khuyen_mai`),
   UNIQUE KEY `ma_khuyen_mai_code` (`ma_khuyen_mai_code`)
-) ENGINE=InnoDB AUTO_INCREMENT=11 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=17 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -299,7 +299,7 @@ CREATE TABLE `loai_phong` (
   `ngay_sua` datetime DEFAULT NULL,
   PRIMARY KEY (`ma_loai_phong`),
   UNIQUE KEY `ten_loai_phong` (`ten_loai_phong`)
-) ENGINE=InnoDB AUTO_INCREMENT=6 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=12 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -332,7 +332,7 @@ CREATE TABLE `nhan_vien` (
   PRIMARY KEY (`ma_nhan_vien`),
   UNIQUE KEY `ten_dang_nhap` (`ten_dang_nhap`),
   UNIQUE KEY `email` (`email`)
-) ENGINE=InnoDB AUTO_INCREMENT=16 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=49 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -365,7 +365,7 @@ CREATE TABLE `phan_ca` (
   KEY `ma_ca` (`ma_ca`),
   CONSTRAINT `phan_ca_ibfk_1` FOREIGN KEY (`ma_nhan_vien`) REFERENCES `nhan_vien` (`ma_nhan_vien`),
   CONSTRAINT `phan_ca_ibfk_2` FOREIGN KEY (`ma_ca`) REFERENCES `ca_lam_viec` (`ma_ca`)
-) ENGINE=InnoDB AUTO_INCREMENT=11 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=29 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -374,7 +374,7 @@ CREATE TABLE `phan_ca` (
 
 LOCK TABLES `phan_ca` WRITE;
 /*!40000 ALTER TABLE `phan_ca` DISABLE KEYS */;
-INSERT INTO `phan_ca` VALUES (1,3,1,'2026-10-24','2026-10-26 02:25:48',NULL),(2,4,2,'2026-10-24','2026-10-26 02:25:48',NULL),(3,5,1,'2026-10-24','2026-10-26 02:25:48',NULL),(4,6,2,'2026-10-24','2026-10-26 02:25:48',NULL),(5,7,3,'2026-10-24','2026-10-26 02:25:48',NULL),(6,8,1,'2026-10-25','2026-10-26 02:25:48',NULL),(7,9,2,'2026-10-25','2026-10-26 02:25:48',NULL),(8,10,3,'2026-10-25','2026-10-26 02:25:48',NULL),(9,11,1,'2026-10-25','2026-10-26 02:25:48',NULL),(10,12,2,'2026-10-25','2026-10-26 02:25:48',NULL);
+INSERT INTO `phan_ca` VALUES (1,3,3,'2026-10-24','2026-10-26 02:25:48',NULL),(2,4,2,'2026-10-24','2026-10-26 02:25:48',NULL),(3,5,1,'2026-10-24','2026-10-26 02:25:48',NULL),(4,6,2,'2026-10-24','2026-10-26 02:25:48',NULL),(5,7,3,'2026-10-24','2026-10-26 02:25:48',NULL),(6,8,1,'2026-10-25','2026-10-26 02:25:48',NULL),(7,9,2,'2026-10-25','2026-10-26 02:25:48',NULL),(8,10,3,'2026-10-25','2026-10-26 02:25:48',NULL),(9,11,1,'2026-10-25','2026-10-26 02:25:48',NULL),(10,12,2,'2026-10-25','2026-10-26 02:25:48',NULL),(11,15,4,'2026-12-14',NULL,NULL),(12,15,4,'2026-12-15',NULL,NULL),(13,15,4,'2026-12-16',NULL,NULL),(14,15,4,'2026-12-17',NULL,NULL),(15,15,4,'2026-12-18',NULL,NULL),(16,15,4,'2026-12-19',NULL,NULL);
 /*!40000 ALTER TABLE `phan_ca` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -399,7 +399,7 @@ CREATE TABLE `phong` (
   UNIQUE KEY `so_phong` (`so_phong`),
   KEY `ma_loai_phong` (`ma_loai_phong`),
   CONSTRAINT `phong_ibfk_1` FOREIGN KEY (`ma_loai_phong`) REFERENCES `loai_phong` (`ma_loai_phong`)
-) ENGINE=InnoDB AUTO_INCREMENT=11 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=17 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -408,7 +408,7 @@ CREATE TABLE `phong` (
 
 LOCK TABLES `phong` WRITE;
 /*!40000 ALTER TABLE `phong` DISABLE KEYS */;
-INSERT INTO `phong` VALUES (1,1,'103',1,'DANG_DON','Phòng Single',1,'2026-10-26 02:25:47',NULL),(2,2,'203',2,'DANG_DON','Phòng Double có ban công',1,'2026-10-26 02:25:47',NULL),(3,3,'302',3,'TRONG','Phòng Family rộng rãi',1,'2026-10-26 02:25:47',NULL),(4,4,'401',4,'TRONG','Phòng Deluxe view thành phố',1,'2026-10-26 02:25:47',NULL),(5,5,'402',4,'DANG_DON','Phòng VIP cao cấp',1,'2026-10-26 02:25:47',NULL),(6,1,'104',1,'DANG_DON','Phòng đang dọn vệ sinh',1,'2026-10-26 02:25:47',NULL),(7,2,'204',2,'DAT_TRUOC','Phòng đang có khách lưu trú',1,'2026-10-26 02:25:47',NULL),(8,3,'303',3,'TRONG','Phòng Family dành cho gia đình',1,'2026-10-26 02:25:47',NULL),(9,4,'403',4,'TRONG','Phòng đang bảo trì',1,'2026-10-26 02:25:47',NULL),(10,5,'404',4,'DANG_DON','Phòng VIP có tiện nghi cao cấp',1,'2026-10-26 02:25:47',NULL);
+INSERT INTO `phong` VALUES (1,1,'103',1,'DANG_DON','Phòng Single',1,'2026-10-26 02:25:47',NULL),(2,2,'203',2,'DANG_DON','Phòng Double có ban công',1,'2026-10-26 02:25:47',NULL),(3,3,'302',3,'DANG_DON','Phòng Family rộng rãi',1,'2026-10-26 02:25:47',NULL),(4,4,'401',4,'DAT_TRUOC','Phòng Deluxe view thành phố',1,'2026-10-26 02:25:47',NULL),(5,5,'402',4,'DANG_DON','Phòng VIP cao cấp',1,'2026-10-26 02:25:47',NULL),(6,1,'104',1,'DANG_DON','Phòng đang dọn vệ sinh',1,'2026-10-26 02:25:47',NULL),(7,2,'204',2,'TRONG','Phòng đang có khách lưu trú',1,'2026-10-26 02:25:47',NULL),(8,3,'303',3,'DANG_O','Phòng Family dành cho gia đình',1,'2026-10-26 02:25:47',NULL),(9,4,'403',4,'TRONG','Phòng đang bảo trì',1,'2026-10-26 02:25:47',NULL),(10,5,'404',4,'DANG_DON','Phòng VIP có tiện nghi cao cấp',1,'2026-10-26 02:25:47',NULL);
 /*!40000 ALTER TABLE `phong` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -431,7 +431,7 @@ CREATE TABLE `phuong_thuc_thanh_toan` (
   `ngay_tao` datetime DEFAULT CURRENT_TIMESTAMP,
   `ngay_sua` datetime DEFAULT NULL,
   PRIMARY KEY (`ma_phuong_thuc`)
-) ENGINE=InnoDB AUTO_INCREMENT=4 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=7 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -489,4 +489,4 @@ UNLOCK TABLES;
 /*!40101 SET COLLATION_CONNECTION=@OLD_COLLATION_CONNECTION */;
 /*!40111 SET SQL_NOTES=@OLD_SQL_NOTES */;
 
--- Dump completed on 2026-12-01 22:35:55
+-- Dump completed on 2026-12-05 22:37:59

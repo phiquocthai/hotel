@@ -37,7 +37,8 @@ public class PaymentMethodServiceImpl implements PaymentMethodService {
 
     @Override
     public PaymentMethodResponse createPaymentMethod(PaymentMethodRequest request) {
-        if (paymentMethodRepo.existsByName(request.getName())) {
+        String name = request.getName() != null ? request.getName().trim() : "";
+        if (paymentMethodRepo.existsByNameIgnoreCase(name)) {
             throw new CustomException(ErrorCode.PAYMENT_METHOD_EXISTED);
         }
 
@@ -54,8 +55,8 @@ public class PaymentMethodServiceImpl implements PaymentMethodService {
         PaymentMethod existing = paymentMethodRepo.findById(id)
                 .orElseThrow(() -> new CustomException(ErrorCode.PAYMENT_METHOD_NOT_FOUND));
 
-        if (!existing.getName().equalsIgnoreCase(request.getName())
-                && paymentMethodRepo.existsByName(request.getName())) {
+        String name = request.getName() != null ? request.getName().trim() : "";
+        if (paymentMethodRepo.existsByNameIgnoreCaseAndIdNot(name, id)) {
             throw new CustomException(ErrorCode.PAYMENT_METHOD_EXISTED);
         }
 
