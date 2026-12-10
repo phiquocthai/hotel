@@ -82,6 +82,7 @@ public class MainShell extends BorderPane {
         opNav.setPadding(new Insets(0, 10, 0, 10));
         addNavTo(opNav, "dashboard", "dashboard", "Tổng quan", true, true, true);
         addNavTo(opNav, "rooms", "rooms", "Sơ đồ phòng", true, true, true);
+        addNavTo(opNav, "timeline", "calendar", "Lịch đặt phòng", true, true, true);
         addNavTo(opNav, "bookings", "bookings", "Đặt phòng", true, true, true);
         addNavTo(opNav, "bookingservices", "bell", "Chi tiết DV phòng", true, true, true);
         addNavTo(opNav, "customers", "customers", "Khách hàng", true, true, true);
@@ -318,6 +319,7 @@ public class MainShell extends BorderPane {
             Map.entry("taikhoan", "Quản lý Nhân viên & Tài khoản"),
             Map.entry("customers", "Quản lý khách hàng"),
             Map.entry("rooms", "Sơ đồ phòng"),
+            Map.entry("timeline", "Lịch đặt phòng (Timeline)"),
             Map.entry("roomtypes", "Danh mục loại phòng"),
             Map.entry("bookings", "Quản lý đặt phòng & lưu trú"),
             Map.entry("bookingservices", "Quản lý Chi tiết dịch vụ phòng"),
@@ -338,7 +340,7 @@ public class MainShell extends BorderPane {
         if ("RECEPTION".equals(Session.getRole())) {
             // Lễ tân chỉ được truy cập các use case Vận hành theo sơ đồ Use Case + Trợ lý AI
             return switch (key) {
-                case "dashboard", "rooms", "bookings", "bookingservices", "customers", "invoices", "ai_chat" -> true;
+                case "dashboard", "rooms", "timeline", "bookings", "bookingservices", "customers", "invoices", "ai_chat" -> true;
                 default -> false;
             };
         }
@@ -377,6 +379,7 @@ public class MainShell extends BorderPane {
             case "attendance" -> AttendanceView.build();
             case "customers" -> CustomersView.build();
             case "rooms" -> RoomsView.build(this);
+            case "timeline" -> RoomTimelineView.build();
             case "roomtypes" -> RoomTypesView.build();
             case "bookings" -> BookingsView.build();
             case "bookingservices" -> BookingServiceDetailsView.build();

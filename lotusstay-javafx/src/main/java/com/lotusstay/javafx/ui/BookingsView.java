@@ -749,6 +749,10 @@ public class BookingsView {
     }
 
     private static void openAddDialog(Runnable reload) {
+        openAddDialog(null, null, reload);
+    }
+
+    public static void openAddDialog(Room preselectRoom, LocalDate preselectCheckIn, Runnable reload) {
         Dialog<Void> dialog = new Dialog<>();
         dialog.setTitle("Đặt phòng & Đăng ký lưu trú mới");
         dialog.setHeaderText("Tạo lượt đặt phòng mới cho khách hàng");
@@ -838,14 +842,27 @@ public class BookingsView {
             }
         });
 
-        Util.runAsync(ApiService::rooms, rooms -> rooms.stream()
-                .filter(r -> !"BAO_TRI".equalsIgnoreCase(r.status) && !"DANG_BAO_TRI".equalsIgnoreCase(r.status))
-                .sorted(Comparator.comparing((Room r) -> "TRONG".equalsIgnoreCase(r.status) ? 0 : 1)
-                        .thenComparing(r -> r.number != null ? r.number : ""))
-                .forEach(roomBox.getItems()::add));
+        Util.runAsync(ApiService::rooms, rooms -> {
+            List<Room> available = rooms.stream()
+                    .filter(r -> !"BAO_TRI".equalsIgnoreCase(r.status) && !"DANG_BAO_TRI".equalsIgnoreCase(r.status))
+                    .sorted(Comparator.comparing((Room r) -> "TRONG".equalsIgnoreCase(r.status) ? 0 : 1)
+                            .thenComparing(r -> r.number != null ? r.number : ""))
+                    .toList();
+            roomBox.getItems().setAll(available);
+            if (preselectRoom != null && preselectRoom.id != null) {
+                available.stream()
+                        .filter(r -> preselectRoom.id.equals(r.id))
+                        .findFirst()
+                        .ifPresent(roomBox::setValue);
+            }
+        });
 
-        DatePicker checkIn = new DatePicker(LocalDate.now());
-        DatePicker checkOut = new DatePicker(LocalDate.now().plusDays(1));
+        LocalDate initIn = (preselectCheckIn != null && !preselectCheckIn.isBefore(LocalDate.now()))
+                ? preselectCheckIn
+                : LocalDate.now();
+        DatePicker checkIn = new DatePicker(initIn);
+        DatePicker checkOut = new DatePicker(initIn.plusDays(1));
+        Util.applyVnDateFormat(checkIn, checkOut);
         checkIn.setPrefWidth(200);
         checkOut.setPrefWidth(200);
         checkIn.valueProperty().addListener((obs, oldV, newV) -> {
@@ -1023,7 +1040,7 @@ public class BookingsView {
         });
     }
 
-    private static void openEditDialog(Booking existing, Runnable reload) {
+    public static void openEditDialog(Booking existing, Runnable reload) {
         Dialog<Void> dialog = new Dialog<>();
         dialog.setTitle("Cập nhật thông tin đặt phòng");
         String rName = (existing.room != null && existing.room.number != null) ? " — Phòng " + existing.room.number : "";

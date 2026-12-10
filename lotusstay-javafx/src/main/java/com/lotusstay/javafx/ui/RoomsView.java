@@ -105,7 +105,7 @@ public class RoomsView {
         // ── 2. SƠ ĐỒ THẺ PHÒNG (GRID CARDS - VIEW MẶC ĐỊNH CHUẨN ẢNH 1) ────────
         FlowPane roomGrid = new FlowPane(16, 16);
         roomGrid.setPadding(new Insets(6, 0, 24, 0));
-        roomGrid.setPrefWrapLength(5 * 215 + 4 * 16 + 20); // Chuẩn 5 thẻ / hàng y hệt ảnh 1
+        roomGrid.setPrefWrapLength(4 * 252 + 3 * 16 + 20);
 
         ScrollPane gridScroll = new ScrollPane(roomGrid);
         gridScroll.setFitToWidth(true);
@@ -158,6 +158,7 @@ public class RoomsView {
 
         TableView<Room> table = new TableView<>();
         table.getStyleClass().add("table-view");
+        table.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN);
         table.setItems(pagedData);
         VBox.setVgrow(table, Priority.ALWAYS);
         table.setPlaceholder(new Label("Không có phòng nào phù hợp."));
@@ -228,8 +229,8 @@ public class RoomsView {
         });
 
         TableColumn<Room, String> idCol = new TableColumn<>();
-        idCol.setMinWidth(82);
-        idCol.setPrefWidth(88);
+        idCol.setMinWidth(60);
+        idCol.setPrefWidth(68);
         Label idHeader = new Label("STT ▲");
         idHeader.setStyle("-fx-font-weight: 800; -fx-cursor: hand; -fx-text-fill: #FFFFFF; -fx-font-size: 13px;");
         idCol.setGraphic(idHeader);
@@ -251,22 +252,22 @@ public class RoomsView {
         });
 
         TableColumn<Room, String> numberCol = new TableColumn<>("Số phòng");
-        numberCol.setMinWidth(105);
-        numberCol.setPrefWidth(115);
+        numberCol.setMinWidth(78);
+        numberCol.setPrefWidth(88);
         numberCol.setCellValueFactory(d -> new SimpleStringProperty(d.getValue().number));
         numberCol.setStyle(
                 "-fx-font-weight: 800; -fx-alignment: CENTER_LEFT; -fx-font-size: 14px; -fx-text-fill: #FFFFFF;");
 
         TableColumn<Room, String> typeCol = new TableColumn<>("Loại phòng");
-        typeCol.setMinWidth(150);
-        typeCol.setPrefWidth(170);
+        typeCol.setMinWidth(95);
+        typeCol.setPrefWidth(115);
         typeCol.setCellValueFactory(d -> new SimpleStringProperty(
                 d.getValue().roomType != null ? d.getValue().roomType.name : "—"));
         typeCol.setStyle("-fx-font-weight: 600;");
 
         TableColumn<Room, String> priceCol = new TableColumn<>("Giá loại phòng");
-        priceCol.setMinWidth(140);
-        priceCol.setPrefWidth(160);
+        priceCol.setMinWidth(110);
+        priceCol.setPrefWidth(125);
         priceCol.setCellValueFactory(d -> {
             BigDecimal p = null;
             if (d.getValue().roomType != null && d.getValue().roomType.basePrice != null) {
@@ -280,15 +281,15 @@ public class RoomsView {
                 "-fx-font-weight: 800; -fx-text-fill: #10B981; -fx-alignment: CENTER_LEFT; -fx-font-size: 13.5px;");
 
         TableColumn<Room, String> floorCol = new TableColumn<>("Tầng");
-        floorCol.setMinWidth(85);
-        floorCol.setPrefWidth(95);
+        floorCol.setMinWidth(55);
+        floorCol.setPrefWidth(62);
         floorCol.setCellValueFactory(
                 d -> new SimpleStringProperty(String.valueOf(d.getValue().floor != null ? d.getValue().floor : 1)));
         floorCol.setStyle("-fx-font-weight: 700; -fx-alignment: CENTER_LEFT;");
 
         TableColumn<Room, String> statusCol = new TableColumn<>("Trạng thái");
-        statusCol.setMinWidth(145);
-        statusCol.setPrefWidth(155);
+        statusCol.setMinWidth(185);
+        statusCol.setPrefWidth(200);
         statusCol.setCellValueFactory(d -> new SimpleStringProperty(d.getValue().statusLabel()));
         statusCol.setCellFactory(col -> new TableCell<>() {
             @Override
@@ -301,7 +302,7 @@ public class RoomsView {
                     Room r = getTableView().getItems().get(getIndex());
                     Label badge = new Label(item);
                     badge.getStyleClass().addAll("badge", r.badgeClass());
-                    String baseStyle = "-fx-font-size: 12px; -fx-font-weight: 800; -fx-padding: 4 12; -fx-background-radius: 12; -fx-border-radius: 12; -fx-border-width: 1; ";
+                    String baseStyle = "-fx-font-size: 11.5px; -fx-font-weight: 800; -fx-padding: 3 10; -fx-background-radius: 12; -fx-border-radius: 12; -fx-border-width: 1; ";
                     String st = r.status == null ? "" : r.status;
                     String statusStyle = switch (st) {
                         case "TRONG" -> baseStyle
@@ -318,11 +319,15 @@ public class RoomsView {
                                 + "-fx-background-color: rgba(148, 163, 184, 0.16); -fx-text-fill: #94A3B8; -fx-border-color: #64748B;";
                     };
                     badge.setStyle(statusStyle);
+                    badge.setMinWidth(Region.USE_PREF_SIZE);
                     if (r.upcomingScheduleSummary != null && !r.upcomingScheduleSummary.isBlank()) {
                         Label schedLbl = new Label("📅 " + r.upcomingScheduleSummary);
-                        schedLbl.setStyle("-fx-font-size: 11px; -fx-font-weight: 700; -fx-text-fill: #38BDF8;");
-                        VBox cellBox = new VBox(4, badge, schedLbl);
+                        schedLbl.setWrapText(false);
+                        schedLbl.setMinWidth(Region.USE_PREF_SIZE);
+                        schedLbl.setStyle("-fx-font-family: 'Segoe UI', 'Inter', sans-serif; -fx-font-size: 11px; -fx-font-weight: 700; -fx-text-fill: #38BDF8;");
+                        VBox cellBox = new VBox(3, badge, schedLbl);
                         cellBox.setAlignment(Pos.CENTER_LEFT);
+                        cellBox.setMaxHeight(46);
                         setGraphic(cellBox);
                     } else {
                         setGraphic(badge);
@@ -334,14 +339,14 @@ public class RoomsView {
         });
 
         TableColumn<Room, String> noteCol = new TableColumn<>("Ghi chú");
-        noteCol.setMinWidth(180);
-        noteCol.setPrefWidth(220);
+        noteCol.setMinWidth(135);
+        noteCol.setPrefWidth(155);
         noteCol.setCellValueFactory(d -> new SimpleStringProperty(
                 d.getValue().notes != null && !d.getValue().notes.isBlank() ? d.getValue().notes : "—"));
 
         TableColumn<Room, Void> actionCol = new TableColumn<>("Thao tác");
-        actionCol.setMinWidth(180);
-        actionCol.setPrefWidth(190);
+        actionCol.setMinWidth(160);
+        actionCol.setPrefWidth(166);
         actionCol.setCellFactory(col -> new TableCell<>() {
             private final Button editBtn = new Button("Sửa");
             private final Button delBtn = new Button("Xóa");
@@ -470,9 +475,9 @@ public class RoomsView {
     private static VBox buildDiagramCard(Room r, MainShell shell, Runnable reload) {
         VBox card = new VBox(8);
         card.getStyleClass().add("room-diagram-card");
-        card.setPrefWidth(215);
-        card.setMinWidth(195);
-        card.setPrefHeight(120);
+        card.setPrefWidth(252);
+        card.setMinWidth(238);
+        card.setPrefHeight(130);
 
         String st = r.status == null ? "TRONG" : r.status.toUpperCase();
         String borderCol = "#10B981"; // default xanh trống
@@ -536,6 +541,7 @@ public class RoomsView {
         // 3. Badge trạng thái pill bo góc
         Label badgeLabel = new Label();
         badgeLabel.getStyleClass().add("room-diagram-badge");
+        badgeLabel.setMinWidth(Region.USE_PREF_SIZE);
         badgeLabel.setMaxWidth(Region.USE_PREF_SIZE);
 
         switch (st) {
@@ -576,6 +582,7 @@ public class RoomsView {
                 : r.basePrice;
         String priceText = cardPrice != null ? Util.money(cardPrice) : "—";
         Label priceLabel = new Label(priceText);
+        priceLabel.setMinWidth(Region.USE_PREF_SIZE);
         priceLabel.setStyle(
                 "-fx-font-family: 'Montserrat', sans-serif; -fx-font-size: 13px; -fx-font-weight: 800; -fx-text-fill: #10B981;");
 

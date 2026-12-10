@@ -14,6 +14,7 @@ com\lotusstay\javafx\ui\BookingsView$6.class
 com\lotusstay\javafx\net\ApiService$44.class
 com\lotusstay\javafx\ui\InvoicesView$7.class
 com\lotusstay\javafx\net\ApiService$24.class
+com\lotusstay\javafx\ui\RoomTimelineView$1.class
 com\lotusstay\javafx\net\ApiService$32.class
 com\lotusstay\javafx\net\ApiService$52.class
 com\lotusstay\javafx\ui\ServicesView$2.class
@@ -61,6 +62,7 @@ com\lotusstay\javafx\ui\AiChatView$1.class
 com\lotusstay\javafx\net\Session.class
 com\lotusstay\javafx\net\ApiService$46.class
 com\lotusstay\javafx\net\ApiService$66.class
+com\lotusstay\javafx\ui\RoomTimelineView.class
 com\lotusstay\javafx\ui\TaiKhoanView$3.class
 com\lotusstay\javafx\net\ApiClient$ApiException.class
 com\lotusstay\javafx\ui\InvoicesView$12.class
