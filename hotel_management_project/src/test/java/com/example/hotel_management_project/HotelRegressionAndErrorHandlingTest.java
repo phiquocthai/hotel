@@ -304,7 +304,26 @@ class HotelRegressionAndErrorHandlingTest {
 
         CustomException ex = assertThrows(CustomException.class, () -> service.createBooking(overlapReq));
         assertEquals(ErrorCode.ROOM_ALREADY_RESERVED, ex.getErrorCode());
-        assertTrue(ex.getMessage().contains("trùng khoảng thời gian"));
+        assertTrue(ex.getMessage().contains("trùng khoảng ngày"));
+
+        // Same-day booking directly on check-in day [today+4 .. today+4] must also be rejected
+        BookingRequest sameDayConflict = new BookingRequest();
+        sameDayConflict.setCustomerId(1L);
+        sameDayConflict.setRoomId(5L);
+        sameDayConflict.setCheckInDate(today.plusDays(4));
+        sameDayConflict.setExpectedCheckOutDate(today.plusDays(4));
+        sameDayConflict.setNumberOfGuests(1);
+        assertEquals(ErrorCode.ROOM_ALREADY_RESERVED,
+                assertThrows(CustomException.class, () -> service.createBooking(sameDayConflict)).getErrorCode());
+
+        // Back-to-back reservation starting on checkout day [today+6 .. today+8] succeeds
+        BookingRequest backToBackReq = new BookingRequest();
+        backToBackReq.setCustomerId(1L);
+        backToBackReq.setRoomId(5L);
+        backToBackReq.setCheckInDate(today.plusDays(6));
+        backToBackReq.setExpectedCheckOutDate(today.plusDays(8));
+        backToBackReq.setNumberOfGuests(1);
+        assertEquals(BookingStatus.DAT_TRUOC, service.createBooking(backToBackReq).getStatus());
     }
 
     @Test
@@ -328,6 +347,17 @@ class HotelRegressionAndErrorHandlingTest {
         assertTrue(resp.getEmail().endsWith("@noemail.lotusstay.local"));
         assertNull(resp.getCitizenId());
         assertNull(resp.getPhoneNumber());
+
+        // Regression: 12-digit CCCD must NOT be mapped onto Customer.id
+        CustomerRequest cccdReq = new CustomerRequest();
+        cccdReq.setFullName("Lebron James");
+        cccdReq.setCitizenId("123456789111");
+        cccdReq.setPhoneNumber("0772160687");
+        ModelMapper strictMapper = new com.example.hotel_management_project.Config.ModelMapperConfig().modelMapper();
+        CustomerConverter strictConv = new CustomerConverter(strictMapper);
+        Customer mapped = strictConv.toCustomerEntity(cccdReq);
+        assertNull(mapped.getId(), "citizenId must never populate Customer.id");
+        assertEquals("123456789111", mapped.getCitizenId());
     }
 
     @Test
@@ -403,6 +433,46 @@ class HotelRegressionAndErrorHandlingTest {
         svcReq.setName("Giặt ủi");
         svcReq.setPrice(BigDecimal.valueOf(30000));
         assertEquals("Giặt ủi", svcService.updateService(3L, svcReq).getName());
+    }
+
+    @Test
+    void checkIn_setsTodayAndNoonCheckoutAndNoShowAutoCancelIsDisabled() {
+        BookingRepo bookingRepo = mock(BookingRepo.class);
+        CustomerRepo customerRepo = mock(CustomerRepo.class);
+        RoomRepo roomRepo = mock(RoomRepo.class);
+        InvoiceRepo invoiceRepo = mock(InvoiceRepo.class);
+        PromotionRepo promoRepo = mock(PromotionRepo.class);
+        HotelAutomationServiceImpl automation = new HotelAutomationServiceImpl(bookingRepo, roomRepo, promoRepo);
+        BookingServiceImpl service = new BookingServiceImpl(
+                bookingRepo, customerRepo, roomRepo, invoiceRepo, new BookingConverter(), automation);
+
+        LocalDate today = LocalDate.now();
+        RoomType rt = RoomType.builder().id(1L).name("VIP").maxOccupancy(4).basePrice(BigDecimal.valueOf(1800000)).build();
+        Room room = Room.builder().id(10L).roomNumber("403").roomType(rt).status(RoomStatus.DAT_TRUOC).active(true).build();
+        Customer cust = Customer.builder().id(1L).fullName("Bui Quoc Huy").active(true).build();
+        Booking reserved = Booking.builder()
+                .id(30L)
+                .customer(cust)
+                .room(room)
+                .status(BookingStatus.DAT_TRUOC)
+                .checkInDate(today.minusDays(1))
+                .expectedCheckOutDate(today.plusDays(2))
+                .numberOfGuests(2)
+                .build();
+
+        assertEquals(0, automation.autoCancelNoShowBookings());
+        assertEquals(BookingStatus.DAT_TRUOC, reserved.getStatus());
+
+        when(bookingRepo.findById(30L)).thenReturn(Optional.of(reserved));
+        when(bookingRepo.findByRoomIdAndStatusIn(eq(10L), any())).thenReturn(List.of(reserved));
+        when(bookingRepo.save(any(Booking.class))).thenAnswer(inv -> inv.getArgument(0));
+        when(roomRepo.save(any(Room.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        var resp = service.checkIn(30L);
+        assertEquals(BookingStatus.DANG_O, resp.getStatus());
+        assertEquals(today, resp.getCheckInDate());
+        assertNotNull(resp.getActualCheckInTime());
+        assertEquals(today.plusDays(2).atTime(12, 0), resp.getActualCheckOutTime());
     }
 }
 

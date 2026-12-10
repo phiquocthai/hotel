@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mxfile host="app.diagrams.net" modified="2026-12-07T16:25:00.000Z" agent="Antigravity" version="24.7.17" type="device">
+  <diagram id="AD02_XemTongQuan" name="Sơ đồ Activity - Xem tổng quan &amp; thống kê">
+    <mxGraphModel dx="1422" dy="794" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1010" pageHeight="787" background="#FFFFFF" math="0" shadow="0">
+      <root>
+        <mxCell id="0"/>
+        <mxCell id="1" parent="0"/>
+        <mxCell id="title" value="Sơ đồ Activity - Xem tổng quan &amp; thống kê" style="text;html=1;align=left;verticalAlign=middle;resizable=0;points=[];autosize=1;fontFamily=Times New Roman;fontSize=16;fontStyle=1;fontColor=#000000;" vertex="1" parent="1">
+          <mxGeometry x="20" y="8" width="970" height="30" as="geometry"/>
+        </mxCell>
+        <mxCell id="lane_left" value="Lễ tân / Quản lý / Quản trị viên" style="swimlane;startSize=44;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=2;fontFamily=Times New Roman;fontSize=16;fontStyle=1;fontColor=#000000;" vertex="1" parent="1">
+          <mxGeometry x="20" y="46" width="430" height="725" as="geometry"/>
+        </mxCell>
+        <mxCell id="lane_right" value="Hệ thống" style="swimlane;startSize=44;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=2;fontFamily=Times New Roman;fontSize=16;fontStyle=1;fontColor=#000000;" vertex="1" parent="1">
+          <mxGeometry x="450" y="46" width="540" height="725" as="geometry"/>
+        </mxCell>
+        <mxCell id="n_start" value="" style="ellipse;html=1;shape=startState;fillColor=#000000;strokeColor=#000000;strokeWidth=2;" vertex="1" parent="1">
+          <mxGeometry x="218" y="142" width="34" height="34" as="geometry"/>
+        </mxCell>
+        <mxCell id="n_open" value="Mở màn hình Tổng quan&lt;br&gt;(Dashboard)" style="rounded=1;whiteSpace=wrap;html=1;arcSize=35;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=2;fontFamily=Times New Roman;fontSize=16;fontStyle=1;fontColor=#000000;" vertex="1" parent="1">
+          <mxGeometry x="110" y="226" width="250" height="66" as="geometry"/>
+        </mxCell>
+        <mxCell id="n_auto" value="Chạy đồng bộ tự động (đơn quá hạn,&lt;br&gt;trả phòng, khuyến mãi hết hạn)" style="rounded=1;whiteSpace=wrap;html=1;arcSize=35;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=2;fontFamily=Times New Roman;fontSize=16;fontStyle=1;fontColor=#000000;" vertex="1" parent="1">
+          <mxGeometry x="553" y="226" width="293" height="66" as="geometry"/>
+        </mxCell>
+        <mxCell id="n_kpi" value="Tổng hợp KPI: Doanh thu hôm nay,&lt;br&gt;công suất phòng, công nợ &amp; trả phòng" style="rounded=1;whiteSpace=wrap;html=1;arcSize=35;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=2;fontFamily=Times New Roman;fontSize=16;fontStyle=1;fontColor=#000000;" vertex="1" parent="1">
+          <mxGeometry x="549" y="346" width="301" height="66" as="geometry"/>
+        </mxCell>
+        <mxCell id="n_chart" value="Tính doanh thu 7 ngày gần nhất &amp;&lt;br&gt;tỷ lệ phương thức thanh toán" style="rounded=1;whiteSpace=wrap;html=1;arcSize=35;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=2;fontFamily=Times New Roman;fontSize=16;fontStyle=1;fontColor=#000000;" vertex="1" parent="1">
+          <mxGeometry x="561" y="466" width="277" height="66" as="geometry"/>
+        </mxCell>
+        <mxCell id="n_show" value="Hiển thị Dashboard &amp; biểu đồ thống kê" style="rounded=1;whiteSpace=wrap;html=1;arcSize=35;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=2;fontFamily=Times New Roman;fontSize=16;fontStyle=1;fontColor=#000000;" vertex="1" parent="1">
+          <mxGeometry x="546" y="586" width="308" height="56" as="geometry"/>
+        </mxCell>
+        <mxCell id="n_end" value="" style="ellipse;html=1;shape=endState;fillColor=#000000;strokeColor=#000000;strokeWidth=2;" vertex="1" parent="1">
+          <mxGeometry x="683" y="702" width="34" height="34" as="geometry"/>
+        </mxCell>
+        <mxCell id="e_0" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;strokeWidth=2;endArrow=block;endFill=1;endSize=10;fontFamily=Times New Roman;fontSize=16;fontStyle=1;fontColor=#000000;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="n_start" target="n_open">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e_1" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;strokeWidth=2;endArrow=block;endFill=1;endSize=10;fontFamily=Times New Roman;fontSize=16;fontStyle=1;fontColor=#000000;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="n_open" target="n_auto">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e_2" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;strokeWidth=2;endArrow=block;endFill=1;endSize=10;fontFamily=Times New Roman;fontSize=16;fontStyle=1;fontColor=#000000;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="n_auto" target="n_kpi">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e_3" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;strokeWidth=2;endArrow=block;endFill=1;endSize=10;fontFamily=Times New Roman;fontSize=16;fontStyle=1;fontColor=#000000;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="n_kpi" target="n_chart">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e_4" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;strokeWidth=2;endArrow=block;endFill=1;endSize=10;fontFamily=Times New Roman;fontSize=16;fontStyle=1;fontColor=#000000;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="n_chart" target="n_show">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e_5" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;strokeWidth=2;endArrow=block;endFill=1;endSize=10;fontFamily=Times New Roman;fontSize=16;fontStyle=1;fontColor=#000000;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="n_show" target="n_end">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

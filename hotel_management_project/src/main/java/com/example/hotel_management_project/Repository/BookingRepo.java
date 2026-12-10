@@ -31,6 +31,9 @@ public interface BookingRepo extends JpaRepository<Booking, Long> {
     @Query("SELECT b FROM Booking b LEFT JOIN FETCH b.customer LEFT JOIN FETCH b.room r LEFT JOIN FETCH r.roomType WHERE b.room.id = :roomId AND b.status IN :statuses")
     List<Booking> findByRoomIdAndStatusIn(@Param("roomId") Long roomId, @Param("statuses") List<BookingStatus> statuses);
 
+    @Query("SELECT b FROM Booking b LEFT JOIN FETCH b.room WHERE b.room.id IN :roomIds AND b.status IN :statuses")
+    List<Booking> findByRoomIdInAndStatusIn(@Param("roomIds") List<Long> roomIds, @Param("statuses") List<BookingStatus> statuses);
+
     @Query(value = "SELECT b FROM Booking b LEFT JOIN FETCH b.customer c LEFT JOIN FETCH b.room r LEFT JOIN FETCH r.roomType rt WHERE " +
             "(:status IS NULL OR b.status = :status) AND " +
             "(:roomTypeId IS NULL OR rt.id = :roomTypeId) AND " +

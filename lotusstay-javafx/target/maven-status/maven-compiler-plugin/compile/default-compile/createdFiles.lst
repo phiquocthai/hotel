@@ -172,6 +172,7 @@ com\lotusstay\javafx\net\ApiService$56.class
 com\lotusstay\javafx\model\BookingServiceDetail.class
 com\lotusstay\javafx\ui\InvoicesView$6.class
 com\lotusstay\javafx\model\Attendance.class
+com\lotusstay\javafx\ui\BookingsView$7.class
 com\lotusstay\javafx\net\ApiService$59.class
 com\lotusstay\javafx\ui\AttendanceView$2.class
 com\lotusstay\javafx\ui\AttendanceView$10.class
@@ -204,6 +205,7 @@ com\lotusstay\javafx\net\ApiService$57.class
 com\lotusstay\javafx\net\ApiClient.class
 com\lotusstay\javafx\ui\PromotionsView$1.class
 com\lotusstay\javafx\net\ApiService$28.class
+com\lotusstay\javafx\ui\BookingsView$8.class
 com\lotusstay\javafx\ui\ServicesView$1.class
 com\lotusstay\javafx\ui\StaffView$2.class
 com\lotusstay\javafx\net\ApiService$8.class

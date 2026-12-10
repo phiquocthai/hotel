@@ -41,7 +41,6 @@ public class HotelAutomationServiceImpl implements HotelAutomationService {
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     public void runAutomations() {
         try {
-            autoCancelNoShowBookings();
             autoCheckoutAndCleanRooms();
             autoExpirePromotions();
         } catch (Exception e) {
@@ -50,83 +49,13 @@ public class HotelAutomationServiceImpl implements HotelAutomationService {
     }
 
     /**
-     * 1. Hủy đơn đặt phòng sau 5 tiếng nếu khách không đến nhận phòng:
-     * - Đơn đặt phòng có trạng thái DAT_TRUOC (Đặt trước) và chưa check-in thực tế.
-     * - Giờ nhận phòng tiêu chuẩn là 14:00 ngày checkInDate (hoặc createdAt nếu tạo
-     * sau 14:00 trong ngày).
-     * - Sau 5 tiếng không đến: chuyển trạng thái đặt phòng sang DA_HUY, giải phóng
-     * phòng về TRONG.
+     * 1. Đã tắt cơ chế tự động hủy đơn đặt phòng (No-show):
+     * Nhân viên lễ tân sẽ trực tiếp gọi điện cho khách; nếu khách hẹn thời gian đến,
+     * đơn vẫn được giữ ở trạng thái Đặt trước để nhân viên bấm nút Nhận phòng (hoặc Hủy thủ công).
      */
     @Override
-    @Transactional(propagation = Propagation.REQUIRES_NEW)
     public int autoCancelNoShowBookings() {
-        List<Booking> bookedList = bookingRepo.findByStatusWithDetails(BookingStatus.DAT_TRUOC);
-        if (bookedList.isEmpty()) {
-            return 0;
-        }
-
-        LocalDateTime now = LocalDateTime.now();
-        LocalDate today = now.toLocalDate();
-        int count = 0;
-
-        for (Booking booking : bookedList) {
-            if (booking.getActualCheckInTime() != null) {
-                continue;
-            }
-
-            LocalDate checkInDate = booking.getCheckInDate();
-            if (checkInDate == null) {
-                continue;
-            }
-
-            // Mốc nhận phòng tiêu chuẩn khách sạn: 14:00
-            LocalDateTime standardCheckInTime = checkInDate.atTime(14, 0);
-            LocalDateTime baseTime = standardCheckInTime;
-
-            // Nếu đơn được tạo trong ngày nhận phòng sau 14:00, tính hạn 5 tiếng từ lúc tạo
-            if (booking.getCreatedAt() != null
-                    && booking.getCreatedAt().toLocalDate().isEqual(checkInDate)
-                    && booking.getCreatedAt().isAfter(standardCheckInTime)) {
-                baseTime = booking.getCreatedAt();
-            }
-
-            LocalDateTime cancelDeadline = baseTime.plusHours(5);
-
-            // Đã quá 5 tiếng nhận phòng hoặc ngày nhận phòng đã trong quá khứ
-            if (now.isAfter(cancelDeadline) || checkInDate.isBefore(today)) {
-                booking.setStatus(BookingStatus.DA_HUY);
-
-                String cancelNote = "[Hệ thống] Tự động hủy đơn do khách không đến nhận phòng sau 5 tiếng quy định.";
-                if (booking.getNote() != null && !booking.getNote().isBlank()) {
-                    if (!booking.getNote().contains("[Hệ thống]")) {
-                        booking.setNote(booking.getNote() + " | " + cancelNote);
-                    }
-                } else {
-                    booking.setNote(cancelNote);
-                }
-
-                bookingRepo.save(booking);
-
-                Room room = booking.getRoom();
-                if (room != null) {
-                    List<Booking> activeNowList = bookingRepo.findByRoomIdAndStatusIn(
-                            room.getId(), List.of(BookingStatus.DANG_O, BookingStatus.DAT_TRUOC)).stream()
-                            .filter(b -> !b.getId().equals(booking.getId()))
-                            .filter(b -> b.getStatus() == BookingStatus.DANG_O
-                                    || (b.getCheckInDate() != null && !b.getCheckInDate().isAfter(today)))
-                            .toList();
-                    if (activeNowList.isEmpty()
-                            && room.getStatus() != RoomStatus.DANG_BAO_TRI
-                            && room.getStatus() != RoomStatus.DANG_DON) {
-                        room.setStatus(RoomStatus.TRONG);
-                        roomRepo.save(room);
-                    }
-                }
-                count++;
-                log.info("Tự động hủy đơn đặt phòng ID #{} vì quá hạn 5 tiếng không đến.", booking.getId());
-            }
-        }
-        return count;
+        return 0;
     }
 
     /**

@@ -18,6 +18,7 @@ public class CustomerConverter {
 
     public Customer toCustomerEntity(CustomerRequest customerRequest) {
         Customer customerEntity = modelMapper.map(customerRequest, Customer.class);
+        customerEntity.setId(null);
         customerEntity.setFullName(trimOrNull(customerRequest.getFullName()));
         customerEntity.setCitizenId(trimOrNull(customerRequest.getCitizenId()));
         customerEntity.setEmail(trimOrNull(customerRequest.getEmail()));

@@ -544,6 +544,10 @@ public class ApiService {
         rt.basePrice = price;
         r.roomType = rt;
         r.basePrice = price;
+        r.upcomingBookingsCount = n.hasNonNull("upcomingBookingsCount") ? n.get("upcomingBookingsCount").asInt() : 0;
+        r.nextCheckInDate = n.hasNonNull("nextCheckInDate") ? n.get("nextCheckInDate").asText() : null;
+        r.nextCheckOutDate = n.hasNonNull("nextCheckOutDate") ? n.get("nextCheckOutDate").asText() : null;
+        r.upcomingScheduleSummary = n.hasNonNull("upcomingScheduleSummary") ? n.get("upcomingScheduleSummary").asText() : null;
         return r;
     }
 

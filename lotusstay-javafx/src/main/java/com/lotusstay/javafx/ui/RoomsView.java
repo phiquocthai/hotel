@@ -21,6 +21,8 @@ import javafx.scene.shape.Circle;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -28,7 +30,8 @@ import java.util.Optional;
 import java.util.stream.Collectors;
 
 /**
- * Giao diện Sơ đồ phòng (Room Grid Diagram) - chuẩn theo thiết kế Dark PMS Luxury.
+ * Giao diện Sơ đồ phòng (Room Grid Diagram) - chuẩn theo thiết kế Dark PMS
+ * Luxury.
  * Mặc định hiển thị sơ đồ thẻ phòng trực quan với chỉ báo màu sắc trạng thái.
  */
 public class RoomsView {
@@ -59,8 +62,7 @@ public class RoomsView {
                 buildLegendItem("#38BDF8", "Đặt trước"),
                 buildLegendItem("#8B5CF6", "Đang ở"),
                 buildLegendItem("#F59E0B", "Đang dọn"),
-                buildLegendItem("#EF4444", "Đang bảo trì")
-        );
+                buildLegendItem("#EF4444", "Đang bảo trì"));
 
         Region topSpacer = new Region();
         HBox.setHgrow(topSpacer, Priority.ALWAYS);
@@ -80,8 +82,10 @@ public class RoomsView {
         gridToggle.setSelected(true); // Mặc định hiển thị Sơ đồ phòng
         gridToggle.getStyleClass().add("btn-outline");
         tableToggle.getStyleClass().add("btn-outline");
-        gridToggle.setStyle("-fx-font-family: 'Inter', sans-serif; -fx-font-size: 12px; -fx-font-weight: 600; -fx-padding: 6 14; -fx-cursor: hand;");
-        tableToggle.setStyle("-fx-font-family: 'Inter', sans-serif; -fx-font-size: 12px; -fx-font-weight: 600; -fx-padding: 6 14; -fx-cursor: hand;");
+        gridToggle.setStyle(
+                "-fx-font-family: 'Inter', sans-serif; -fx-font-size: 12px; -fx-font-weight: 600; -fx-padding: 6 14; -fx-cursor: hand;");
+        tableToggle.setStyle(
+                "-fx-font-family: 'Inter', sans-serif; -fx-font-size: 12px; -fx-font-weight: 600; -fx-padding: 6 14; -fx-cursor: hand;");
 
         HBox viewSwitcher = new HBox(6, gridToggle, tableToggle);
         viewSwitcher.setAlignment(Pos.CENTER_RIGHT);
@@ -91,7 +95,8 @@ public class RoomsView {
         addBtn.setGraphic(IconUtils.icon("plus", 14, Color.web("#0A0D14")));
         addBtn.setGraphicTextGap(6);
         addBtn.getStyleClass().add("btn-add-room-gold");
-        addBtn.setStyle("-fx-font-family: 'Montserrat', sans-serif; -fx-font-size: 13.5px; -fx-font-weight: 800; -fx-padding: 8 20; -fx-background-color: #F59E0B; -fx-text-fill: #0A0D14; -fx-background-radius: 8; -fx-cursor: hand; -fx-effect: dropshadow(gaussian, rgba(245,158,11,0.35), 8, 0, 0, 2);");
+        addBtn.setStyle(
+                "-fx-font-family: 'Montserrat', sans-serif; -fx-font-size: 13.5px; -fx-font-weight: 800; -fx-padding: 8 20; -fx-background-color: #F59E0B; -fx-text-fill: #0A0D14; -fx-background-radius: 8; -fx-cursor: hand; -fx-effect: dropshadow(gaussian, rgba(245,158,11,0.35), 8, 0, 0, 2);");
         addBtn.setVisible(Session.canManagePhysicalRooms());
         addBtn.setManaged(Session.canManagePhysicalRooms());
 
@@ -104,7 +109,8 @@ public class RoomsView {
 
         ScrollPane gridScroll = new ScrollPane(roomGrid);
         gridScroll.setFitToWidth(true);
-        gridScroll.setStyle("-fx-background-color: transparent; -fx-background: transparent; -fx-border-color: transparent;");
+        gridScroll.setStyle(
+                "-fx-background-color: transparent; -fx-background: transparent; -fx-border-color: transparent;");
         gridScroll.getStyleClass().add("room-diagram-scroll");
         VBox.setVgrow(gridScroll, Priority.ALWAYS);
 
@@ -134,12 +140,14 @@ public class RoomsView {
         Button searchBtn = new Button("Tìm kiếm");
         searchBtn.getStyleClass().add("btn-outline");
         searchBtn.setGraphic(IconUtils.icon("search", 13, Color.web("#94A3B8")));
-        searchBtn.setStyle("-fx-font-family: 'Inter', sans-serif; -fx-font-size: 12.5px; -fx-padding: 6 14; -fx-cursor: hand;");
+        searchBtn.setStyle(
+                "-fx-font-family: 'Inter', sans-serif; -fx-font-size: 12.5px; -fx-padding: 6 14; -fx-cursor: hand;");
 
         Button refreshBtn = new Button("Làm mới");
         refreshBtn.getStyleClass().add("btn-outline");
         refreshBtn.setGraphic(IconUtils.icon("refresh", 13, Color.web("#94A3B8")));
-        refreshBtn.setStyle("-fx-font-family: 'Inter', sans-serif; -fx-font-size: 12.5px; -fx-padding: 6 14; -fx-cursor: hand;");
+        refreshBtn.setStyle(
+                "-fx-font-family: 'Inter', sans-serif; -fx-font-size: 12.5px; -fx-padding: 6 14; -fx-cursor: hand;");
 
         ComboBox<String> sortOrder = new ComboBox<>();
         sortOrder.getItems().addAll("STT tăng dần", "STT giảm dần");
@@ -157,8 +165,8 @@ public class RoomsView {
         final Runnable[] reloadAllRef = new Runnable[1];
 
         // ── Pagination Bar & Backend Query Logic ──────────────────────────────
-        int[] currentPage = new int[]{1};
-        int[] currentPageSize = new int[]{PaginationHelper.DEFAULT_PAGE_SIZE};
+        int[] currentPage = new int[] { 1 };
+        int[] currentPageSize = new int[] { PaginationHelper.DEFAULT_PAGE_SIZE };
         PaginationHelper.PaginationBar paginationBar = new PaginationHelper.PaginationBar("phòng");
 
         Map<String, Long> roomTypeIdByName = new HashMap<>();
@@ -183,18 +191,19 @@ public class RoomsView {
             String stVal = statusFilter.getValue();
             String sDir = "STT giảm dần".equals(sortOrder.getValue()) ? "desc" : "asc";
 
-            Util.runAsync(() -> ApiService.roomPage(currentPage[0], currentPageSize[0], q, typeId, stVal, sDir), page -> {
-                pagedData.setAll(page.getContent() != null ? page.getContent() : List.of());
-                table.scrollTo(0);
+            Util.runAsync(() -> ApiService.roomPage(currentPage[0], currentPageSize[0], q, typeId, stVal, sDir),
+                    page -> {
+                        pagedData.setAll(page.getContent() != null ? page.getContent() : List.of());
+                        table.scrollTo(0);
 
-                int totalPages = Math.max(1, page.totalPages);
-                long totalElements = page.totalElements;
-                currentPage[0] = page.pageNo;
+                        int totalPages = Math.max(1, page.totalPages);
+                        long totalElements = page.totalElements;
+                        currentPage[0] = page.pageNo;
 
-                paginationBar.update(currentPage[0], currentPageSize[0], (int) totalElements, newPage -> {
-                    loadRoomPage[0].accept(newPage);
-                });
-            });
+                        paginationBar.update(currentPage[0], currentPageSize[0], (int) totalElements, newPage -> {
+                            loadRoomPage[0].accept(newPage);
+                        });
+                    });
         };
 
         // Chỉ truy vấn Backend khi bấm nút Tìm kiếm hoặc nhấn Enter
@@ -206,7 +215,8 @@ public class RoomsView {
             statusFilter.setValue("Tất cả trạng thái");
             sortOrder.setValue("STT tăng dần");
             loadRoomPage[0].accept(1);
-            if (reloadAllRef[0] != null) reloadAllRef[0].run();
+            if (reloadAllRef[0] != null)
+                reloadAllRef[0].run();
         });
 
         paginationBar.getPageSizeCombo().setOnAction(e -> {
@@ -225,7 +235,8 @@ public class RoomsView {
         idCol.setGraphic(idHeader);
         idCol.setSortable(false);
         idCol.setCellValueFactory(d -> new SimpleStringProperty(String.valueOf(d.getValue().id)));
-        idCol.setStyle("-fx-font-weight: 800; -fx-alignment: CENTER_LEFT; -fx-font-size: 13.5px; -fx-text-fill: #FFFFFF;");
+        idCol.setStyle(
+                "-fx-font-weight: 800; -fx-alignment: CENTER_LEFT; -fx-font-size: 13.5px; -fx-text-fill: #FFFFFF;");
 
         idHeader.setOnMouseClicked(e -> {
             if ("STT tăng dần".equals(sortOrder.getValue())) {
@@ -243,7 +254,8 @@ public class RoomsView {
         numberCol.setMinWidth(105);
         numberCol.setPrefWidth(115);
         numberCol.setCellValueFactory(d -> new SimpleStringProperty(d.getValue().number));
-        numberCol.setStyle("-fx-font-weight: 800; -fx-alignment: CENTER_LEFT; -fx-font-size: 14px; -fx-text-fill: #FFFFFF;");
+        numberCol.setStyle(
+                "-fx-font-weight: 800; -fx-alignment: CENTER_LEFT; -fx-font-size: 14px; -fx-text-fill: #FFFFFF;");
 
         TableColumn<Room, String> typeCol = new TableColumn<>("Loại phòng");
         typeCol.setMinWidth(150);
@@ -264,12 +276,14 @@ public class RoomsView {
             }
             return new SimpleStringProperty(p != null ? Util.money(p) : "—");
         });
-        priceCol.setStyle("-fx-font-weight: 800; -fx-text-fill: #10B981; -fx-alignment: CENTER_LEFT; -fx-font-size: 13.5px;");
+        priceCol.setStyle(
+                "-fx-font-weight: 800; -fx-text-fill: #10B981; -fx-alignment: CENTER_LEFT; -fx-font-size: 13.5px;");
 
         TableColumn<Room, String> floorCol = new TableColumn<>("Tầng");
         floorCol.setMinWidth(85);
         floorCol.setPrefWidth(95);
-        floorCol.setCellValueFactory(d -> new SimpleStringProperty(String.valueOf(d.getValue().floor != null ? d.getValue().floor : 1)));
+        floorCol.setCellValueFactory(
+                d -> new SimpleStringProperty(String.valueOf(d.getValue().floor != null ? d.getValue().floor : 1)));
         floorCol.setStyle("-fx-font-weight: 700; -fx-alignment: CENTER_LEFT;");
 
         TableColumn<Room, String> statusCol = new TableColumn<>("Trạng thái");
@@ -290,15 +304,29 @@ public class RoomsView {
                     String baseStyle = "-fx-font-size: 12px; -fx-font-weight: 800; -fx-padding: 4 12; -fx-background-radius: 12; -fx-border-radius: 12; -fx-border-width: 1; ";
                     String st = r.status == null ? "" : r.status;
                     String statusStyle = switch (st) {
-                        case "TRONG" -> baseStyle + "-fx-background-color: rgba(16, 185, 129, 0.16); -fx-text-fill: #34D399; -fx-border-color: #10B981;";
-                        case "DAT_TRUOC" -> baseStyle + "-fx-background-color: rgba(56, 189, 248, 0.16); -fx-text-fill: #38BDF8; -fx-border-color: #0284C7;";
-                        case "DANG_O" -> baseStyle + "-fx-background-color: rgba(139, 92, 246, 0.16); -fx-text-fill: #C4B5FD; -fx-border-color: #8B5CF6;";
-                        case "DANG_DON" -> baseStyle + "-fx-background-color: rgba(245, 158, 11, 0.16); -fx-text-fill: #FBBF24; -fx-border-color: #F59E0B;";
-                        case "BAO_TRI", "DANG_BAO_TRI" -> baseStyle + "-fx-background-color: rgba(239, 68, 68, 0.16); -fx-text-fill: #F87171; -fx-border-color: #EF4444;";
-                        default -> baseStyle + "-fx-background-color: rgba(148, 163, 184, 0.16); -fx-text-fill: #94A3B8; -fx-border-color: #64748B;";
+                        case "TRONG" -> baseStyle
+                                + "-fx-background-color: rgba(16, 185, 129, 0.16); -fx-text-fill: #34D399; -fx-border-color: #10B981;";
+                        case "DAT_TRUOC" -> baseStyle
+                                + "-fx-background-color: rgba(56, 189, 248, 0.16); -fx-text-fill: #38BDF8; -fx-border-color: #0284C7;";
+                        case "DANG_O" -> baseStyle
+                                + "-fx-background-color: rgba(139, 92, 246, 0.16); -fx-text-fill: #C4B5FD; -fx-border-color: #8B5CF6;";
+                        case "DANG_DON" -> baseStyle
+                                + "-fx-background-color: rgba(245, 158, 11, 0.16); -fx-text-fill: #FBBF24; -fx-border-color: #F59E0B;";
+                        case "BAO_TRI", "DANG_BAO_TRI" -> baseStyle
+                                + "-fx-background-color: rgba(239, 68, 68, 0.16); -fx-text-fill: #F87171; -fx-border-color: #EF4444;";
+                        default -> baseStyle
+                                + "-fx-background-color: rgba(148, 163, 184, 0.16); -fx-text-fill: #94A3B8; -fx-border-color: #64748B;";
                     };
                     badge.setStyle(statusStyle);
-                    setGraphic(badge);
+                    if (r.upcomingScheduleSummary != null && !r.upcomingScheduleSummary.isBlank()) {
+                        Label schedLbl = new Label("📅 " + r.upcomingScheduleSummary);
+                        schedLbl.setStyle("-fx-font-size: 11px; -fx-font-weight: 700; -fx-text-fill: #38BDF8;");
+                        VBox cellBox = new VBox(4, badge, schedLbl);
+                        cellBox.setAlignment(Pos.CENTER_LEFT);
+                        setGraphic(cellBox);
+                    } else {
+                        setGraphic(badge);
+                    }
                     setContentDisplay(ContentDisplay.GRAPHIC_ONLY);
                     setAlignment(Pos.CENTER_LEFT);
                 }
@@ -338,14 +366,16 @@ public class RoomsView {
                 editBtn.setOnAction(e -> {
                     Room r = getTableView().getItems().get(getIndex());
                     openRoomDialog(r, () -> {
-                        if (reloadAllRef[0] != null) reloadAllRef[0].run();
+                        if (reloadAllRef[0] != null)
+                            reloadAllRef[0].run();
                     });
                 });
 
                 delBtn.setOnAction(e -> {
                     Room r = getTableView().getItems().get(getIndex());
                     confirmDelete(r, () -> {
-                        if (reloadAllRef[0] != null) reloadAllRef[0].run();
+                        if (reloadAllRef[0] != null)
+                            reloadAllRef[0].run();
                     });
                 });
             }
@@ -374,7 +404,8 @@ public class RoomsView {
             roomGrid.getChildren().clear();
             for (Room r : filteredData) {
                 roomGrid.getChildren().add(buildDiagramCard(r, shell, () -> {
-                    if (reloadAllRef[0] != null) reloadAllRef[0].run();
+                    if (reloadAllRef[0] != null)
+                        reloadAllRef[0].run();
                 }));
             }
         };
@@ -476,25 +507,31 @@ public class RoomsView {
                 "-fx-border-color: #212936 #212936 #212936 " + finalBorderCol + "; -fx-border-width: 1 1 1 4; " +
                 "-fx-padding: 14 18; -fx-cursor: hand; -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.35), 8, 0, 0, 2);");
 
-        card.setOnMouseEntered(e -> card.setStyle("-fx-background-color: #1B2436; -fx-background-radius: 10; -fx-border-radius: 10; " +
-                "-fx-border-color: #2D3748 #2D3748 #2D3748 " + finalBorderCol + "; -fx-border-width: 1 1 1 4; " +
-                "-fx-padding: 14 18; -fx-cursor: hand; -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.55), 12, 0, 0, 4);"));
-        card.setOnMouseExited(e -> card.setStyle("-fx-background-color: #141A23; -fx-background-radius: 10; -fx-border-radius: 10; " +
-                "-fx-border-color: #212936 #212936 #212936 " + finalBorderCol + "; -fx-border-width: 1 1 1 4; " +
-                "-fx-padding: 14 18; -fx-cursor: hand; -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.35), 8, 0, 0, 2);"));
+        card.setOnMouseEntered(
+                e -> card.setStyle("-fx-background-color: #1B2436; -fx-background-radius: 10; -fx-border-radius: 10; " +
+                        "-fx-border-color: #2D3748 #2D3748 #2D3748 " + finalBorderCol + "; -fx-border-width: 1 1 1 4; "
+                        +
+                        "-fx-padding: 14 18; -fx-cursor: hand; -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.55), 12, 0, 0, 4);"));
+        card.setOnMouseExited(
+                e -> card.setStyle("-fx-background-color: #141A23; -fx-background-radius: 10; -fx-border-radius: 10; " +
+                        "-fx-border-color: #212936 #212936 #212936 " + finalBorderCol + "; -fx-border-width: 1 1 1 4; "
+                        +
+                        "-fx-padding: 14 18; -fx-cursor: hand; -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.35), 8, 0, 0, 2);"));
 
         // 1. Tên/Mã phòng lớn màu trắng (P101, P102...)
         String displayNum = r.number != null ? (r.number.startsWith("P") ? r.number : "P" + r.number) : "P000";
         Label numberLabel = new Label(displayNum);
         numberLabel.getStyleClass().add("room-diagram-number");
-        numberLabel.setStyle("-fx-font-family: 'Montserrat', sans-serif; -fx-font-size: 20px; -fx-font-weight: 800; -fx-text-fill: #FFFFFF;");
+        numberLabel.setStyle(
+                "-fx-font-family: 'Montserrat', sans-serif; -fx-font-size: 20px; -fx-font-weight: 800; -fx-text-fill: #FFFFFF;");
 
         // 2. Thông tin phụ (Phòng Đôi · Tầng 1)
         String typeName = (r.roomType != null && r.roomType.name != null) ? r.roomType.name : "Phòng";
         int floorNum = r.floor != null ? r.floor : 1;
         Label subLabel = new Label(typeName + " · Tầng " + floorNum);
         subLabel.getStyleClass().add("room-diagram-sub");
-        subLabel.setStyle("-fx-font-family: 'Inter', sans-serif; -fx-font-size: 12.5px; -fx-font-weight: 500; -fx-text-fill: #8C9CB2;");
+        subLabel.setStyle(
+                "-fx-font-family: 'Inter', sans-serif; -fx-font-size: 12.5px; -fx-font-weight: 500; -fx-text-fill: #8C9CB2;");
 
         // 3. Badge trạng thái pill bo góc
         Label badgeLabel = new Label();
@@ -505,35 +542,42 @@ public class RoomsView {
             case "DAT_TRUOC" -> {
                 badgeLabel.setText("ĐẶT TRƯỚC");
                 badgeLabel.getStyleClass().add("badge-dark-dat_truoc");
-                badgeLabel.setStyle("-fx-font-family: 'Inter', sans-serif; -fx-font-size: 11px; -fx-font-weight: 800; -fx-padding: 3 10; -fx-background-radius: 8; -fx-background-color: rgba(56, 189, 248, 0.16); -fx-text-fill: #38BDF8; -fx-border-color: rgba(56, 189, 248, 0.35); -fx-border-radius: 8; -fx-border-width: 1;");
+                badgeLabel.setStyle(
+                        "-fx-font-family: 'Inter', sans-serif; -fx-font-size: 11px; -fx-font-weight: 800; -fx-padding: 3 10; -fx-background-radius: 8; -fx-background-color: rgba(56, 189, 248, 0.16); -fx-text-fill: #38BDF8; -fx-border-color: rgba(56, 189, 248, 0.35); -fx-border-radius: 8; -fx-border-width: 1;");
             }
             case "DANG_O" -> {
                 badgeLabel.setText("ĐANG Ở");
                 badgeLabel.getStyleClass().add("badge-dark-dang_o");
-                badgeLabel.setStyle("-fx-font-family: 'Inter', sans-serif; -fx-font-size: 11px; -fx-font-weight: 800; -fx-padding: 3 10; -fx-background-radius: 8; -fx-background-color: rgba(139, 92, 246, 0.16); -fx-text-fill: #C4B5FD; -fx-border-color: rgba(139, 92, 246, 0.35); -fx-border-radius: 8; -fx-border-width: 1;");
+                badgeLabel.setStyle(
+                        "-fx-font-family: 'Inter', sans-serif; -fx-font-size: 11px; -fx-font-weight: 800; -fx-padding: 3 10; -fx-background-radius: 8; -fx-background-color: rgba(139, 92, 246, 0.16); -fx-text-fill: #C4B5FD; -fx-border-color: rgba(139, 92, 246, 0.35); -fx-border-radius: 8; -fx-border-width: 1;");
             }
             case "DANG_DON" -> {
                 badgeLabel.setText("ĐANG DỌN");
                 badgeLabel.getStyleClass().add("badge-dark-dang_don");
-                badgeLabel.setStyle("-fx-font-family: 'Inter', sans-serif; -fx-font-size: 11px; -fx-font-weight: 800; -fx-padding: 3 10; -fx-background-radius: 8; -fx-background-color: rgba(245, 158, 11, 0.16); -fx-text-fill: #FBBF24; -fx-border-color: rgba(245, 158, 11, 0.35); -fx-border-radius: 8; -fx-border-width: 1;");
+                badgeLabel.setStyle(
+                        "-fx-font-family: 'Inter', sans-serif; -fx-font-size: 11px; -fx-font-weight: 800; -fx-padding: 3 10; -fx-background-radius: 8; -fx-background-color: rgba(245, 158, 11, 0.16); -fx-text-fill: #FBBF24; -fx-border-color: rgba(245, 158, 11, 0.35); -fx-border-radius: 8; -fx-border-width: 1;");
             }
             case "BAO_TRI", "DANG_BAO_TRI" -> {
                 badgeLabel.setText("ĐANG BẢO TRÌ");
                 badgeLabel.getStyleClass().add("badge-dark-bao_tri");
-                badgeLabel.setStyle("-fx-font-family: 'Inter', sans-serif; -fx-font-size: 11px; -fx-font-weight: 800; -fx-padding: 3 10; -fx-background-radius: 8; -fx-background-color: rgba(239, 68, 68, 0.16); -fx-text-fill: #F87171; -fx-border-color: rgba(239, 68, 68, 0.35); -fx-border-radius: 8; -fx-border-width: 1;");
+                badgeLabel.setStyle(
+                        "-fx-font-family: 'Inter', sans-serif; -fx-font-size: 11px; -fx-font-weight: 800; -fx-padding: 3 10; -fx-background-radius: 8; -fx-background-color: rgba(239, 68, 68, 0.16); -fx-text-fill: #F87171; -fx-border-color: rgba(239, 68, 68, 0.35); -fx-border-radius: 8; -fx-border-width: 1;");
             }
             default -> {
                 badgeLabel.setText("TRỐNG");
                 badgeLabel.getStyleClass().add("badge-dark-trong");
-                badgeLabel.setStyle("-fx-font-family: 'Inter', sans-serif; -fx-font-size: 11px; -fx-font-weight: 800; -fx-padding: 3 10; -fx-background-radius: 8; -fx-background-color: rgba(16, 185, 129, 0.16); -fx-text-fill: #34D399; -fx-border-color: rgba(16, 185, 129, 0.35); -fx-border-radius: 8; -fx-border-width: 1;");
+                badgeLabel.setStyle(
+                        "-fx-font-family: 'Inter', sans-serif; -fx-font-size: 11px; -fx-font-weight: 800; -fx-padding: 3 10; -fx-background-radius: 8; -fx-background-color: rgba(16, 185, 129, 0.16); -fx-text-fill: #34D399; -fx-border-color: rgba(16, 185, 129, 0.35); -fx-border-radius: 8; -fx-border-width: 1;");
             }
         }
 
         // 4. Giá loại phòng
-        BigDecimal cardPrice = (r.roomType != null && r.roomType.basePrice != null) ? r.roomType.basePrice : r.basePrice;
+        BigDecimal cardPrice = (r.roomType != null && r.roomType.basePrice != null) ? r.roomType.basePrice
+                : r.basePrice;
         String priceText = cardPrice != null ? Util.money(cardPrice) : "—";
         Label priceLabel = new Label(priceText);
-        priceLabel.setStyle("-fx-font-family: 'Montserrat', sans-serif; -fx-font-size: 13px; -fx-font-weight: 800; -fx-text-fill: #10B981;");
+        priceLabel.setStyle(
+                "-fx-font-family: 'Montserrat', sans-serif; -fx-font-size: 13px; -fx-font-weight: 800; -fx-text-fill: #10B981;");
 
         Region bottomSpacer = new Region();
         HBox.setHgrow(bottomSpacer, Priority.ALWAYS);
@@ -542,6 +586,13 @@ public class RoomsView {
         bottomRow.setAlignment(Pos.CENTER_LEFT);
 
         card.getChildren().addAll(numberLabel, subLabel, bottomRow);
+        if (r.upcomingScheduleSummary != null && !r.upcomingScheduleSummary.isBlank()) {
+            Label scheduleLbl = new Label("📅 " + r.upcomingScheduleSummary);
+            scheduleLbl.setWrapText(true);
+            scheduleLbl.setStyle(
+                    "-fx-font-family: 'Segoe UI', 'Inter', sans-serif; -fx-font-size: 11.5px; -fx-font-weight: 700; -fx-text-fill: #38BDF8; -fx-background-color: rgba(56, 189, 248, 0.10); -fx-padding: 4 8; -fx-background-radius: 6;");
+            card.getChildren().add(scheduleLbl);
+        }
 
         // Bấm vào thẻ để thực hiện thao tác nhanh
         card.setOnMouseClicked(e -> handleRoomQuickAction(r, shell, reload));
@@ -566,7 +617,8 @@ public class RoomsView {
     private static void reload(ObservableList<Room> masterData, Runnable afterReload) {
         Util.runAsync(ApiService::rooms, list -> {
             masterData.setAll(list);
-            if (afterReload != null) afterReload.run();
+            if (afterReload != null)
+                afterReload.run();
         });
     }
 
@@ -587,16 +639,34 @@ public class RoomsView {
             case "DAT_TRUOC" -> openReservedRoomDialog(r, reload);
             case "DANG_O" -> openCheckOutDialog(r, reload);
             case "DANG_DON" -> confirmAndSetStatus(r, "TRONG", "Xác nhận đã dọn xong phòng " + r.number + "?", reload);
-            case "BAO_TRI", "DANG_BAO_TRI" -> confirmAndSetStatus(r, "TRONG", "Xác nhận hoàn tất bảo trì phòng " + r.number + "?", reload);
+            case "BAO_TRI", "DANG_BAO_TRI" ->
+                confirmAndSetStatus(r, "TRONG", "Xác nhận hoàn tất bảo trì phòng " + r.number + "?", reload);
             default -> openRoomDialog(r, reload);
         }
     }
 
+    private static LocalDate parseDateOrderSafe(String str) {
+        if (str == null || str.isBlank() || "—".equals(str)) return LocalDate.MAX;
+        try {
+            String s = str.trim();
+            if (s.contains("/")) {
+                return LocalDate.parse(s, DateTimeFormatter.ofPattern("dd/MM/yyyy"));
+            }
+            if (s.length() >= 10) {
+                return LocalDate.parse(s.substring(0, 10));
+            }
+        } catch (Exception ignored) {
+        }
+        return LocalDate.MAX;
+    }
+
     private static void openReservedRoomDialog(Room r, Runnable reload) {
         Util.runAsync(ApiService::bookings, bookings -> {
-            Optional<Booking> reserved = bookings.stream()
-                    .filter(b -> "DAT_TRUOC".equalsIgnoreCase(b.status) && b.room != null && b.room.id != null && b.room.id.equals(r.id))
-                    .findFirst();
+            List<Booking> reservedList = bookings.stream()
+                    .filter(b -> ("DAT_TRUOC".equalsIgnoreCase(b.status) || "CHO_XAC_NHAN".equalsIgnoreCase(b.status))
+                            && b.room != null && b.room.id != null && b.room.id.equals(r.id))
+                    .sorted(Comparator.comparing(b -> parseDateOrderSafe(b.checkIn)))
+                    .toList();
 
             Dialog<Void> dialog = new Dialog<>();
             dialog.setTitle("Phòng " + r.number + " — Đã đặt trước");
@@ -605,27 +675,47 @@ public class RoomsView {
 
             VBox content = new VBox(12);
             content.setPadding(new Insets(18));
-            content.setPrefWidth(460);
+            content.setPrefWidth(480);
 
-            Label warn = new Label("⛔ Phòng " + r.number + " đang ở trạng thái ĐẶT TRƯỚC.\nNhân viên không được phép tạo đặt phòng mới cho phòng này.");
+            Label warn = new Label("📌 Phòng " + r.number
+                    + " đang có lịch ĐẶT TRƯỚC.\nChỉ cho phép đặt thêm cho ngày tương lai nếu không trùng khoảng ngày đã đặt.");
             warn.setWrapText(true);
-            warn.setStyle("-fx-background-color: rgba(56, 189, 248, 0.14); -fx-text-fill: #38BDF8; -fx-border-color: rgba(56, 189, 248, 0.45); -fx-border-radius: 8; -fx-background-radius: 8; -fx-padding: 10 12; -fx-font-weight: 700; -fx-font-size: 12.5px;");
+            warn.setStyle(
+                    "-fx-background-color: rgba(56, 189, 248, 0.14); -fx-text-fill: #38BDF8; -fx-border-color: rgba(56, 189, 248, 0.45); -fx-border-radius: 8; -fx-background-radius: 8; -fx-padding: 10 12; -fx-font-weight: 700; -fx-font-size: 12.5px;");
             content.getChildren().add(warn);
 
-            if (reserved.isPresent()) {
-                Booking b = reserved.get();
-                String cust = b.customer != null && b.customer.fullName != null ? b.customer.fullName : "Khách vãng lai";
+            if (!reservedList.isEmpty()) {
+                Booking b = reservedList.get(0);
+                String cust = b.customer != null && b.customer.fullName != null ? b.customer.fullName
+                        : "Khách vãng lai";
                 String phone = b.customer != null && b.customer.phone != null ? b.customer.phone : "Chưa có SĐT";
-                Label detail = new Label(
-                        "• Mã đặt phòng: #" + b.id + "\n"
-                        + "• Khách hàng: " + cust + " (" + phone + ")\n"
-                        + "• Ngày nhận dự kiến: " + (b.checkIn != null ? b.checkIn : "—") + "\n"
-                        + "• Ngày trả dự kiến: " + (b.checkOutPlanned != null ? b.checkOutPlanned : "—") + "\n"
-                        + "• Số khách: " + (b.numberOfGuests != null ? b.numberOfGuests : 1) + " người"
-                        + (b.notes != null && !b.notes.isBlank() ? "\n• Ghi chú: " + b.notes : "")
-                );
+                StringBuilder detailText = new StringBuilder();
+                detailText.append("Đơn gần nhất:\n")
+                        .append("• Mã đặt phòng: #").append(b.id).append("\n")
+                        .append("• Khách hàng: ").append(cust).append(" (").append(phone).append(")\n")
+                        .append("• Ngày nhận dự kiến: ").append(b.checkIn != null ? b.checkIn : "—").append("\n")
+                        .append("• Ngày trả dự kiến: ").append(b.checkOutPlanned != null ? b.checkOutPlanned : "—").append("\n")
+                        .append("• Số khách: ").append(b.numberOfGuests != null ? b.numberOfGuests : 1).append(" người");
+                if (b.notes != null && !b.notes.isBlank()) {
+                    detailText.append("\n• Ghi chú: ").append(b.notes);
+                }
+                if (reservedList.size() > 1) {
+                    detailText.append("\n\nCác lịch đặt tiếp theo trên phòng này:");
+                    for (int i = 1; i < reservedList.size(); i++) {
+                        Booking nextB = reservedList.get(i);
+                        String nextCust = nextB.customer != null && nextB.customer.fullName != null
+                                ? nextB.customer.fullName : "Khách vãng lai";
+                        detailText.append("\n• #").append(nextB.id).append(": ")
+                                .append(nextB.checkIn != null ? nextB.checkIn : "—")
+                                .append(" → ")
+                                .append(nextB.checkOutPlanned != null ? nextB.checkOutPlanned : "—")
+                                .append(" (").append(nextCust).append(")");
+                    }
+                }
+                Label detail = new Label(detailText.toString());
                 detail.setWrapText(true);
-                detail.setStyle("-fx-text-fill: #E2E8F0; -fx-font-size: 13px; -fx-background-color: #141A24; -fx-padding: 12; -fx-background-radius: 8; -fx-border-color: #232D3F; -fx-border-radius: 8;");
+                detail.setStyle(
+                        "-fx-text-fill: #E2E8F0; -fx-font-size: 13px; -fx-background-color: #141A24; -fx-padding: 12; -fx-background-radius: 8; -fx-border-color: #232D3F; -fx-border-radius: 8;");
                 content.getChildren().add(detail);
 
                 ButtonType checkInBtnType = new ButtonType("Nhận phòng cho khách này", ButtonBar.ButtonData.OK_DONE);
@@ -640,7 +730,7 @@ public class RoomsView {
                         Alert confirm = new Alert(Alert.AlertType.CONFIRMATION);
                         confirm.setTitle("Xác nhận hủy đặt trước");
                         confirm.setHeaderText("Hủy đơn đặt phòng #" + b.id + " của phòng " + r.number + "?");
-                        confirm.setContentText("Phòng " + r.number + " sẽ tự động chuyển về trạng thái 'Trống'.");
+                        confirm.setContentText("Phòng " + r.number + " sẽ tự động chuyển về trạng thái phù hợp.");
                         Util.applyTheme(confirm);
                         confirm.showAndWait().filter(c -> c == ButtonType.OK).ifPresent(c -> {
                             Util.runAsync(() -> ApiService.cancelBooking(b.id), res -> reload.run());
@@ -668,8 +758,8 @@ public class RoomsView {
     private static void confirmAndSetStatus(Room r, String newStatus, String question, Runnable reload) {
         Alert confirm = new Alert(Alert.AlertType.CONFIRMATION, question);
         Util.applyTheme(confirm);
-        confirm.showAndWait().filter(bt -> bt == ButtonType.OK).ifPresent(bt ->
-                Util.runAsync(() -> ApiService.updateRoomStatus(r.id, newStatus), room -> {
+        confirm.showAndWait().filter(bt -> bt == ButtonType.OK)
+                .ifPresent(bt -> Util.runAsync(() -> ApiService.updateRoomStatus(r.id, newStatus), room -> {
                     String msg = switch (newStatus) {
                         case "TRONG" -> "Phòng " + r.number + " đã sẵn sàng đón khách (Trống)!";
                         case "BAO_TRI", "DANG_BAO_TRI" -> "Phòng " + r.number + " đã chuyển sang trạng thái Bảo trì.";
@@ -712,7 +802,8 @@ public class RoomsView {
             RoomType rt = typeBox.getValue();
             if (rt != null) {
                 int maxG = rt.maxGuests != null ? rt.maxGuests : 2;
-                typePreviewLbl.setText("Đơn giá niêm yết: " + Util.money(rt.basePrice) + " / đêm  ·  Tối đa " + maxG + " khách");
+                typePreviewLbl.setText(
+                        "Đơn giá niêm yết: " + Util.money(rt.basePrice) + " / đêm  ·  Tối đa " + maxG + " khách");
             } else {
                 typePreviewLbl.setText("Chọn loại phòng để xem đơn giá & sức chứa");
             }
@@ -732,7 +823,8 @@ public class RoomsView {
         statusBox.setConverter(new javafx.util.StringConverter<>() {
             @Override
             public String toString(String s) {
-                if (s == null) return "";
+                if (s == null)
+                    return "";
                 return switch (s) {
                     case "TRONG" -> "Trống";
                     case "DAT_TRUOC" -> "Đặt trước";
@@ -742,8 +834,11 @@ public class RoomsView {
                     default -> s;
                 };
             }
+
             @Override
-            public String fromString(String s) { return s; }
+            public String fromString(String s) {
+                return s;
+            }
         });
         statusBox.setValue(isEdit && existing.status != null ? existing.status : "TRONG");
         statusBox.setMaxWidth(Double.MAX_VALUE);
@@ -797,7 +892,7 @@ public class RoomsView {
                 }
                 try {
                     int fl = Integer.parseInt(floor.getText().trim());
-                 if (fl < 1) {
+                    if (fl < 1) {
                         Util.error("Tầng phải từ 1 trở lên.");
                         ev.consume();
                     }
@@ -817,9 +912,11 @@ public class RoomsView {
                 String noteVal = notes.getText().trim();
 
                 if (isEdit) {
-                    Util.runAsync(() -> ApiService.updateRoom(existing.id, null, numVal, typeId, fl, st, noteVal), r -> reload.run());
+                    Util.runAsync(() -> ApiService.updateRoom(existing.id, null, numVal, typeId, fl, st, noteVal),
+                            r -> reload.run());
                 } else {
-                    Util.runAsync(() -> ApiService.createRoom(null, numVal, typeId, fl, st, noteVal), r -> reload.run());
+                    Util.runAsync(() -> ApiService.createRoom(null, numVal, typeId, fl, st, noteVal),
+                            r -> reload.run());
                 }
             }
             return null;
@@ -861,18 +958,36 @@ public class RoomsView {
         newPhone.setPromptText("Số điện thoại khách mới");
 
         LocalDate today = LocalDate.now();
-        TextField checkInTodayField = new TextField("Hôm nay — " + java.time.LocalDateTime.now().format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm")));
+        TextField checkInTodayField = new TextField("Hôm nay — " + java.time.LocalDateTime.now()
+                .format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm")));
         checkInTodayField.setDisable(true);
-        checkInTodayField.setStyle("-fx-font-weight: 800; -fx-text-fill: #34D399; -fx-background-color: #0E2520; -fx-border-color: #059669; -fx-opacity: 1.0;");
+        checkInTodayField.setStyle(
+                "-fx-font-weight: 800; -fx-text-fill: #34D399; -fx-background-color: #0E2520; -fx-border-color: #059669; -fx-opacity: 1.0;");
 
         DatePicker checkOut = new DatePicker(today.plusDays(1));
+        Util.applyVnDateFormat(checkOut);
         checkOut.setMaxWidth(Double.MAX_VALUE);
 
-        VBox form = new VBox(10,
+        Label noonNote = new Label(
+                "🕒 Ngày nhận phòng lấy theo hôm nay; ngày trả thực tế ghi nhận lúc 12:00 trưa ngày dự kiến trả.");
+        noonNote.setWrapText(true);
+        noonNote.setStyle("-fx-text-fill: #38BDF8; -fx-font-size: 12px; -fx-font-weight: 600;");
+
+        VBox form = new VBox(10);
+        if (r.upcomingScheduleSummary != null && !r.upcomingScheduleSummary.isBlank()) {
+            Label schedWarn = new Label("⚠️ Lưu ý: Phòng " + r.number + " đã có lịch đặt trước ("
+                    + r.upcomingScheduleSummary + "). Ngày trả dự kiến không được trùng lịch này!");
+            schedWarn.setWrapText(true);
+            schedWarn.setStyle(
+                    "-fx-background-color: rgba(245, 158, 11, 0.14); -fx-text-fill: #FBBF24; -fx-border-color: rgba(245, 158, 11, 0.45); -fx-border-radius: 6; -fx-background-radius: 6; -fx-padding: 8 10; -fx-font-size: 12px; -fx-font-weight: 700;");
+            form.getChildren().add(schedWarn);
+        }
+        form.getChildren().addAll(
                 new Label("Khách hàng"), customerBox,
                 new Label("Hoặc tạo khách hàng mới trực tiếp"), newName, newPhone,
-                new HBox(10, labeledBox("Ngày nhận thực tế (*)", checkInTodayField), labeledBox("Ngày trả dự kiến (tùy chỉnh)", checkOut))
-        );
+                new HBox(10, labeledBox("Ngày nhận thực tế (*)", checkInTodayField),
+                        labeledBox("Ngày trả dự kiến / thực tế (12:00)", checkOut)),
+                noonNote);
         form.setPadding(new Insets(16));
         form.setPrefWidth(460);
         Util.setScrollableContent(dialog, form, 540);
@@ -900,7 +1015,8 @@ public class RoomsView {
                     return;
                 }
                 if (checkOut.getValue() == null || checkOut.getValue().isBefore(today)) {
-                    Util.error("Ngày trả dự kiến phải bằng hoặc sau hôm nay (" + today.format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy")) + ").");
+                    Util.error("Ngày trả dự kiến phải bằng hoặc sau hôm nay ("
+                            + today.format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy")) + ").");
                     ev.consume();
                 }
             });
@@ -913,10 +1029,10 @@ public class RoomsView {
                 Util.runAsync(() -> {
                     Booking created = ApiService.createBooking(
                             customerId, newName.getText(), newPhone.getText(),
-                            r.id, today.toString(), selectedOut.toString(), false
-                    );
+                            r.id, today.toString(), selectedOut.toString(), false);
                     if (created != null && created.id != null) {
-                        return ApiService.checkInBooking(created.id, java.time.LocalDateTime.now(), selectedOut, "Khách nhận phòng trực tiếp");
+                        return ApiService.checkInBooking(created.id, java.time.LocalDateTime.now(), selectedOut,
+                                "Khách nhận phòng trực tiếp");
                     }
                     return created;
                 }, b -> reload.run());
@@ -943,7 +1059,9 @@ public class RoomsView {
                     .orElse("Không tìm thấy lượt lưu trú mở — thanh toán vãng lai."));
             guestInfo.getStyleClass().add("hint-text");
 
-            String fallbackPrice = (r.roomType != null && r.roomType.basePrice != null) ? r.roomType.basePrice.toPlainString() : "0";
+            String fallbackPrice = (r.roomType != null && r.roomType.basePrice != null)
+                    ? r.roomType.basePrice.toPlainString()
+                    : "0";
             TextField roomFee = new TextField(fallbackPrice);
             TextField penaltyFee = new TextField("0");
             DatePicker checkOutDate = new DatePicker(LocalDate.now());
@@ -967,7 +1085,8 @@ public class RoomsView {
                     act.room.roomType = r.roomType;
                 }
                 Runnable updateRoomCheckoutPricing = () -> {
-                    Util.PmsBilling pms = Util.computePmsBilling(act, calcTodayCheck.isSelected(), applySurchargeCheck.isSelected());
+                    Util.PmsBilling pms = Util.computePmsBilling(act, calcTodayCheck.isSelected(),
+                            applySurchargeCheck.isSelected());
                     roomFee.setText(pms.roomFee.toPlainString());
                     penaltyFee.setText(pms.surchargeFee.toPlainString());
                     pricingHintLbl.setText("• " + pms.stayFormulaText + "\n• " + pms.surchargeDetailText);
@@ -987,7 +1106,8 @@ public class RoomsView {
                                 .reduce(BigDecimal.ZERO, BigDecimal::add);
                         serviceSummaryLbl.setText(details.isEmpty()
                                 ? "Dịch vụ phòng phát sinh: 0 ₫"
-                                : "Dịch vụ phòng phát sinh (" + details.size() + " món): " + Util.money(svcTotal) + " (tự động cộng vào hóa đơn)");
+                                : "Dịch vụ phòng phát sinh (" + details.size() + " món): " + Util.money(svcTotal)
+                                        + " (tự động cộng vào hóa đơn)");
                     });
                 } else {
                     serviceSummaryLbl.setText("Dịch vụ phòng phát sinh: 0 ₫");
@@ -1021,8 +1141,7 @@ public class RoomsView {
                     Long customerId = active.map(b -> b.customer != null ? b.customer.id : null).orElse(null);
                     Util.runAsync(() -> ApiService.checkout(
                             bookingId, r.id, customerId, checkOutDate.getValue().toString(),
-                            fee, penalty, List.of()
-                    ), inv -> reload.run());
+                            fee, penalty, List.of()), inv -> reload.run());
                 }
                 return null;
             });
@@ -1031,8 +1150,11 @@ public class RoomsView {
     }
 
     private static BigDecimal parseMoney(String s) {
-        try { return new BigDecimal(s.trim().isEmpty() ? "0" : s.trim()); }
-        catch (Exception e) { return BigDecimal.ZERO; }
+        try {
+            return new BigDecimal(s.trim().isEmpty() ? "0" : s.trim());
+        } catch (Exception e) {
+            return BigDecimal.ZERO;
+        }
     }
 
     private static VBox labeledBox(String label, javafx.scene.Node field) {

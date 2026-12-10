@@ -3,15 +3,15 @@ package com.example.hotel_management_project.Services;
 public interface HotelAutomationService {
     /**
      * Chạy định kỳ toàn bộ tác vụ tự động hóa:
-     * 1. Hủy đơn đặt phòng quá hạn 5 tiếng nhận phòng mà khách không đến (No-show).
-     * 2. Hoàn tất đặt phòng và chuyển phòng sang 'Đang dọn' khi đến ngày trả phòng.
-     * 3. Chuyển trạng thái khuyến mãi sang 'Đã hết hạn' (active = false) khi quá hạn kết thúc.
+     * 1. Đồng bộ trả phòng & dọn phòng khi đã đến thời gian trả thực tế.
+     * 2. Chuyển trạng thái khuyến mãi sang 'Đã hết hạn' (active = false) khi quá hạn kết thúc.
+     * Lưu ý: Không tự động hủy đơn đặt phòng quá giờ (nhân viên gọi điện xác nhận và xử lý thủ công).
      */
     void runAutomations();
 
     /**
-     * Hủy đơn đặt phòng quá 5 tiếng nhận phòng mà khách không đến
-     * @return số lượng đơn đã tự động hủy
+     * Đã vô hiệu hóa: không tự động hủy đơn đặt phòng quá giờ để nhân viên chủ động liên hệ và chờ khách.
+     * @return luôn trả về 0
      */
     int autoCancelNoShowBookings();
 

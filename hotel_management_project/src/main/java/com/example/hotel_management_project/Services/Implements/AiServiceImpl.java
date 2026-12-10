@@ -23,8 +23,8 @@ public class AiServiceImpl implements AiService {
     private final HotelContextService hotelContextService;
 
     public AiServiceImpl(ChatClient chatClient,
-                         ChatMemory chatMemory,
-                         HotelContextService hotelContextService) {
+            ChatMemory chatMemory,
+            HotelContextService hotelContextService) {
         this.chatClient = chatClient;
         this.chatMemory = chatMemory;
         this.hotelContextService = hotelContextService;
@@ -41,21 +41,23 @@ public class AiServiceImpl implements AiService {
         String replyText;
 
         try {
-            // Lấy dữ liệu thực tế từ database khách sạn (phòng, bảng giá, dịch vụ, khuyến mãi...)
+            // Lấy dữ liệu thực tế từ database khách sạn (phòng, bảng giá, dịch vụ, khuyến
+            // mãi...)
             String realtimeContext = hotelContextService.buildRealtimeHotelContext();
 
             String systemPrompt = """
                     Bạn là LotusStay AI - Trợ lý thông minh cao cấp của khách sạn LotusStay Hotel & Suites.
                     Dưới đây là DỮ LIỆU THỰC TẾ MỚI NHẤT từ cơ sở dữ liệu khách sạn tại thời điểm này:
-                    
-                    """ + realtimeContext + """
-                    
-                    YÊU CẦU TRẢ LỜI:
-                    - Trả lời bằng tiếng Việt, thân thiện, chuyên nghiệp, xưng 'LotusStay AI' hoặc 'Em/Tôi', gọi người dùng là 'Quý khách' hoặc 'Anh/Chị'.
-                    - Chỉ sử dụng các thông tin chính xác từ dữ liệu phía trên để trả lời về: hóa đơn, công nợ chưa thu tiền, doanh thu, đơn đặt phòng đang ở/đặt trước, tình trạng phòng, giá phòng, dịch vụ, khuyến mãi, phương thức thanh toán, khách hàng và nhân sự.
-                    - Định dạng câu trả lời gọn gàng, dùng bullet point, in đậm tiêu đề và các con số quan trọng.
-                    - Nếu người dùng hỏi câu hỏi chung hoặc chào hỏi, hãy chào đón nồng nhiệt và gợi ý các tính năng tra cứu hỗ trợ.
-                    """;
+
+                    """ + realtimeContext
+                    + """
+
+                            YÊU CẦU TRẢ LỜI:
+                            - Trả lời bằng tiếng Việt, thân thiện, chuyên nghiệp, xưng 'LotusStay AI' hoặc 'Em/Tôi', gọi người dùng là 'Quý khách' hoặc 'Anh/Chị'.
+                            - Chỉ sử dụng các thông tin chính xác từ dữ libạn ệu phía trên để trả lời về: hóa đơn, công nợ chưa thu tiền, doanh thu, đơn đặt phòng đang ở/đặt trước, tình trạng phòng, giá phòng, dịch vụ, khuyến mãi, phương thức thanh toán, khách hàng và nhân sự.
+                            - Định dạng câu trả lời gọn gàng, dùng bullet point, in đậm tiêu đề và các con số quan trọng.
+                            - Nếu người dùng hỏi câu hỏi chung hoặc chào hỏi, hãy chào đón nồng nhiệt và gợi ý các tính năng tra cứu hỗ trợ.
+                            """;
 
             final String convId = conversationId;
             replyText = chatClient.prompt()
@@ -69,7 +71,8 @@ public class AiServiceImpl implements AiService {
                 replyText = hotelContextService.generateDirectAnswer(userMessage);
             }
         } catch (Exception e) {
-            log.warn("Lỗi khi gọi OpenAI API ({}), tự động chuyển sang cơ chế xử lý dữ liệu nội bộ: {}", e.getClass().getSimpleName(), e.getMessage());
+            log.warn("Lỗi khi gọi OpenAI API ({}), tự động chuyển sang cơ chế xử lý dữ liệu nội bộ: {}",
+                    e.getClass().getSimpleName(), e.getMessage());
             // Fallback thông minh: Phân tích trực tiếp từ dữ liệu thực tế backend
             replyText = hotelContextService.generateDirectAnswer(userMessage);
         }
@@ -93,4 +96,3 @@ public class AiServiceImpl implements AiService {
         }
     }
 }
-

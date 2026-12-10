@@ -5,6 +5,7 @@ import com.example.hotel_management_project.DTO.CustomException;
 import com.example.hotel_management_project.DTO.Request.RoomRequest;
 import com.example.hotel_management_project.DTO.Response.PageResponse;
 import com.example.hotel_management_project.DTO.Response.RoomResponse;
+import com.example.hotel_management_project.Models.Entity.Booking;
 import com.example.hotel_management_project.Models.Entity.Room;
 import com.example.hotel_management_project.Models.Entity.RoomType;
 import com.example.hotel_management_project.Models.Enums.BookingStatus;
@@ -15,12 +16,16 @@ import com.example.hotel_management_project.Repository.RoomRepo;
 import com.example.hotel_management_project.Repository.RoomTypeRepo;
 import com.example.hotel_management_project.Services.HotelAutomationService;
 import com.example.hotel_management_project.Services.RoomService;
+import com.example.hotel_management_project.Utils.BookingScheduleUtil;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
+import java.time.LocalDate;
+import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Collectors;
 
 @Service
@@ -90,7 +95,11 @@ public class RoomServiceImpl implements RoomService {
         hotelAutomationService.autoCheckoutAndCleanRooms();
         Room room = roomRepo.findById(id)
                 .orElseThrow(() -> new CustomException(ErrorCode.ROOM_NOT_FOUND));
-        return roomConverter.toRoomResponse(room);
+        RoomResponse response = roomConverter.toRoomResponse(room);
+        List<Booking> activeBookings = bookingRepo.findByRoomIdAndStatusIn(
+                room.getId(), List.of(BookingStatus.DANG_O, BookingStatus.DAT_TRUOC));
+        BookingScheduleUtil.applyUpcomingSchedule(response, activeBookings, LocalDate.now());
+        return response;
     }
 
     /**
@@ -98,13 +107,10 @@ public class RoomServiceImpl implements RoomService {
      */
     @Override
     public PageResponse<RoomResponse> getAllRooms(Pageable pageable) {
-        hotelAutomationService.autoCancelNoShowBookings();
         hotelAutomationService.autoCheckoutAndCleanRooms();
 
         Page<Room> page = roomRepo.findByActiveTrue(pageable);
-        List<RoomResponse> content = page.getContent().stream()
-                .map(roomConverter::toRoomResponse)
-                .collect(Collectors.toList());
+        List<RoomResponse> content = mapRoomsWithSchedule(page.getContent());
 
         return PageResponse.<RoomResponse>builder()
                 .pageNo(page.getNumber() + 1)
@@ -118,14 +124,11 @@ public class RoomServiceImpl implements RoomService {
 
     @Override
     public PageResponse<RoomResponse> searchRooms(String keyword, Long roomTypeId, RoomStatus status, Pageable pageable) {
-        hotelAutomationService.autoCancelNoShowBookings();
         hotelAutomationService.autoCheckoutAndCleanRooms();
 
         String kw = (keyword != null && !keyword.trim().isEmpty()) ? keyword.trim() : null;
         Page<Room> page = roomRepo.searchRooms(kw, roomTypeId, status, pageable);
-        List<RoomResponse> content = page.getContent().stream()
-                .map(roomConverter::toRoomResponse)
-                .collect(Collectors.toList());
+        List<RoomResponse> content = mapRoomsWithSchedule(page.getContent());
 
         return PageResponse.<RoomResponse>builder()
                 .pageNo(page.getNumber() + 1)
@@ -135,6 +138,27 @@ public class RoomServiceImpl implements RoomService {
                 .last(page.isLast())
                 .content(content)
                 .build();
+    }
+
+    private List<RoomResponse> mapRoomsWithSchedule(List<Room> rooms) {
+        if (rooms == null || rooms.isEmpty()) {
+            return List.of();
+        }
+        List<Long> roomIds = rooms.stream().map(Room::getId).toList();
+        Map<Long, List<Booking>> bookingsByRoom = bookingRepo
+                .findByRoomIdInAndStatusIn(roomIds, List.of(BookingStatus.DANG_O, BookingStatus.DAT_TRUOC))
+                .stream()
+                .filter(b -> b.getRoom() != null && b.getRoom().getId() != null)
+                .collect(Collectors.groupingBy(b -> b.getRoom().getId()));
+        LocalDate today = LocalDate.now();
+        return rooms.stream()
+                .map(room -> {
+                    RoomResponse resp = roomConverter.toRoomResponse(room);
+                    BookingScheduleUtil.applyUpcomingSchedule(
+                            resp, bookingsByRoom.getOrDefault(room.getId(), Collections.emptyList()), today);
+                    return resp;
+                })
+                .collect(Collectors.toList());
     }
 
     /**

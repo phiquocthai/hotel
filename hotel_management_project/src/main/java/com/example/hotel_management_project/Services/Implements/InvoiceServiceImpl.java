@@ -225,9 +225,7 @@ public class InvoiceServiceImpl implements InvoiceService {
         // 7. Xử lý trả phòng nếu được yêu cầu
         if (performCheckOut && booking.getStatus() != BookingStatus.DA_TRA) {
             booking.setStatus(BookingStatus.DA_TRA);
-            if (booking.getActualCheckOutTime() == null) {
-                booking.setActualCheckOutTime(LocalDateTime.now());
-            }
+            booking.setActualCheckOutTime(LocalDateTime.now());
             if (booking.getRoom() != null && booking.getRoom().getStatus() != RoomStatus.DANG_BAO_TRI) {
                 booking.getRoom().setStatus(RoomStatus.DANG_DON);
                 roomRepo.save(booking.getRoom());
@@ -459,9 +457,7 @@ public class InvoiceServiceImpl implements InvoiceService {
             Booking booking = invoice.getBooking();
             if (booking.getStatus() == BookingStatus.DANG_O || booking.getStatus() == BookingStatus.DAT_TRUOC) {
                 booking.setStatus(BookingStatus.DA_TRA);
-                if (booking.getActualCheckOutTime() == null) {
-                    booking.setActualCheckOutTime(LocalDateTime.now());
-                }
+                booking.setActualCheckOutTime(LocalDateTime.now());
                 if (booking.getRoom() != null && booking.getRoom().getStatus() != RoomStatus.DANG_BAO_TRI) {
                     booking.getRoom().setStatus(RoomStatus.DANG_DON);
                     roomRepo.save(booking.getRoom());

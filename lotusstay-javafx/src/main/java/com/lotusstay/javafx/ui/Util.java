@@ -47,9 +47,30 @@ public class Util {
     public static void applyTheme(Alert a) {
         try {
             DialogPane pane = a.getDialogPane();
-            if (pane != null && Util.class.getResource("/com/lotusstay/javafx/theme.css") != null) {
-                pane.getStylesheets().add(
-                        Util.class.getResource("/com/lotusstay/javafx/theme.css").toExternalForm());
+            if (pane != null) {
+                if (Util.class.getResource("/com/lotusstay/javafx/theme.css") != null) {
+                    pane.getStylesheets().add(
+                            Util.class.getResource("/com/lotusstay/javafx/theme.css").toExternalForm());
+                }
+                pane.setMinWidth(520);
+                pane.setPrefWidth(540);
+                pane.setMaxWidth(700);
+                pane.setMinHeight(Region.USE_PREF_SIZE);
+
+                String txt = a.getContentText();
+                if (txt != null && !txt.isBlank() && (pane.getContent() == null || pane.getContent() instanceof Label)) {
+                    Label msgLbl = new Label(txt);
+                    msgLbl.setWrapText(true);
+                    msgLbl.setMinHeight(Region.USE_PREF_SIZE);
+                    msgLbl.setPrefWidth(490);
+                    msgLbl.setMaxWidth(650);
+                    msgLbl.setMaxHeight(Double.MAX_VALUE);
+                    msgLbl.setStyle("-fx-font-family: 'Segoe UI', 'Inter', sans-serif; -fx-font-size: 13.5px; -fx-text-fill: #E2E8F0; -fx-line-spacing: 3; -fx-padding: 0;");
+                    VBox wrapper = new VBox(msgLbl);
+                    wrapper.setPadding(new Insets(16, 24, 16, 24));
+                    wrapper.setMinHeight(Region.USE_PREF_SIZE);
+                    pane.setContent(wrapper);
+                }
             }
         } catch (Exception ignored) {}
     }

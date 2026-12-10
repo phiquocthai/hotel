@@ -20,6 +20,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -795,10 +796,52 @@ public class BookingsView {
         });
 
         ComboBox<Room> roomBox = new ComboBox<>();
-        roomBox.setPromptText("— Chọn phòng trống —");
+        roomBox.setPromptText("— Chọn phòng —");
         roomBox.setMaxWidth(Double.MAX_VALUE);
+        java.util.function.Function<Room, String> roomDisplayText = r -> {
+            if (r == null) return "";
+            String base = "Phòng " + r.number + (r.roomType != null ? " (" + r.roomType.name + ")" : "");
+            String stLabel = " [" + r.statusLabel() + "]";
+            String sched = (r.upcomingScheduleSummary != null && !r.upcomingScheduleSummary.isBlank())
+                    ? " · 📅 " + r.upcomingScheduleSummary : "";
+            return base + stLabel + sched;
+        };
+        roomBox.setCellFactory(lv -> new ListCell<>() {
+            @Override
+            protected void updateItem(Room item, boolean empty) {
+                super.updateItem(item, empty);
+                setText(empty || item == null ? null : roomDisplayText.apply(item));
+            }
+        });
+        roomBox.setButtonCell(new ListCell<>() {
+            @Override
+            protected void updateItem(Room item, boolean empty) {
+                super.updateItem(item, empty);
+                setText(empty || item == null ? null : roomDisplayText.apply(item));
+            }
+        });
+
+        Label roomScheduleHint = new Label();
+        roomScheduleHint.setWrapText(true);
+        roomScheduleHint.setVisible(false);
+        roomScheduleHint.setManaged(false);
+        roomBox.valueProperty().addListener((obs, o, sel) -> {
+            if (sel != null && sel.upcomingScheduleSummary != null && !sel.upcomingScheduleSummary.isBlank()) {
+                roomScheduleHint.setText("📅 Phòng " + sel.number + " đã có lịch đặt: " + sel.upcomingScheduleSummary
+                        + ". Nếu đặt trùng khoảng ngày này, hệ thống sẽ báo lỗi.");
+                roomScheduleHint.setStyle("-fx-background-color: rgba(245, 158, 11, 0.12); -fx-text-fill: #FBBF24; -fx-border-color: rgba(245, 158, 11, 0.4); -fx-border-radius: 6; -fx-background-radius: 6; -fx-padding: 7 10; -fx-font-size: 12px; -fx-font-weight: 600;");
+                roomScheduleHint.setVisible(true);
+                roomScheduleHint.setManaged(true);
+            } else {
+                roomScheduleHint.setVisible(false);
+                roomScheduleHint.setManaged(false);
+            }
+        });
+
         Util.runAsync(ApiService::rooms, rooms -> rooms.stream()
-                .filter(r -> "TRONG".equals(r.status))
+                .filter(r -> !"BAO_TRI".equalsIgnoreCase(r.status) && !"DANG_BAO_TRI".equalsIgnoreCase(r.status))
+                .sorted(Comparator.comparing((Room r) -> "TRONG".equalsIgnoreCase(r.status) ? 0 : 1)
+                        .thenComparing(r -> r.number != null ? r.number : ""))
                 .forEach(roomBox.getItems()::add));
 
         DatePicker checkIn = new DatePicker(LocalDate.now());
@@ -827,7 +870,8 @@ public class BookingsView {
                 labeledBox("LỰA CHỌN KHÁCH HÀNG", custTypeRow),
                 existingBox,
                 newBox,
-                labeledBox("PHÒNG TRỐNG (*)", roomBox),
+                labeledBox("PHÒNG LƯU TRÚ (*)", roomBox),
+                roomScheduleHint,
                 new HBox(12, labeledBox("NGÀY NHẬN DỰ KIẾN (*)", checkIn), labeledBox("NGÀY TRẢ DỰ KIẾN (*)", checkOut),
                         labeledBox("SỐ KHÁCH (*)", guestsSpinner)),
                 pmsRuleNote,
@@ -848,7 +892,7 @@ public class BookingsView {
 
         okBtn.addEventFilter(javafx.event.ActionEvent.ACTION, ev -> {
             if (roomBox.getValue() == null) {
-                Util.error("Vui lòng chọn phòng trống.");
+                Util.error("Vui lòng chọn phòng lưu trú.");
                 ev.consume();
                 return;
             }
@@ -859,20 +903,23 @@ public class BookingsView {
                 ev.consume();
                 return;
             }
-            if ("DANG_O".equals(rStatus)) {
-                Util.error("Không thể đặt phòng! Phòng " + selRoom.number + " hiện đang có khách lưu trú.");
-                ev.consume();
-                return;
-            }
-            if ("DAT_TRUOC".equals(rStatus)) {
-                Util.error("Không thể đặt phòng! Phòng " + selRoom.number + " hiện đang ở trạng thái Đặt trước.");
-                ev.consume();
-                return;
-            }
-            if (!"TRONG".equals(rStatus)) {
-                Util.error("Không thể đặt phòng! Chỉ các phòng ở trạng thái 'Trống' mới được phép đặt.");
-                ev.consume();
-                return;
+            boolean isBookingForToday = checkIn.getValue() == null || !checkIn.getValue().isAfter(LocalDate.now());
+            if (isBookingForToday) {
+                if ("DANG_O".equals(rStatus)) {
+                    Util.error("Không thể đặt phòng cho hôm nay! Phòng " + selRoom.number + " hiện đang có khách lưu trú.");
+                    ev.consume();
+                    return;
+                }
+                if ("DAT_TRUOC".equals(rStatus)) {
+                    Util.error("Không thể đặt phòng cho hôm nay! Phòng " + selRoom.number + " hiện đang ở trạng thái Đặt trước.");
+                    ev.consume();
+                    return;
+                }
+                if (!"TRONG".equals(rStatus)) {
+                    Util.error("Không thể đặt phòng cho hôm nay! Chỉ các phòng ở trạng thái 'Trống' mới nhận đặt ngay hôm nay.");
+                    ev.consume();
+                    return;
+                }
             }
 
             if (rbExisting.isSelected()) {
@@ -1052,9 +1099,11 @@ public class BookingsView {
                 : "Chưa nhận phòng";
         String actualOutText;
         if (existing.actualCheckOut != null && !existing.actualCheckOut.isBlank() && !"—".equals(existing.actualCheckOut)) {
-            actualOutText = existing.actualCheckOut;
+            actualOutText = isCheckedIn
+                    ? existing.actualCheckOut + " (quy định trả 12:00 trưa)"
+                    : existing.actualCheckOut;
         } else if (isCheckedIn) {
-            actualOutText = "Chưa trả (đang lưu trú — chỉ ghi nhận khi bấm Trả phòng)";
+            actualOutText = "Chưa trả (đang lưu trú — ghi nhận khi bấm Trả phòng)";
         } else {
             actualOutText = "Chưa trả phòng";
         }
@@ -1218,7 +1267,29 @@ public class BookingsView {
         actualInField.setStyle("-fx-font-size: 14px; -fx-font-weight: 800; -fx-text-fill: #34D399; -fx-background-color: #0E2520; -fx-border-color: #059669; -fx-border-radius: 6; -fx-background-radius: 6; -fx-padding: 8 12; -fx-opacity: 1.0;");
 
         DatePicker checkOutPicker = new DatePicker(now.toLocalDate().plusDays(1));
+        Util.applyVnDateFormat(checkOutPicker);
         checkOutPicker.setPrefWidth(220);
+
+        Label noonRuleHint = new Label();
+        noonRuleHint.setWrapText(true);
+        Runnable updateQuickNoonHint = () -> {
+            LocalDate selOut = checkOutPicker.getValue();
+            if (selOut != null) {
+                LocalDateTime noonOut = selOut.atTime(12, 0);
+                if (!noonOut.isBefore(now)) {
+                    noonRuleHint.setText("🕒 Quy định: Ngày nhận phòng cập nhật theo hôm nay ("
+                            + now.toLocalDate().format(DateTimeFormatter.ofPattern("dd/MM/yyyy"))
+                            + "). Ngày trả thực tế ghi nhận lúc 12:00 trưa ngày "
+                            + selOut.format(DateTimeFormatter.ofPattern("dd/MM/yyyy")) + ".");
+                    noonRuleHint.setStyle("-fx-text-fill: #38BDF8; -fx-font-size: 12px; -fx-font-weight: 600;");
+                } else {
+                    noonRuleHint.setText("ℹ️ Đã qua 12:00 trưa hôm nay — hệ thống sẽ chờ nhân viên bấm Trả phòng thủ công trong ngày.");
+                    noonRuleHint.setStyle("-fx-text-fill: #FBBF24; -fx-font-size: 12px; -fx-font-weight: 600;");
+                }
+            }
+        };
+        checkOutPicker.valueProperty().addListener((obs, o, n) -> updateQuickNoonHint.run());
+        updateQuickNoonHint.run();
 
         TextArea notesArea = new TextArea();
         notesArea.setPromptText("Ghi chú khi nhận phòng (giấy tờ, tiền cọc, yêu cầu riêng...)");
@@ -1257,8 +1328,9 @@ public class BookingsView {
                 labeledBox("ĐƠN ĐẶT PHÒNG CHỜ NHẬN (*)", bookingBox),
                 emptyHint,
                 new HBox(12,
-                        labeledBox("NGÀY NHẬN THỰC TẾ (HÔM NAY)", actualInField),
-                        labeledBox("NGÀY TRẢ DỰ KIẾN (TÙY CHỈNH *)", checkOutPicker)),
+                        labeledBox("NGÀY NHẬN PHÒNG (HÔM NAY)", actualInField),
+                        labeledBox("NGÀY TRẢ DỰ KIẾN / THỰC TẾ (*)", checkOutPicker)),
+                noonRuleHint,
                 labeledBox("GHI CHÚ KHI NHẬN PHÒNG", notesArea));
         form.setPadding(new Insets(18));
         form.setPrefWidth(560);
@@ -1349,14 +1421,36 @@ public class BookingsView {
         actualInField.setPrefWidth(220);
         actualInField.setStyle("-fx-font-size: 14px; -fx-font-weight: 800; -fx-text-fill: #34D399; -fx-background-color: #0E2520; -fx-border-color: #059669; -fx-border-radius: 6; -fx-background-radius: 6; -fx-padding: 8 12; -fx-opacity: 1.0;");
 
-        // Ngày trả thực tế: Cho phép chọn ngày trả
+        // Ngày trả thực tế: Mặc định theo ngày dự kiến trả lúc 12:00 trưa
         LocalDate defaultOut = parseDateSafe(existing.checkOutPlanned);
         if (defaultOut == null || defaultOut.isBefore(now.toLocalDate())) {
             defaultOut = now.toLocalDate().plusDays(1);
         }
         DatePicker actualOutPicker = new DatePicker(defaultOut);
+        Util.applyVnDateFormat(actualOutPicker);
         actualOutPicker.setPrefWidth(220);
         actualOutPicker.setStyle("-fx-font-size: 13px; -fx-font-weight: 700;");
+
+        Label noonCheckOutPreview = new Label();
+        noonCheckOutPreview.setWrapText(true);
+        Runnable updateNoonPreview = () -> {
+            LocalDate selOut = actualOutPicker.getValue();
+            if (selOut != null) {
+                LocalDateTime noonOut = selOut.atTime(12, 0);
+                if (!noonOut.isBefore(now)) {
+                    noonCheckOutPreview.setText("🕒 Ngày nhận phòng lấy theo hôm nay ("
+                            + now.toLocalDate().format(DateTimeFormatter.ofPattern("dd/MM/yyyy"))
+                            + "). Ngày trả thực tế mặc định: 12:00 trưa ngày "
+                            + selOut.format(DateTimeFormatter.ofPattern("dd/MM/yyyy")) + ".");
+                    noonCheckOutPreview.setStyle("-fx-background-color: rgba(56, 189, 248, 0.10); -fx-text-fill: #38BDF8; -fx-border-color: rgba(56, 189, 248, 0.35); -fx-border-radius: 6; -fx-background-radius: 6; -fx-padding: 8 12; -fx-font-size: 12px; -fx-font-weight: 600;");
+                } else {
+                    noonCheckOutPreview.setText("ℹ️ Đã qua 12:00 trưa hôm nay — nhân viên sẽ bấm Trả phòng thủ công khi khách rời phòng.");
+                    noonCheckOutPreview.setStyle("-fx-background-color: rgba(245, 158, 11, 0.10); -fx-text-fill: #FBBF24; -fx-border-color: rgba(245, 158, 11, 0.35); -fx-border-radius: 6; -fx-background-radius: 6; -fx-padding: 8 12; -fx-font-size: 12px; -fx-font-weight: 600;");
+                }
+            }
+        };
+        actualOutPicker.valueProperty().addListener((obs, o, n) -> updateNoonPreview.run());
+        updateNoonPreview.run();
 
         // Số khách: Không được sửa khi nhận phòng
         Spinner<Integer> guestsSpinner = new Spinner<>(1, 20, existing.numberOfGuests != null ? existing.numberOfGuests : 1);
@@ -1379,9 +1473,10 @@ public class BookingsView {
                 labeledBox("KHÁCH HÀNG (Cố định)", customerField),
                 labeledBox("PHÒNG LƯU TRÚ (Cố định)", roomField),
                 new HBox(12,
-                        labeledBox("NGÀY NHẬN PHÒNG THỰC TẾ (HÔM NAY)", actualInField),
-                        labeledBox("NGÀY TRẢ DỰ KIẾN (*)", actualOutPicker),
+                        labeledBox("NGÀY NHẬN PHÒNG (HÔM NAY)", actualInField),
+                        labeledBox("NGÀY TRẢ DỰ KIẾN / THỰC TẾ (*)", actualOutPicker),
                         labeledBox("SỐ KHÁCH (Cố định)", guestsSpinner)),
+                noonCheckOutPreview,
                 labeledBox("TRẠNG THÁI MỚI", statusField),
                 labeledBox("GHI CHÚ KHI NHẬN PHÒNG", notesArea));
         form.setPadding(new Insets(20));

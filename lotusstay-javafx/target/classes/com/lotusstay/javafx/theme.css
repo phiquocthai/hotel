@@ -741,11 +741,10 @@
 }
 
 .dialog-pane > .content.label,
-.dialog-pane .content .label,
 .dialog-pane:header .content,
-.dialog-pane .content {
+.dialog-pane > .content {
     -fx-text-fill: #E2E8F0;
-    -fx-font-family: "Inter", sans-serif;
+    -fx-font-family: "Segoe UI", "Inter", sans-serif;
     -fx-font-size: 13.5px;
     -fx-padding: 16 24;
 }
