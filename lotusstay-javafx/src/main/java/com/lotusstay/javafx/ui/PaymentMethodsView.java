@@ -299,13 +299,12 @@ public class PaymentMethodsView {
 
                 delBtn.setOnAction(e -> {
                     PaymentMethodItem pm = getTableView().getItems().get(getIndex());
-                    Alert alert = new Alert(Alert.AlertType.CONFIRMATION);
-                    alert.setTitle("Xác nhận xóa phương thức");
-                    alert.setHeaderText("Xóa phương thức thanh toán " + pm.name + "?");
-                    alert.setContentText("Hành động này sẽ ngưng sử dụng phương thức thanh toán này.");
-                    alert.showAndWait().filter(bt -> bt == ButtonType.OK).ifPresent(bt -> {
-                        Util.runAsyncVoid(() -> ApiService.deletePaymentMethod(pm.id), reload);
-                    });
+                    Util.confirmDelete(
+                            "Xác nhận xóa phương thức thanh toán",
+                            "Xác nhận xóa phương thức \"" + pm.name + "\"?",
+                            "Bạn có chắc chắn muốn xóa phương thức thanh toán \"" + pm.name + "\" không?\nHành động này sẽ ngưng sử dụng phương thức thanh toán này.",
+                            () -> Util.runAsyncVoid(() -> ApiService.deletePaymentMethod(pm.id), reload)
+                    );
                 });
             }
 

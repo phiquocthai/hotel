@@ -630,14 +630,12 @@ public class RoomsView {
     }
 
     private static void confirmDelete(Room r, Runnable reload) {
-        Alert alert = new Alert(Alert.AlertType.CONFIRMATION);
-        alert.setTitle("Xác nhận xóa phòng");
-        alert.setHeaderText("Bạn có chắc chắn muốn xóa phòng " + r.number + "?");
-        alert.setContentText("Lưu ý: Không thể xóa phòng đang có khách lưu trú.");
-        Util.applyTheme(alert);
-        alert.showAndWait().filter(b -> b == ButtonType.OK).ifPresent(b -> {
-            Util.runAsyncVoid(() -> ApiService.deleteRoom(r.id), reload);
-        });
+        Util.confirmDelete(
+                "Xác nhận xóa phòng",
+                "Xác nhận xóa phòng " + r.number + "?",
+                "Bạn có chắc chắn muốn xóa phòng " + r.number + " không?\nLưu ý: Không thể xóa phòng đang có khách lưu trú.",
+                () -> Util.runAsyncVoid(() -> ApiService.deleteRoom(r.id), reload)
+        );
     }
 
     private static void handleRoomQuickAction(Room r, MainShell shell, Runnable reload) {
@@ -734,14 +732,14 @@ public class RoomsView {
                     if (bt == checkInBtnType) {
                         Platform.runLater(() -> BookingsView.openCheckInDialog(b, reload));
                     } else if (bt == cancelBookingType) {
-                        Alert confirm = new Alert(Alert.AlertType.CONFIRMATION);
-                        confirm.setTitle("Xác nhận hủy đặt trước");
-                        confirm.setHeaderText("Hủy đơn đặt phòng #" + b.id + " của phòng " + r.number + "?");
-                        confirm.setContentText("Phòng " + r.number + " sẽ tự động chuyển về trạng thái phù hợp.");
-                        Util.applyTheme(confirm);
-                        confirm.showAndWait().filter(c -> c == ButtonType.OK).ifPresent(c -> {
-                            Util.runAsync(() -> ApiService.cancelBooking(b.id), res -> reload.run());
-                        });
+                        Util.confirm(
+                                "Xác nhận hủy đặt trước",
+                                "Hủy đơn đặt phòng #" + b.id + " của phòng " + r.number + "?",
+                                "Bạn có chắc chắn muốn hủy đơn đặt phòng này không?\nPhòng " + r.number + " sẽ tự động chuyển về trạng thái phù hợp.",
+                                "Xác nhận hủy",
+                                "Hủy bỏ",
+                                () -> Util.runAsync(() -> ApiService.cancelBooking(b.id), res -> reload.run())
+                        );
                     }
                     return null;
                 });
@@ -763,10 +761,13 @@ public class RoomsView {
     }
 
     private static void confirmAndSetStatus(Room r, String newStatus, String question, Runnable reload) {
-        Alert confirm = new Alert(Alert.AlertType.CONFIRMATION, question);
-        Util.applyTheme(confirm);
-        confirm.showAndWait().filter(bt -> bt == ButtonType.OK)
-                .ifPresent(bt -> Util.runAsync(() -> ApiService.updateRoomStatus(r.id, newStatus), room -> {
+        Util.confirm(
+                "Xác nhận cập nhật trạng thái phòng",
+                "Cập nhật trạng thái phòng " + r.number,
+                question,
+                "Xác nhận",
+                "Hủy bỏ",
+                () -> Util.runAsync(() -> ApiService.updateRoomStatus(r.id, newStatus), room -> {
                     String msg = switch (newStatus) {
                         case "TRONG" -> "Phòng " + r.number + " đã sẵn sàng đón khách (Trống)!";
                         case "BAO_TRI", "DANG_BAO_TRI" -> "Phòng " + r.number + " đã chuyển sang trạng thái Bảo trì.";
@@ -775,7 +776,8 @@ public class RoomsView {
                     };
                     Util.success(msg);
                     reload.run();
-                }));
+                })
+        );
     }
 
     private static void openRoomDialog(Room existing, Runnable reload) {

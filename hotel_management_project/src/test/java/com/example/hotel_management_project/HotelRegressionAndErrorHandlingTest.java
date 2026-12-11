@@ -399,6 +399,27 @@ class HotelRegressionAndErrorHandlingTest {
         when(invoiceRepo.existsByStaffId(20L)).thenReturn(false);
         service.deleteStaff(20L);
         verify(staffRepo).delete(unusedStaff);
+
+        // Manager cannot reset another staff member's password
+        StaffRequest mgrPassReset = new StaffRequest();
+        mgrPassReset.setUsername("temp01");
+        mgrPassReset.setEmail("t@hotel.vn");
+        mgrPassReset.setFullName("Temp Staff");
+        mgrPassReset.setRole(Role.RECEPTION);
+        mgrPassReset.setPassword("newpass123");
+        CustomException mgrPassEx = assertThrows(CustomException.class, () -> service.updateStaff(20L, mgrPassReset));
+        assertEquals(ErrorCode.STAFF_FORBIDDEN_ACTION, mgrPassEx.getErrorCode());
+
+        // Admin CAN reset password when staff forgets it; blank password keeps existing hash
+        SecurityContextHolder.getContext().setAuthentication(
+                new UsernamePasswordAuthenticationToken("admin", "x",
+                        List.of(new SimpleGrantedAuthority("ROLE_ADMIN"))));
+        when(staffRepo.findByUsername("admin")).thenReturn(Optional.of(adminTarget));
+        when(encoder.encode("newpass123")).thenReturn("HASHED_NEW");
+        when(staffRepo.save(any(Staff.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        service.updateStaff(20L, mgrPassReset);
+        assertEquals("HASHED_NEW", unusedStaff.getPassword());
     }
 
     @Test

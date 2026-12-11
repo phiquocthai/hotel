@@ -412,14 +412,12 @@ public class CustomersView {
     }
 
     private static void confirmDelete(Customer c, Runnable reload) {
-        Alert alert = new Alert(Alert.AlertType.CONFIRMATION);
-        alert.setTitle("Xác nhận xóa khách hàng");
-        alert.setHeaderText("Bạn có chắc chắn muốn xóa khách hàng " + c.fullName + " (STT: #" + c.id + ")?");
-        alert.setContentText("Hành động này sẽ xóa khách hàng khỏi danh sách.");
-        Util.applyTheme(alert);
-        alert.showAndWait().filter(b -> b == ButtonType.OK).ifPresent(b -> {
-            Util.runAsyncVoid(() -> ApiService.deleteCustomer(c.id), reload);
-        });
+        Util.confirmDelete(
+                "Xác nhận xóa khách hàng",
+                "Xác nhận xóa khách hàng \"" + c.fullName + "\" (STT: #" + c.id + ")?",
+                "Bạn có chắc chắn muốn xóa khách hàng \"" + c.fullName + "\" (STT: #" + c.id + ") không?\nHành động này sẽ xóa khách hàng khỏi danh sách.",
+                () -> Util.runAsyncVoid(() -> ApiService.deleteCustomer(c.id), reload)
+        );
     }
 
     private static void openCustomerDialog(Customer existing, Runnable reload) {

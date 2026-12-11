@@ -347,16 +347,15 @@ public class InvoicesView {
                         Util.info("Hóa đơn #" + inv.id + " đã ở trạng thái Đã hủy.");
                         return;
                     }
-                    Alert alert = new Alert(Alert.AlertType.CONFIRMATION);
-                    alert.setTitle("Xác nhận hủy hóa đơn");
-                    alert.setHeaderText("Hủy hóa đơn #" + inv.id + "?");
-                    alert.setContentText(
-                            "Hóa đơn sẽ chuyển sang trạng thái 'Đã hủy'. Lịch sử các giao dịch thanh toán vẫn được bảo lưu đầy đủ để đối soát.");
-                    Util.applyTheme(alert);
-                    alert.showAndWait().filter(bt -> bt == ButtonType.OK).ifPresent(bt -> {
-                        Util.runAsyncVoid(() -> ApiService.deleteInvoice(inv.id),
-                                () -> loadPageHolder[0].accept(currentPage[0]));
-                    });
+                    Util.confirm(
+                            "Xác nhận hủy hóa đơn",
+                            "Xác nhận hủy hóa đơn #" + inv.id + "?",
+                            "Bạn có chắc chắn muốn hủy hóa đơn #" + inv.id + " không?\nHóa đơn sẽ chuyển sang trạng thái 'Đã hủy'. Lịch sử các giao dịch thanh toán vẫn được bảo lưu đầy đủ để đối soát.",
+                            "Xác nhận hủy",
+                            "Hủy bỏ",
+                            () -> Util.runAsyncVoid(() -> ApiService.deleteInvoice(inv.id),
+                                    () -> loadPageHolder[0].accept(currentPage[0]))
+                    );
                 });
             }
 

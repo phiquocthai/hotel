@@ -373,11 +373,12 @@ public class StaffView {
 
                 delBtn.setOnAction(e -> {
                     Staff s = getTableView().getItems().get(getIndex());
-                    Alert confirm = new Alert(Alert.AlertType.CONFIRMATION,
-                            "Xóa tài khoản nhân viên @" + s.username + " (" + s.fullName + ")?");
-                    confirm.setHeaderText("Xác nhận xóa");
-                    confirm.showAndWait().filter(bt -> bt == ButtonType.OK).ifPresent(bt ->
-                            Util.runAsyncVoid(() -> ApiService.deleteStaff(s.id), reload));
+                    Util.confirmDelete(
+                            "Xác nhận xóa nhân viên",
+                            "Xác nhận xóa nhân viên @" + s.username + "?",
+                            "Bạn có chắc chắn muốn xóa tài khoản nhân viên @" + s.username + " (" + s.fullName + ") không?\nTài khoản bị xóa sẽ bị khóa và không thể đăng nhập hệ thống.",
+                            () -> Util.runAsyncVoid(() -> ApiService.deleteStaff(s.id), reload)
+                    );
                 });
             }
 
@@ -444,7 +445,31 @@ public class StaffView {
         username.setStyle("-fx-font-weight: 700; -fx-text-fill: #38BDF8;");
 
         PasswordField password = new PasswordField();
-        password.setPromptText("Mặc định: 123456 nếu để trống");
+        password.setPromptText(isEdit
+                ? "Để trống nếu giữ nguyên mật khẩu cũ (tối thiểu 6 ký tự)"
+                : "Mặc định: 123456 nếu để trống");
+        TextField passwordVisible = new TextField();
+        passwordVisible.setPromptText(password.getPromptText());
+        passwordVisible.setVisible(false);
+        passwordVisible.setManaged(false);
+        passwordVisible.textProperty().bindBidirectional(password.textProperty());
+
+        ToggleButton showPassBtn = new ToggleButton("Hiện");
+        showPassBtn.getStyleClass().add("btn-outline");
+        showPassBtn.setMinWidth(Region.USE_PREF_SIZE);
+        showPassBtn.setStyle("-fx-font-size: 11.5px; -fx-padding: 6 12; -fx-cursor: hand;");
+        showPassBtn.setOnAction(e -> {
+            boolean show = showPassBtn.isSelected();
+            showPassBtn.setText(show ? "Ẩn" : "Hiện");
+            passwordVisible.setVisible(show);
+            passwordVisible.setManaged(show);
+            password.setVisible(!show);
+            password.setManaged(!show);
+        });
+        HBox.setHgrow(password, Priority.ALWAYS);
+        HBox.setHgrow(passwordVisible, Priority.ALWAYS);
+        HBox passwordInputRow = new HBox(8, password, passwordVisible, showPassBtn);
+        passwordInputRow.setAlignment(Pos.CENTER_LEFT);
 
         TextField fullName = new TextField(isEdit && existing.fullName != null ? existing.fullName : "");
         fullName.setPromptText("Họ và tên nhân viên (*)");
@@ -472,9 +497,17 @@ public class StaffView {
             HBox.setHgrow(userBox, Priority.ALWAYS);
             HBox.setHgrow(roleFieldBox, Priority.ALWAYS);
             accountCard.getChildren().add(new HBox(12, userBox, roleFieldBox));
+            if (Session.isAdmin()) {
+                Label resetHint = new Label("🔑 Admin có thể nhập mật khẩu mới bên dưới để cấp lại khi nhân viên/quản lý quên mật khẩu.");
+                resetHint.setWrapText(true);
+                resetHint.setStyle("-fx-font-size: 11.5px; -fx-text-fill: #94A3B8;");
+                accountCard.getChildren().addAll(
+                        Util.labeledField("Đặt lại mật khẩu mới (tùy chọn)", passwordInputRow),
+                        resetHint);
+            }
         } else {
             VBox userBox = Util.labeledField("Tên đăng nhập (*)", username);
-            VBox passBox = Util.labeledField("Mật khẩu khởi tạo", password);
+            VBox passBox = Util.labeledField("Mật khẩu khởi tạo", passwordInputRow);
             HBox.setHgrow(userBox, Priority.ALWAYS);
             HBox.setHgrow(passBox, Priority.ALWAYS);
             accountCard.getChildren().addAll(
@@ -598,7 +631,7 @@ public class StaffView {
                     ev.consume();
                     return;
                 }
-                if (!isEdit && !p.isEmpty() && p.length() < 6) {
+                if (!p.isEmpty() && p.length() < 6) {
                     Util.error("Mật khẩu phải từ 6 ký tự trở lên.");
                     ev.consume();
                 }
@@ -615,13 +648,15 @@ public class StaffView {
                 String jt = roleDisplay(role);
 
                 if (isEdit) {
+                    String rawPass = password.getText() != null ? password.getText().trim() : "";
+                    String newPass = (Session.isAdmin() && !rawPass.isEmpty()) ? rawPass : null;
                     if (chosenImage[0] != null) {
                         Util.runAsync(() -> {
                             String imgUrl = ApiService.uploadStaffImage(chosenImage[0]);
-                            return ApiService.updateStaff(existing.id, u, fn, em, ph, jt, role, null, imgUrl);
+                            return ApiService.updateStaff(existing.id, u, newPass, fn, em, ph, jt, role, null, imgUrl, null);
                         }, s -> reload.run());
                     } else {
-                        Util.runAsync(() -> ApiService.updateStaff(existing.id, u, fn, em, ph, jt, role, null, existing.profileImage),
+                        Util.runAsync(() -> ApiService.updateStaff(existing.id, u, newPass, fn, em, ph, jt, role, null, existing.profileImage, null),
                                 s -> reload.run());
                     }
                 } else {

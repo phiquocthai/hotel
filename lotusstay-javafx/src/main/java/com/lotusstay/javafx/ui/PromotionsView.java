@@ -171,8 +171,8 @@ public class PromotionsView {
         });
 
         TableColumn<Promotion, String> idCol = new TableColumn<>();
-        idCol.setMinWidth(82);
-        idCol.setPrefWidth(88);
+        idCol.setMinWidth(68);
+        idCol.setPrefWidth(74);
         Label idHeader = new Label("STT ▲");
         idHeader.setStyle("-fx-font-weight: 800; -fx-cursor: hand; -fx-text-fill: #FFFFFF; -fx-font-size: 13px;");
         idCol.setGraphic(idHeader);
@@ -193,8 +193,8 @@ public class PromotionsView {
         });
 
         TableColumn<Promotion, String> codeCol = new TableColumn<>("Mã voucher");
-        codeCol.setMinWidth(130);
-        codeCol.setPrefWidth(140);
+        codeCol.setMinWidth(185);
+        codeCol.setPrefWidth(200);
         codeCol.setCellValueFactory(d -> new SimpleStringProperty(d.getValue().code != null ? d.getValue().code : "—"));
         codeCol.setStyle("-fx-font-weight: 800; -fx-text-fill: #F59E0B; -fx-font-size: 13.5px;");
 
@@ -205,27 +205,27 @@ public class PromotionsView {
         nameCol.setStyle("-fx-font-weight: 800; -fx-font-size: 13.5px;");
 
         TableColumn<Promotion, String> typeCol = new TableColumn<>("Hình thức");
-        typeCol.setMinWidth(130);
-        typeCol.setPrefWidth(140);
+        typeCol.setMinWidth(120);
+        typeCol.setPrefWidth(130);
         typeCol.setCellValueFactory(d -> new SimpleStringProperty(d.getValue().discountTypeDisplay()));
         typeCol.setStyle("-fx-font-weight: 600; -fx-text-fill: #CBD5E1;");
 
         TableColumn<Promotion, String> valCol = new TableColumn<>("Mức giảm");
-        valCol.setMinWidth(130);
-        valCol.setPrefWidth(140);
+        valCol.setMinWidth(120);
+        valCol.setPrefWidth(130);
         valCol.setCellValueFactory(d -> new SimpleStringProperty(d.getValue().discountValueDisplay()));
         valCol.setStyle("-fx-font-weight: 800; -fx-text-fill: #10B981; -fx-font-size: 13.5px;");
 
         TableColumn<Promotion, String> startCol = new TableColumn<>("Ngày bắt đầu");
-        startCol.setMinWidth(140);
-        startCol.setPrefWidth(150);
+        startCol.setMinWidth(125);
+        startCol.setPrefWidth(135);
         startCol.setCellValueFactory(d -> new SimpleStringProperty(
                 d.getValue().startDate != null ? d.getValue().startDate.format(DATE_FMT) : "—"));
         startCol.setStyle("-fx-font-size: 13.5px;");
 
         TableColumn<Promotion, String> endCol = new TableColumn<>("Ngày kết thúc");
-        endCol.setMinWidth(145);
-        endCol.setPrefWidth(155);
+        endCol.setMinWidth(125);
+        endCol.setPrefWidth(135);
         endCol.setCellValueFactory(d -> new SimpleStringProperty(
                 d.getValue().endDate != null ? d.getValue().endDate.format(DATE_FMT) : "—"));
         endCol.setStyle("-fx-font-size: 13.5px;");
@@ -285,13 +285,12 @@ public class PromotionsView {
 
                 delBtn.setOnAction(e -> {
                     Promotion p = getTableView().getItems().get(getIndex());
-                    Alert alert = new Alert(Alert.AlertType.CONFIRMATION);
-                    alert.setTitle("Xác nhận xóa khuyến mãi");
-                    alert.setHeaderText("Xóa khuyến mãi " + p.name + " (" + p.code + ")?");
-                    alert.setContentText("Hành động này sẽ ngưng áp dụng chương trình khuyến mãi.");
-                    alert.showAndWait().filter(bt -> bt == ButtonType.OK).ifPresent(bt -> {
-                        Util.runAsyncVoid(() -> ApiService.deletePromotion(p.id), reload);
-                    });
+                    Util.confirmDelete(
+                            "Xác nhận xóa khuyến mãi",
+                            "Xác nhận xóa khuyến mãi \"" + p.name + "\" (" + p.code + ")?",
+                            "Bạn có chắc chắn muốn xóa khuyến mãi \"" + p.name + "\" (" + p.code + ") không?\nHành động này sẽ ngưng áp dụng chương trình khuyến mãi.",
+                            () -> Util.runAsyncVoid(() -> ApiService.deletePromotion(p.id), reload)
+                    );
                 });
             }
 

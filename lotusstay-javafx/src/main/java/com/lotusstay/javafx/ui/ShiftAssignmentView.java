@@ -373,21 +373,20 @@ public class ShiftAssignmentView {
 
                 delBtn.setOnAction(e -> {
                     ShiftAssignment sa = getTableView().getItems().get(getIndex());
-                    String baseMsg = "Xóa phân ca của nhân viên \"" + (sa.staff != null ? sa.staff.fullName : "")
+                    String baseMsg = "Bạn có chắc chắn muốn xóa phân ca của nhân viên \""
+                            + (sa.staff != null ? sa.staff.fullName : "")
                             + "\" (" + (sa.workShift != null ? sa.workShift.shiftName : "")
-                            + ") ngày " + sa.workDate + "?";
+                            + ") ngày " + sa.workDate + " không?";
                     if (sa.attendance != null) {
                         baseMsg += "\n\n⚠️ Cảnh báo: Ca trực này đã có dữ liệu chấm công (#" + sa.attendance.id
                                 + " — " + sa.attendance.statusLabel() + "). Nếu xóa phân ca, bản ghi chấm công đi kèm cũng sẽ bị xóa!";
                     }
-                    Alert confirm = new Alert(Alert.AlertType.CONFIRMATION, baseMsg);
-                    confirm.setHeaderText(sa.attendance != null ? "Cảnh báo xóa phân ca đã chấm công" : "Xác nhận xóa phân ca");
-                    confirm.setTitle("LotusStay — Xác nhận");
-                    Util.applyTheme(confirm);
-                    confirm.showAndWait()
-                            .filter(bt -> bt == ButtonType.OK)
-                            .ifPresent(bt -> Util.runAsyncVoid(
-                                    () -> ApiService.deleteShiftAssignment(sa.id), loadCurrentPage));
+                    Util.confirmDelete(
+                            "Xác nhận xóa phân ca",
+                            sa.attendance != null ? "Cảnh báo xóa phân ca đã chấm công" : "Xác nhận xóa phân ca",
+                            baseMsg,
+                            () -> Util.runAsyncVoid(() -> ApiService.deleteShiftAssignment(sa.id), loadCurrentPage)
+                    );
                 });
             }
 

@@ -9,6 +9,7 @@ import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
+import javafx.scene.control.ButtonBar;
 import javafx.scene.control.ButtonType;
 import javafx.scene.control.DatePicker;
 import javafx.scene.control.Dialog;
@@ -71,6 +72,11 @@ public class Util {
                     wrapper.setMinHeight(Region.USE_PREF_SIZE);
                     pane.setContent(wrapper);
                 }
+                Node hdrLbl = pane.lookup(".header-panel .label");
+                if (hdrLbl instanceof Label hl) {
+                    hl.setWrapText(true);
+                    hl.setMinHeight(Region.USE_PREF_SIZE);
+                }
             }
         } catch (Exception ignored) {}
     }
@@ -105,6 +111,57 @@ public class Util {
         a.setHeaderText("Cảnh báo hệ thống");
         applyTheme(a);
         a.showAndWait();
+    }
+
+    /** Form xác nhận dùng chung cho toàn hệ thống (Dark Luxury Theme, nút tiếng Việt). */
+    public static void confirm(String title, String headerText, String contentText,
+                               String okLabel, String cancelLabel, Runnable onConfirm) {
+        Alert alert = new Alert(Alert.AlertType.CONFIRMATION);
+        alert.setTitle(title != null && !title.isBlank() ? title : "Xác nhận");
+        alert.setHeaderText(headerText != null && !headerText.isBlank() ? headerText : "Xác nhận thao tác");
+        alert.setContentText(contentText != null && !contentText.isBlank()
+                ? contentText
+                : "Bạn có chắc chắn muốn thực hiện thao tác này không?");
+
+        ButtonType okBtn = new ButtonType(
+                okLabel != null && !okLabel.isBlank() ? okLabel : "Xác nhận",
+                ButtonBar.ButtonData.OK_DONE);
+        ButtonType cancelBtn = new ButtonType(
+                cancelLabel != null && !cancelLabel.isBlank() ? cancelLabel : "Hủy bỏ",
+                ButtonBar.ButtonData.CANCEL_CLOSE);
+        alert.getButtonTypes().setAll(okBtn, cancelBtn);
+
+        applyTheme(alert);
+        DialogPane pane = alert.getDialogPane();
+        if (pane != null) {
+            Node okNode = pane.lookupButton(okBtn);
+            if (okNode instanceof Button b) {
+                b.setDefaultButton(true);
+            }
+            Node cancelNode = pane.lookupButton(cancelBtn);
+            if (cancelNode instanceof Button b) {
+                b.setCancelButton(true);
+            }
+        }
+
+        alert.showAndWait().filter(bt -> bt == okBtn).ifPresent(bt -> {
+            if (onConfirm != null) onConfirm.run();
+        });
+    }
+
+    /** Form xác nhận xóa dùng chung cho toàn bộ bảng dữ liệu trong LotusStay. */
+    public static void confirmDelete(String title, String headerText, String contentText, Runnable onConfirm) {
+        String body = (contentText != null && !contentText.isBlank())
+                ? contentText
+                : "Bạn có chắc chắn muốn xóa mục này không? Dữ liệu đã xóa sẽ không thể phục hồi.";
+        confirm(
+                title != null && !title.isBlank() ? title : "Xác nhận xóa",
+                headerText != null && !headerText.isBlank() ? headerText : "Xác nhận xóa dữ liệu",
+                body,
+                "Xác nhận xóa",
+                "Hủy bỏ",
+                onConfirm
+        );
     }
 
     /**

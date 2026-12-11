@@ -324,13 +324,12 @@ public class ServicesView {
 
                 delBtn.setOnAction(e -> {
                     ServiceItem s = getTableView().getItems().get(getIndex());
-                    Alert alert = new Alert(Alert.AlertType.CONFIRMATION);
-                    alert.setTitle("Xác nhận xóa dịch vụ");
-                    alert.setHeaderText("Xóa dịch vụ " + s.name + "?");
-                    Util.applyTheme(alert);
-                    alert.showAndWait().filter(bt -> bt == ButtonType.OK).ifPresent(bt -> {
-                        Util.runAsyncVoid(() -> ApiService.deleteService(s.id), loadCurrentPage);
-                    });
+                    Util.confirmDelete(
+                            "Xác nhận xóa dịch vụ",
+                            "Xác nhận xóa dịch vụ \"" + s.name + "\"?",
+                            "Bạn có chắc chắn muốn xóa dịch vụ \"" + s.name
+                                    + "\" không?\nDữ liệu đã xóa sẽ không thể phục hồi.",
+                            () -> Util.runAsyncVoid(() -> ApiService.deleteService(s.id), loadCurrentPage));
                 });
             }
 
@@ -369,7 +368,8 @@ public class ServicesView {
         TextField name = new TextField(isEdit ? existing.name : "");
         name.setPromptText("Tên dịch vụ (VD: Đưa đón sân bay, tối đa 100 ký tự)");
 
-        TextField price = new TextField(isEdit && existing.price != null ? existing.price.stripTrailingZeros().toPlainString() : "50000");
+        TextField price = new TextField(
+                isEdit && existing.price != null ? existing.price.stripTrailingZeros().toPlainString() : "50000");
         price.setPromptText("Đơn giá niêm yết (VNĐ)");
         price.setStyle("-fx-font-weight: 800; -fx-text-fill: #FBBF24;");
 
@@ -382,7 +382,8 @@ public class ServicesView {
                     pricePreviewLbl.setText("Giá hiển thị: " + Util.money(new BigDecimal(raw)));
                     return;
                 }
-            } catch (Exception ignored) {}
+            } catch (Exception ignored) {
+            }
             pricePreviewLbl.setText("Giá hiển thị: —");
         };
         price.textProperty().addListener((o, ov, nv) -> updatePreview.run());

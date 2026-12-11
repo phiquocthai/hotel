@@ -1515,9 +1515,18 @@ public class ApiService {
     public static Staff updateStaff(Long id, String username, String fullName,
             String email, String phone, String jobTitle,
             String role, String shift, String profileImage, Boolean active) {
+        return updateStaff(id, username, null, fullName, email, phone, jobTitle, role, shift, profileImage, active);
+    }
+
+    public static Staff updateStaff(Long id, String username, String password, String fullName,
+            String email, String phone, String jobTitle,
+            String role, String shift, String profileImage, Boolean active) {
         String trimmedUser = username != null ? username.trim() : "";
         Map<String, Object> req = new HashMap<>();
         req.put("username", trimmedUser);
+        if (password != null && !password.isBlank()) {
+            req.put("password", password.trim());
+        }
         req.put("fullName", fullName != null ? fullName.trim() : "");
         req.put("email", email != null && !email.isBlank() ? email.trim() : trimmedUser + "@hotel.vn");
         req.put("phoneNumber", phone != null && !phone.isBlank() ? phone.trim() : null);

@@ -563,16 +563,16 @@ public class BookingsView {
 
                 checkOutBtn.setOnAction(e -> {
                     Booking b = getTableView().getItems().get(getIndex());
-                    Alert alert = new Alert(Alert.AlertType.CONFIRMATION);
-                    alert.setTitle("Xác nhận trả phòng");
-                    alert.setHeaderText("Xác nhận trả phòng " + (b.room != null ? b.room.number : "") + "?");
-                    alert.setContentText("Trạng thái phòng sẽ được chuyển sang 'Đang dọn'.");
-                    Util.applyTheme(alert);
-                    alert.showAndWait().filter(bt -> bt == ButtonType.OK).ifPresent(bt -> {
-                        Util.runAsync(() -> ApiService.checkOutBooking(b.id), res -> {
-                            if (refreshAllRef[0] != null) refreshAllRef[0].run();
-                        });
-                    });
+                    Util.confirm(
+                            "Xác nhận trả phòng",
+                            "Xác nhận trả phòng " + (b.room != null ? b.room.number : "") + "?",
+                            "Bạn có chắc chắn muốn trả phòng này không?\nTrạng thái phòng sẽ được chuyển sang 'Đang dọn'.",
+                            "Xác nhận trả phòng",
+                            "Hủy bỏ",
+                            () -> Util.runAsync(() -> ApiService.checkOutBooking(b.id), res -> {
+                                if (refreshAllRef[0] != null) refreshAllRef[0].run();
+                            })
+                    );
                 });
 
                 editBtn.setOnAction(e -> {
@@ -587,18 +587,18 @@ public class BookingsView {
 
                 cancelBtn.setOnAction(e -> {
                     Booking b = getTableView().getItems().get(getIndex());
-                    Alert alert = new Alert(Alert.AlertType.CONFIRMATION);
-                    alert.setTitle("Xác nhận hủy đặt phòng");
                     String idInfo = b.id != null ? "STT: #" + b.id : "";
                     String rInfo = b.room != null && b.room.number != null ? " (Phòng " + b.room.number + ")" : "";
-                    alert.setHeaderText("Hủy lượt đặt phòng " + idInfo + rInfo + "?");
-                    alert.setContentText("Bạn có chắc chắn muốn hủy đặt phòng này không?\nPhòng sẽ tự động chuyển về trạng thái 'Trống'.");
-                    Util.applyTheme(alert);
-                    alert.showAndWait().filter(bt -> bt == ButtonType.OK).ifPresent(bt -> {
-                        Util.runAsync(() -> ApiService.cancelBooking(b.id), res -> {
-                            if (refreshAllRef[0] != null) refreshAllRef[0].run();
-                        });
-                    });
+                    Util.confirm(
+                            "Xác nhận hủy đặt phòng",
+                            "Hủy lượt đặt phòng " + idInfo + rInfo + "?",
+                            "Bạn có chắc chắn muốn hủy đặt phòng này không?\nPhòng sẽ tự động chuyển về trạng thái 'Trống'.",
+                            "Xác nhận hủy",
+                            "Hủy bỏ",
+                            () -> Util.runAsync(() -> ApiService.cancelBooking(b.id), res -> {
+                                if (refreshAllRef[0] != null) refreshAllRef[0].run();
+                            })
+                    );
                 });
 
                 serviceBtn.setOnAction(e -> {
@@ -1029,15 +1029,13 @@ public class BookingsView {
     }
 
     private static void confirmDelete(Booking b, Runnable reload) {
-        Alert alert = new Alert(Alert.AlertType.CONFIRMATION);
-        alert.setTitle("Xác nhận xóa đặt phòng");
         String idInfo = b.id != null ? "STT: #" + b.id : "";
-        alert.setHeaderText("Xác nhận xóa đơn đặt phòng " + idInfo + "?");
-        alert.setContentText("Bạn có chắc chắn muốn xóa đơn đặt phòng này không? Dữ liệu đã xóa sẽ không thể phục hồi.");
-        Util.applyTheme(alert);
-        alert.showAndWait().filter(bt -> bt == ButtonType.OK).ifPresent(bt -> {
-            Util.runAsyncVoid(() -> ApiService.deleteBooking(b.id), reload);
-        });
+        Util.confirmDelete(
+                "Xác nhận xóa đặt phòng",
+                "Xác nhận xóa đơn đặt phòng " + idInfo + "?",
+                "Bạn có chắc chắn muốn xóa đơn đặt phòng này không? Dữ liệu đã xóa sẽ không thể phục hồi.",
+                () -> Util.runAsyncVoid(() -> ApiService.deleteBooking(b.id), reload)
+        );
     }
 
     public static void openEditDialog(Booking existing, Runnable reload) {

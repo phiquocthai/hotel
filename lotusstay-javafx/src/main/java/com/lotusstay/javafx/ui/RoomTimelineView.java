@@ -663,13 +663,14 @@ public class RoomTimelineView {
 
             dialog.setResultConverter(bt -> {
                 if (bt == checkOutType) {
-                    Alert confirm = new Alert(Alert.AlertType.CONFIRMATION);
-                    confirm.setTitle("Xác nhận trả phòng");
-                    confirm.setHeaderText("Xác nhận trả phòng " + rNum + "?");
-                    confirm.setContentText("Trạng thái phòng sẽ được chuyển sang 'Đang dọn'.");
-                    Util.applyTheme(confirm);
-                    confirm.showAndWait().filter(c -> c == ButtonType.OK).ifPresent(c ->
-                            Util.runAsync(() -> ApiService.checkOutBooking(b.id), res -> reload.run()));
+                    Util.confirm(
+                            "Xác nhận trả phòng",
+                            "Xác nhận trả phòng " + rNum + "?",
+                            "Bạn có chắc chắn muốn trả phòng " + rNum + " không?\nTrạng thái phòng sẽ được chuyển sang 'Đang dọn'.",
+                            "Xác nhận trả phòng",
+                            "Hủy bỏ",
+                            () -> Util.runAsync(() -> ApiService.checkOutBooking(b.id), res -> reload.run())
+                    );
                 } else if (bt == svcType) {
                     Platform.runLater(() -> BookingServiceDetailsView.openAddDialog(b.id, reload));
                 } else if (bt == editType) {
@@ -693,13 +694,14 @@ public class RoomTimelineView {
                 } else if (bt == editType) {
                     Platform.runLater(() -> BookingsView.openEditDialog(b, reload));
                 } else if (bt == cancelType) {
-                    Alert confirm = new Alert(Alert.AlertType.CONFIRMATION);
-                    confirm.setTitle("Xác nhận hủy đặt phòng");
-                    confirm.setHeaderText("Hủy đơn đặt phòng #" + b.id + " (Phòng " + rNum + ")?");
-                    confirm.setContentText("Bạn có chắc chắn muốn hủy đặt phòng này không?");
-                    Util.applyTheme(confirm);
-                    confirm.showAndWait().filter(c -> c == ButtonType.OK).ifPresent(c ->
-                            Util.runAsync(() -> ApiService.cancelBooking(b.id), res -> reload.run()));
+                    Util.confirm(
+                            "Xác nhận hủy đặt phòng",
+                            "Hủy đơn đặt phòng #" + b.id + " (Phòng " + rNum + ")?",
+                            "Bạn có chắc chắn muốn hủy đặt phòng này không?",
+                            "Xác nhận hủy",
+                            "Hủy bỏ",
+                            () -> Util.runAsync(() -> ApiService.cancelBooking(b.id), res -> reload.run())
+                    );
                 }
                 return null;
             });

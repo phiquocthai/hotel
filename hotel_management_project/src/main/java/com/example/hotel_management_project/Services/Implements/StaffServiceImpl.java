@@ -84,6 +84,9 @@ public class StaffServiceImpl implements StaffService {
         if (!isAdminCaller && (existingStaff.getRole() == Role.ADMIN || request.getRole() == Role.ADMIN)) {
             throw new CustomException(ErrorCode.STAFF_FORBIDDEN_ACTION, "Quản lý không có quyền chỉnh sửa hoặc nâng quyền tài khoản Quản trị viên");
         }
+        if (!isAdminCaller && request.getPassword() != null && !request.getPassword().isBlank()) {
+            throw new CustomException(ErrorCode.STAFF_FORBIDDEN_ACTION, "Chỉ Quản trị viên (ADMIN) mới có quyền đặt lại mật khẩu cho tài khoản nhân viên");
+        }
 
         Staff callerStaff = resolveCurrentStaff();
         if (callerStaff != null && Objects.equals(callerStaff.getId(), id)) {
@@ -106,8 +109,8 @@ public class StaffServiceImpl implements StaffService {
 
         staffConverter.updateEntity(request, existingStaff);
 
-        if (request.getPassword() != null && !request.getPassword().isEmpty()) {
-            existingStaff.setPassword(passwordEncoder.encode(request.getPassword()));
+        if (request.getPassword() != null && !request.getPassword().isBlank()) {
+            existingStaff.setPassword(passwordEncoder.encode(request.getPassword().trim()));
         }
 
         existingStaff = staffRepo.save(existingStaff);

@@ -55,21 +55,21 @@ public class RoomTypesView {
         // Top Toolbar với bộ lọc đa tiêu chí chuẩn: Tìm tên, Số người, Khoảng giá (Từ - Đến + Slider kéo)
         TextField search = new TextField();
         search.setPromptText("🔍 Tìm theo tên loại phòng...");
-        search.setPrefWidth(260);
-        search.setMinWidth(200);
+        search.setPrefWidth(220);
+        search.setMinWidth(180);
         search.setPrefHeight(38);
 
         ComboBox<String> guestsFilter = new ComboBox<>();
         guestsFilter.getItems().addAll("Tất cả số khách", "1 người", "2 người", "3 người", "4 người", "5+ người");
         guestsFilter.setValue("Tất cả số khách");
-        guestsFilter.setMinWidth(150);
-        guestsFilter.setPrefWidth(150);
+        guestsFilter.setMinWidth(180);
+        guestsFilter.setPrefWidth(185);
         guestsFilter.setPrefHeight(38);
 
         TextField minPrice = new TextField();
         minPrice.setPromptText("Giá từ (đ)");
-        minPrice.setPrefWidth(140);
-        minPrice.setMinWidth(130);
+        minPrice.setPrefWidth(120);
+        minPrice.setMinWidth(110);
         minPrice.setPrefHeight(38);
 
         Label rangeDash = new Label("—");
@@ -77,13 +77,13 @@ public class RoomTypesView {
 
         TextField maxPrice = new TextField();
         maxPrice.setPromptText("Giá đến (đ)");
-        maxPrice.setPrefWidth(140);
-        maxPrice.setMinWidth(130);
+        maxPrice.setPrefWidth(120);
+        maxPrice.setMinWidth(110);
         maxPrice.setPrefHeight(38);
 
         // Thanh trượt mức giá trực quan
         Slider priceSlider = new Slider(0, 3000000, 3000000);
-        priceSlider.setPrefWidth(160);
+        priceSlider.setPrefWidth(145);
         priceSlider.setMinWidth(140);
         priceSlider.setBlockIncrement(50000);
         Label sliderLabel = new Label("Trần giá: Tất cả");
@@ -390,14 +390,12 @@ public class RoomTypesView {
     }
 
     private static void confirmDelete(RoomType rt, Runnable reload) {
-        Alert alert = new Alert(Alert.AlertType.CONFIRMATION);
-        alert.setTitle("Xác nhận xóa loại phòng");
-        alert.setHeaderText("Bạn có chắc chắn muốn xóa loại phòng " + rt.name + " (STT: #" + rt.id + ")?");
-        alert.setContentText("Lưu ý: Không thể xóa nếu loại phòng này đang được gán cho các phòng trong khách sạn.");
-        Util.applyTheme(alert);
-        alert.showAndWait().filter(b -> b == ButtonType.OK).ifPresent(b -> {
-            Util.runAsyncVoid(() -> ApiService.deleteRoomType(rt.id), reload);
-        });
+        Util.confirmDelete(
+                "Xác nhận xóa loại phòng",
+                "Xác nhận xóa loại phòng \"" + rt.name + "\" (STT: #" + rt.id + ")?",
+                "Bạn có chắc chắn muốn xóa loại phòng \"" + rt.name + "\" (STT: #" + rt.id + ") không?\nLưu ý: Không thể xóa nếu loại phòng này đang được gán cho các phòng trong khách sạn.",
+                () -> Util.runAsyncVoid(() -> ApiService.deleteRoomType(rt.id), reload)
+        );
     }
 
     private static void openRoomTypeDialog(RoomType existing, Runnable reload) {

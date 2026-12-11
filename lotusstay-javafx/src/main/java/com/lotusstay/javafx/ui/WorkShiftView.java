@@ -350,17 +350,13 @@ public class WorkShiftView {
 
                 delBtn.setOnAction(e -> {
                     WorkShift ws = getTableView().getItems().get(getIndex());
-                    Alert confirm = new Alert(Alert.AlertType.CONFIRMATION,
+                    Util.confirmDelete(
+                            "Xác nhận xóa ca làm việc",
+                            "Xác nhận xóa ca \"" + ws.shiftName + "\"?",
                             "Bạn có chắc chắn muốn xóa ca \"" + ws.shiftName + "\" (" + ws.startTime + " - "
-                                    + ws.endTime + ")?");
-                    confirm.setHeaderText("Xác nhận xóa ca làm việc");
-                    confirm.setTitle("LotusStay — Xác nhận");
-                    applyTheme(confirm);
-                    confirm.showAndWait().ifPresent(bt -> {
-                        if (bt == ButtonType.OK) {
-                            Util.runAsyncVoid(() -> ApiService.deleteWorkShift(ws.id), loadCurrentPage);
-                        }
-                    });
+                                    + ws.endTime + ") không?",
+                            () -> Util.runAsyncVoid(() -> ApiService.deleteWorkShift(ws.id), loadCurrentPage)
+                    );
                 });
             }
 

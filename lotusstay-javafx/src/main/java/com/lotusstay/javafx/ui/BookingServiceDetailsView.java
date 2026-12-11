@@ -345,11 +345,12 @@ public class BookingServiceDetailsView {
 
                 delBtn.setOnAction(e -> {
                     BookingServiceDetail item = getTableView().getItems().get(getIndex());
-                    Alert confirm = new Alert(Alert.AlertType.CONFIRMATION,
-                            "Xóa dịch vụ '" + item.serviceName + "' khỏi phòng " + item.roomNumber + "?");
-                    confirm.setHeaderText("Xác nhận xóa dịch vụ");
-                    confirm.showAndWait().filter(bt -> bt == ButtonType.OK).ifPresent(bt ->
-                            Util.runAsyncVoid(() -> ApiService.deleteBookingServiceDetail(item.id), reload));
+                    Util.confirmDelete(
+                            "Xác nhận xóa dịch vụ phòng",
+                            "Xác nhận xóa dịch vụ \"" + item.serviceName + "\"?",
+                            "Bạn có chắc chắn muốn xóa dịch vụ \"" + item.serviceName + "\" khỏi phòng " + item.roomNumber + " không?",
+                            () -> Util.runAsyncVoid(() -> ApiService.deleteBookingServiceDetail(item.id), reload)
+                    );
                 });
             }
 

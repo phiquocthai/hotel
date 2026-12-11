@@ -456,15 +456,12 @@ public class AttendanceView {
                     String staffName = (att.shiftAssignment != null && att.shiftAssignment.staff != null)
                             ? att.shiftAssignment.staff.fullName
                             : "nhân viên";
-                    Alert confirm = new Alert(Alert.AlertType.CONFIRMATION,
-                            "Bạn có chắc chắn muốn xóa bản ghi chấm công STT #" + att.id + " của " + staffName + "?");
-                    confirm.setHeaderText("Xác nhận xóa chấm công");
-                    confirm.setTitle("LotusStay — Xác nhận");
-                    applyTheme(confirm);
-                    confirm.showAndWait()
-                            .filter(bt -> bt == ButtonType.OK)
-                            .ifPresent(bt -> Util.runAsyncVoid(
-                                    () -> ApiService.deleteAttendance(att.id), loadCurrentPage));
+                    Util.confirmDelete(
+                            "Xác nhận xóa chấm công",
+                            "Xác nhận xóa chấm công #" + att.id + "?",
+                            "Bạn có chắc chắn muốn xóa bản ghi chấm công STT #" + att.id + " của " + staffName + " không?",
+                            () -> Util.runAsyncVoid(() -> ApiService.deleteAttendance(att.id), loadCurrentPage)
+                    );
                 });
             }
 
